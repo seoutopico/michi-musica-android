@@ -1,6 +1,10 @@
 package com.ainalluna.michimusica.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -12,6 +16,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -22,6 +29,8 @@ import androidx.compose.ui.unit.sp
 import com.ainalluna.michimusica.R
 import com.ainalluna.michimusica.formatTime
 import com.ainalluna.michimusica.library.Song
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -32,14 +41,28 @@ fun PlayerHome(song: Song, playing: Boolean, position: Long, duration: Long,
                onSeek: (Long) -> Unit, onShuffle: () -> Unit, onRepeat: () -> Unit,
                onLyrics: () -> Unit, onRetry: () -> Unit, modifier: Modifier = Modifier,
                podcast: Boolean = false,
+               onDelete: (() -> Unit)? = null, onClassify: (() -> Unit)? = null,
                sleepTimer: com.ainalluna.michimusica.playback.SleepTimerDisplay = com.ainalluna.michimusica.playback.SleepTimerDisplay(),
-               onSleepTimer: (com.ainalluna.michimusica.playback.SleepChoice) -> Unit = {}) {
+               onSleepTimer: (com.ainalluna.michimusica.playback.SleepChoice) -> Unit = {},
+               onTags: (() -> Unit)? = null, onSimilar: (() -> Unit)? = null, similarEnabled: Boolean = true,
+               onAddToList: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     var scrubFraction by remember(song.id) { mutableStateOf<Float?>(null) }
     val shownPosition = scrubFraction?.let { playerSeekPosition(it, duration) }
         ?: if (duration > 0) position.coerceIn(0, duration) else position.coerceAtLeast(0)
+    // El aviso de preparación solo aparece si la espera dura más que un cambio de pista normal; así no parpadea (MMA-048).
+    val preparing = buffering || !ready
+    var preparingLongEnough by remember { mutableStateOf(false) }
+    LaunchedEffect(preparing) {
+        if (preparing) { delay(PREPARING_NOTICE_DELAY_MS); preparingLongEnough = true } else preparingLongEnough = false
+    }
+    val status = playerStatus(failed, preparing, preparingLongEnough)
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val artworkSize = minOf(maxWidth - 48.dp, (maxHeight - if (podcast) 488.dp else 440.dp).coerceIn(160.dp, 340.dp))
+        // Altura fija del resto de la pantalla (cabecera, textos, barra, tiempos, controles y modos); la carátula absorbe lo que sobra.
+        // Mínimo 120 dp para que en móviles de 360 dp de ancho y poca altura todo quepa sin desplazamiento (MMA-048).
+        val artworkSize = minOf(maxWidth - 48.dp, (maxHeight - 440.dp).coerceIn(120.dp, 340.dp))
+        val density = LocalDensity.current
+        val scope = rememberCoroutineScope()
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -49,19 +72,50 @@ fun PlayerHome(song: Song, playing: Boolean, position: Long, duration: Long,
                     Text(sourceName ?: "Tu biblioteca", Modifier.padding(top = 3.dp), fontSize = 12.sp,
                         color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { HomeCat(Modifier.size(24.dp)) }
+                if (onDelete != null || onClassify != null || onTags != null || onSimilar != null || onAddToList != null)
+                    PlayerMenu(song, podcast, onClassify, onDelete, onTags, onSimilar, similarEnabled, onAddToList)
+                else Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { HomeCat(Modifier.size(24.dp)) }
             }
-            Surface(Modifier.padding(top = 16.dp).size(artworkSize), shape = RoundedCornerShape(8.dp),
-                color = colors.surfaceContainerHigh, shadowElevation = 8.dp) {
-                SongArtwork(song, Modifier.fillMaxSize(), artworkRevision, maxDimension = 1024, largePlaceholder = true)
+            // Deslizar la carátula cambia de pista: hacia la izquierda Siguiente, hacia la derecha Anterior (MMA-049).
+            // La carátula acompaña el dedo ligeramente y vuelve a su sitio; los botones siguen siendo el camino accesible.
+            val swipeOffset = remember { Animatable(0f) }
+            val swipeThreshold = with(density) { 64.dp.toPx() }
+            var dragTotal by remember { mutableStateOf(0f) }
+            Surface(Modifier.padding(top = 16.dp).size(artworkSize)
+                .graphicsLayer { translationX = swipeOffset.value }
+                .semantics { contentDescription = "Carátula. Desliza a la izquierda para la siguiente canción o a la derecha para la anterior" }
+                .pointerInput(ready, canPrevious, canNext) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { dragTotal = 0f },
+                        onDragEnd = {
+                            when (swipeTrackAction(dragTotal, swipeThreshold, ready && canPrevious, ready && canNext)) { 1 -> onNext(); -1 -> onPrevious() }
+                            scope.launch { swipeOffset.animateTo(0f) }
+                        },
+                        onDragCancel = { scope.launch { swipeOffset.animateTo(0f) } },
+                    ) { change, dragAmount -> change.consume(); dragTotal += dragAmount; scope.launch { swipeOffset.snapTo(dragTotal * .35f) } }
+                }, shape = RoundedCornerShape(8.dp), color = colors.surfaceContainerHigh, shadowElevation = 8.dp) {
+                SongArtwork(song, Modifier.fillMaxSize(), artworkRevision, maxDimension = 1024, largePlaceholder = true, holdPrevious = true)
             }
-            Column(Modifier.fillMaxWidth().padding(top = 22.dp)) {
-                Text(song.title, fontFamily = FontFamily.Serif, fontSize = 27.sp, lineHeight = 33.sp,
-                    fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(song.artist.ifBlank { song.album.ifBlank { song.filename } }, Modifier.padding(top = 6.dp),
-                    fontSize = 16.sp, lineHeight = 22.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Título y artista en un bloque de altura reservada para dos líneas de título. Un título corto se centra en el bloque
+            // en vez de dejar el hueco debajo, y la barra y los controles no se desplazan entre canciones (MMA-048/049).
+            val titleBlockHeight = with(density) { (33.sp * 2).toDp() + 6.dp + 22.sp.toDp() }
+            Box(Modifier.fillMaxWidth().padding(top = 16.dp).height(titleBlockHeight), contentAlignment = Alignment.CenterStart) {
+                Column(Modifier.fillMaxWidth()) {
+                    Text(song.title, fontFamily = FontFamily.Serif, fontSize = 27.sp, lineHeight = 33.sp,
+                        fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(song.artist.ifBlank { song.album.ifBlank { song.filename } }, Modifier.padding(top = 6.dp),
+                        fontSize = 16.sp, lineHeight = 22.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
-            Slider(value = if (duration > 0) shownPosition.toFloat() / duration else 0f,
+            // Barra fluida: el servicio informa de la posición cada 500 ms; entre lecturas el punto avanza de forma continua hacia la
+            // posición prevista. Al arrastrar, en pausa o al retroceder se coloca de inmediato (MMA-049).
+            val targetFraction = progressTarget(shownPosition, duration, playing && scrubFraction == null, PROGRESS_POLL_MS)
+            val progress = remember { Animatable(0f) }
+            LaunchedEffect(targetFraction, playing, scrubFraction != null, song.id) {
+                if (scrubFraction != null || !playing || targetFraction < progress.value) progress.snapTo(targetFraction)
+                else progress.animateTo(targetFraction, tween(PROGRESS_POLL_MS.toInt(), easing = LinearEasing))
+            }
+            Slider(value = progress.value,
                 onValueChange = { scrubFraction = it }, onValueChangeFinished = {
                     scrubFraction?.let { onSeek(playerSeekPosition(it, duration)) }; scrubFraction = null
                 }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).semantics {
@@ -74,8 +128,15 @@ fun PlayerHome(song: Song, playing: Boolean, position: Long, duration: Long,
                         Box(Modifier.fillMaxWidth(sliderState.value.coerceIn(0f, 1f)).height(4.dp).background(colors.primary, CircleShape))
                     }
                 })
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            // Fila de tiempos de altura fija; «Preparando…» se muestra en su centro sin añadir filas ni mover los controles (MMA-048).
+            Row(Modifier.fillMaxWidth().height(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(formatTime(shownPosition), fontSize = 12.sp, color = colors.onSurfaceVariant)
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    if (status == PlayerStatus.PREPARING) Row(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 1.5.dp)
+                        Text("Preparando la canción…", Modifier.padding(start = 6.dp), fontSize = 12.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
                 Text(if (duration > 0) "−${formatTime((duration - shownPosition).coerceAtLeast(0))}" else "—", fontSize = 12.sp, color = colors.onSurfaceVariant)
             }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
@@ -90,15 +151,12 @@ fun PlayerHome(song: Song, playing: Boolean, position: Long, duration: Long,
                     HomeIcon(R.drawable.ic_home_skip_next, "Siguiente", Modifier.size(38.dp))
                 }
             }
-            if (failed) Column(Modifier.fillMaxWidth().padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
-                Text("No se puede reproducir esta canción.", color = colors.error, fontSize = 14.sp)
+            // El error es un estado excepcional en el que hay que actuar: es la única fila que se añade, con Reintentar en línea.
+            if (status == PlayerStatus.FAILED) Row(Modifier.fillMaxWidth().padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
+                Text("No se puede reproducir esta canción.", Modifier.weight(1f), color = colors.error, fontSize = 14.sp)
                 TextButton(onRetry, enabled = ready) { Text("Reintentar") }
             }
-            else if (buffering || !ready) Row(Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                Text("Preparando la canción…", Modifier.padding(start = 8.dp), fontSize = 13.sp, color = colors.onSurfaceVariant)
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PlayerMode("Azar", R.drawable.ic_home_shuffle, shuffle, ready, onShuffle, Modifier.weight(1f))
                 PlayerMode(if (repeatOne) "Repetir una" else "Repetir", if (repeatOne) R.drawable.ic_player_repeat_one else R.drawable.ic_player_repeat,
                     repeatOne, ready, onRepeat, Modifier.weight(1f))
@@ -107,8 +165,29 @@ fun PlayerHome(song: Song, playing: Boolean, position: Long, duration: Long,
                     HomeIcon(R.drawable.ic_player_lyrics, null, tint = if (ready) colors.onSurfaceVariant else colors.onSurface.copy(alpha = .38f))
                     Text("Letra", Modifier.padding(top = 5.dp), fontSize = 12.sp, color = colors.onSurfaceVariant)
                 }
+                SleepTimerMode(sleepTimer, ready, podcast, onSleepTimer, Modifier.weight(1f))
             }
-            if (podcast) PodcastTimerControl(sleepTimer, ready, onSleepTimer)
+        }
+    }
+}
+
+/** Menú de opciones de la pista en la cabecera (MMA-044). Mismo gesto y etiquetas que el menú de cada fila de Biblioteca; pensado para crecer. */
+@Composable
+private fun PlayerMenu(song: Song, podcast: Boolean, onClassify: (() -> Unit)?, onDelete: (() -> Unit)?,
+                       onTags: (() -> Unit)? = null, onSimilar: (() -> Unit)? = null, similarEnabled: Boolean = true, onAddToList: (() -> Unit)? = null) {
+    val colors = MaterialTheme.colorScheme
+    var open by remember(song.id) { mutableStateOf(false) }
+    Box {
+        IconButton({ open = true }, Modifier.size(48.dp)) {
+            HomeIcon(R.drawable.ic_lyrics_more_vert, "Opciones de ${song.title}", tint = colors.onSurfaceVariant)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (onTags != null) DropdownMenuItem(text = { Text(TAGS_ACTION_LABEL) }, onClick = { open = false; onTags() })
+            if (onSimilar != null) DropdownMenuItem(text = { Column { Text(SIMILAR_ACTION_LABEL); if (!similarEnabled) Text("Etiqueta esta canción primero", fontSize = 12.sp, color = colors.onSurfaceVariant) } },
+                enabled = similarEnabled, onClick = { open = false; onSimilar() })
+            if (onAddToList != null) DropdownMenuItem(text = { Text(ADD_TO_LIST_ACTION_LABEL) }, onClick = { open = false; onAddToList() })
+            if (onClassify != null) DropdownMenuItem(text = { Text(classifyActionLabel(podcast)) }, onClick = { open = false; onClassify() })
+            if (onDelete != null) DropdownMenuItem(text = { Text(deleteActionLabel(podcast), color = colors.error) }, onClick = { open = false; onDelete() })
         }
     }
 }
@@ -122,6 +201,37 @@ private fun PlayerMode(label: String, icon: Int, active: Boolean, enabled: Boole
         HomeIcon(icon, null, tint = tint)
         Text(label, Modifier.padding(top = 5.dp), color = tint, fontSize = 12.sp, textAlign = TextAlign.Center)
     }
+}
+
+/** Qué se anuncia en la ranura de estado de Ahora suena. */
+internal enum class PlayerStatus { NONE, PREPARING, FAILED }
+
+/** Tiempo que debe durar una preparación antes de anunciarla; un cambio de pista normal termina antes. */
+internal const val PREPARING_NOTICE_DELAY_MS = 400L
+
+/** El error prevalece; la preparación solo se anuncia si ya ha durado más que un cambio de pista normal (MMA-048). */
+internal fun playerStatus(failed: Boolean, preparing: Boolean, preparingLongEnough: Boolean): PlayerStatus = when {
+    failed -> PlayerStatus.FAILED
+    preparing && preparingLongEnough -> PlayerStatus.PREPARING
+    else -> PlayerStatus.NONE
+}
+
+/** Intervalo con el que la actividad lee la posición del servicio; la barra anima exactamente ese tramo. */
+internal const val PROGRESS_POLL_MS = 500L
+
+/** Fracción objetivo de la barra: si avanza, apunta a la posición prevista tras [lookaheadMs] para no ir con retraso (MMA-049). */
+internal fun progressTarget(position: Long, duration: Long, advancing: Boolean, lookaheadMs: Long): Float {
+    if (duration <= 0) return 0f
+    val target = (position + if (advancing) lookaheadMs else 0L).coerceIn(0, duration)
+    return (target.toDouble() / duration).toFloat()
+}
+
+/** Resultado de soltar un deslizamiento horizontal sobre la carátula: 1 Siguiente, -1 Anterior, 0 nada (MMA-049). */
+internal fun swipeTrackAction(totalDragPx: Float, thresholdPx: Float, canPrevious: Boolean, canNext: Boolean): Int = when {
+    !totalDragPx.isFinite() || thresholdPx <= 0f -> 0
+    totalDragPx <= -thresholdPx && canNext -> 1
+    totalDragPx >= thresholdPx && canPrevious -> -1
+    else -> 0
 }
 
 internal fun playerSeekPosition(fraction: Float, duration: Long): Long =

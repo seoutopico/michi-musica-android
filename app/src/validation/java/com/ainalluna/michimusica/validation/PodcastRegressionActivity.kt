@@ -24,7 +24,7 @@ class PodcastRegressionActivity : Activity() {
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         label = TextView(this).apply { textSize = 20f; text = "Validación aislada de Podcasts"; setPadding(32, 80, 32, 32) }
         setContentView(label)
-        if (intent.getStringExtra("phase") != "youtube") RegressionNetwork.install()
+        if (intent.getStringExtra("phase") !in setOf("youtube", "ivoox")) RegressionNetwork.install()
         runPhase(intent.getStringExtra("phase") ?: "suite")
     }
     override fun onNewIntent(intent: android.content.Intent) {
@@ -37,6 +37,7 @@ class PodcastRegressionActivity : Activity() {
             try {
                 withContext(Dispatchers.IO) { repo.load() }
                 when (phase) {
+                    "ivoox" -> ivoox()
                     "youtube" -> youtube()
                     "suite" -> suite()
                     "interrupt" -> interrupt()
@@ -52,6 +53,42 @@ class PodcastRegressionActivity : Activity() {
         }
     }
     private fun pass(name: String) { report.appendText("PASS $name\n"); label.text = name }
+    private suspend fun ivoox() {
+        report.writeText("")
+        repo.follow("https://feeds.ivoox.com/feed_fg_f1413939_filtro_1.xml")
+        val show = repo.state.value.shows.single()
+        val requestedId = intent.getStringExtra("episode_id") ?: "180032290"
+        val episode = show.episodes.first { IvooxPodcastAudio.episodeId(it.audio) == requestedId }
+        check(episode.duration > 0)
+        check(show.episodes.none { it.title.contains("exclusivo para mecenas", true) })
+        pass("DEX RSS includes requested public episode and excludes explicit patron episodes")
+        getSharedPreferences("michi_preferences", MODE_PRIVATE).edit().putString("music_folder_uri", tree.toString()).commit()
+        // Reproduce a receipt left unavailable by 1.14.0: the same episode must be retryable.
+        val key = podcastId("${show.url}|${episode.id}|$tree")
+        repo.update { it.copy(downloads = listOf(PodcastDownload(key, show.url, episode.id, episode.title,
+            show.title, episode.audio, episode.mime, tree.toString(), status = "unavailable", error = "Audio completo no disponible"))) }
+        PodcastDownloadService.request(this, show, episode, tree)
+        withTimeout(900000) {
+            while (repo.state.value.downloads.last().status != "done") {
+                val receipt = repo.state.value.downloads.last()
+                check(receipt.status !in setOf("error", "unavailable")) { receipt.error }
+                delay(250)
+            }
+        }
+        val receipt = repo.state.value.downloads.last()
+        check(AudioCatalog(this).isPodcast(receipt.uri))
+        check(receipt.audio == episode.audio) // Do not persist the expiring public download URL.
+        val metadata = android.media.MediaMetadataRetriever()
+        try {
+            metadata.setDataSource(this, receipt.uri.toUri())
+            check(metadata.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) == "yes")
+            val duration = metadata.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)!!.toLong()
+            requireCompletePodcast(episode.duration, duration)
+            pass("previous unavailable receipt retried; full DEX saved via SAF, duration ${duration / 1000}s, classified Podcasts")
+        } finally { metadata.release() }
+        noPartial()
+        pass("IVOOX COMPLETE")
+    }
     private suspend fun youtube() {
         report.writeText("")
         repo.follow("https://www.youtube.com/@COASTTOCOASTAMOFFICIAL/videos")

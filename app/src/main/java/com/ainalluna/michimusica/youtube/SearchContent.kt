@@ -42,7 +42,8 @@ fun SearchContent(state: SearchUiState, hasFolder: Boolean, onQuery: (String) ->
                     HomeCat(Modifier.size(26.dp))
                     Text("michi", Modifier.padding(start = 10.dp), fontSize = 23.sp, letterSpacing = 1.sp, color = colors.primary)
                 }
-                Text("YOUTUBE", color = colors.onSurfaceVariant, fontSize = 11.sp, letterSpacing = 1.5.sp)
+                // Logo de YouTube sin texto, con sus colores propios (sin tinte del tema). Petición de Aina, 20 de octubre.
+                HomeIcon(R.drawable.ic_search_youtube, "YouTube", Modifier.size(28.dp), tint = Color.Unspecified)
             }
             Text("Buscar", Modifier.padding(top = 12.dp, bottom = 20.dp).semantics { heading() },
                 fontFamily = FontFamily.Serif, fontSize = 36.sp, lineHeight = 44.sp, fontWeight = FontWeight.Bold)
@@ -53,7 +54,8 @@ fun SearchContent(state: SearchUiState, hasFolder: Boolean, onQuery: (String) ->
                 leadingIcon = { HomeIcon(R.drawable.ic_home_search, null) },
                 trailingIcon = if (state.query.isNotEmpty()) { { IconButton({ onQuery("") }) { HomeIcon(R.drawable.ic_home_close, "Borrar búsqueda") } } } else null,
                 singleLine = true, shape = RoundedCornerShape(16.dp),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { submit() }),
+                // Sin autocorrección: el teclado insertaba espacios dentro de los enlaces escritos a mano (MMA-046).
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false), keyboardActions = KeyboardActions(onSearch = { submit() }),
                 colors = TextFieldDefaults.colors(focusedContainerColor = colors.surfaceContainerHigh, unfocusedContainerColor = colors.surfaceContainerHigh,
                     focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
             Button(submit, Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp),

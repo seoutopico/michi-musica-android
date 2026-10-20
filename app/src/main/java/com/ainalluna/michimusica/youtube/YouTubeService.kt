@@ -24,8 +24,24 @@ data class YouTubeResult(
     val thumbnail: String,
 )
 
+/**
+ * Los teclados añaden espacios tras «.» o «?» al escribir un enlace a mano («youtu. be», «watch? v=»), y mucha gente
+ * pega el enlace sin «https://». Un texto que es claramente un enlace de YouTube se compacta y se completa antes de
+ * clasificarlo; una búsqueda por nombre se conserva tal cual (MMA-046).
+ */
+internal fun normalizeYouTubeInput(raw: String): String {
+    val trimmed = raw.trim()
+    val compact = trimmed.replace(Regex("\\s+"), "")
+    val lower = compact.lowercase()
+    return when {
+        lower.startsWith("http://") || lower.startsWith("https://") -> compact
+        Regex("^(www\\.|m\\.|music\\.)?(youtube\\.com|youtu\\.be)/").containsMatchIn(lower) -> "https://$compact"
+        else -> trimmed
+    }
+}
+
 internal fun classifyYouTubeInput(raw: String): YouTubeInput {
-    val input = raw.trim()
+    val input = normalizeYouTubeInput(raw)
     require(input.isNotBlank()) { "Escribe una canción, artista o enlace." }
     require(input.length <= 300) { "La búsqueda es demasiado larga." }
     if (!input.startsWith("http://", true) && !input.startsWith("https://", true)) {

@@ -1,5 +1,7 @@
 # Podcasts RSS — 1.12.0
 
+**Corrección posterior 1.14.1:** el recorte de un enclosure de iVoox no implica ausencia de descarga pública completa. Ver [diagnóstico y corrección de DEX](CORRECCION_IVOOX_1_14_1.md): dos episodios completos comprobados mediante la acción pública de descarga; reintento disponible también para rechazos antiguos. Los resultados siguientes son históricos de 1.12.
+
 Petición aprobada por Aina el 6 de septiembre de 2026: seguir programas, conocer sus publicaciones y descargar episodios, **sin contenido de pago**, conservando el diseño completo de Michi. Instalada en Pixel 7 y probados los recorridos principales con datos reales. La verificación y los casos adicionales pendientes se distinguen al final de esta ficha.
 
 ## Recorrido y diseño

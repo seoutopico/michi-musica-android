@@ -31,7 +31,7 @@ internal fun PodcastEpisode.isRecent(now: Long): Boolean =
 
 internal fun PodcastEpisode.isUnseenRecent(now: Long): Boolean = isNew && isRecent(now)
 
-internal class PodcastPreviewException : IllegalStateException("El RSS solo ofrece un adelanto. El audio completo no está disponible para descargar desde este enlace público.")
+internal class PodcastPreviewException : IllegalStateException("El audio recibido es más corto de lo anunciado. Puede ser un adelanto o un archivo incompleto; no se ha guardado. Puedes reintentar la descarga.")
 
 internal fun requireCompletePodcast(expectedDuration: Long, actualDuration: Long) {
     require(actualDuration > 0) { "El archivo recibido no contiene un audio reproducible." }

@@ -7,8 +7,10 @@ import javax.net.ssl.HttpsURLConnection
 
 /** No cookies, credentials, cleartext traffic or redirects into the local network. */
 internal object PodcastNetwork {
-    fun open(raw: String): HttpsURLConnection {
+    fun open(raw: String, referer: String? = null): HttpsURLConnection {
         var target = publicHttps(raw)
+        val originalHost = URI(target).host
+        val publicReferer = referer?.let(::publicHttps)
         repeat(6) {
             val uri = URI(target)
             require(InetAddress.getAllByName(uri.host).all {
@@ -22,6 +24,9 @@ internal object PodcastNetwork {
                 connection.connectTimeout = 15000; connection.readTimeout = 20000
                 connection.setRequestProperty("User-Agent", "MichiMusica/1.12 (public podcast reader)")
                 connection.setRequestProperty("Accept-Encoding", "identity")
+                // Provider download actions require their public episode page as Referer.
+                // Never forward this header to a different host during redirects.
+                if (uri.host == originalHost && publicReferer != null) connection.setRequestProperty("Referer", publicReferer)
                 when (connection.responseCode) {
                     in 200..299 -> return connection
                     301, 302, 303, 307, 308 -> {
@@ -37,8 +42,8 @@ internal object PodcastNetwork {
         error("El enlace tiene demasiadas redirecciones.")
     }
 
-    fun bytes(raw: String, limit: Int): ByteArray {
-        val connection = open(raw)
+    fun bytes(raw: String, limit: Int, referer: String? = null): ByteArray {
+        val connection = open(raw, referer)
         try {
             require(connection.contentLengthLong <= limit) { "El contenido supera el tamaño admitido." }
             return connection.inputStream.use { input ->

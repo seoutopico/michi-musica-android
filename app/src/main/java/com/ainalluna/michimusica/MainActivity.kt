@@ -60,7 +60,33 @@ import com.ainalluna.michimusica.library.Song
 import com.ainalluna.michimusica.library.deleteSongFile
 import com.ainalluna.michimusica.library.removedSongIndices
 import com.ainalluna.michimusica.ui.SongDeletionDialog
+import com.ainalluna.michimusica.ui.LibraryTags
+import com.ainalluna.michimusica.ui.closeNowPlayingAfterSongVanished
+import com.ainalluna.michimusica.tags.SimilarSongs
+import com.ainalluna.michimusica.tags.TagEditorSheet
+import com.ainalluna.michimusica.tags.TagFilter
+import com.ainalluna.michimusica.tags.TagFilterRules
+import com.ainalluna.michimusica.tags.TagFilterSheet
+import com.ainalluna.michimusica.tags.TagKind
+import com.ainalluna.michimusica.tags.TagOrigin
+import com.ainalluna.michimusica.tags.TagSource
+import com.ainalluna.michimusica.tags.TagVocabulary
+import com.ainalluna.michimusica.tags.TagsRepository
+import com.ainalluna.michimusica.tags.tagKey
+import com.ainalluna.michimusica.tags.DynamicList
+import com.ainalluna.michimusica.tags.TagAiPanel
+import com.ainalluna.michimusica.tags.TagsSettingsSheet
+import com.ainalluna.michimusica.tags.AiPlaylistSheet
+import com.ainalluna.michimusica.tags.rememberTagsAiController
+import com.ainalluna.michimusica.lists.AddToListDialog
+import com.ainalluna.michimusica.lists.PlaylistDocument
+import com.ainalluna.michimusica.lists.PlaylistEditorSheet
+import com.ainalluna.michimusica.lists.PlaylistStorage
+import com.ainalluna.michimusica.ui.ListAction
+import com.ainalluna.michimusica.ui.ListAddActions
+import androidx.media3.common.C
 import com.ainalluna.michimusica.lyrics.LyricsScreen
+import com.ainalluna.michimusica.lyrics.keepScreenOnForLyrics
 import com.ainalluna.michimusica.playback.PlaybackService
 import com.ainalluna.michimusica.playback.canAdvanceTrack
 import com.ainalluna.michimusica.playback.advanceTrack
@@ -109,9 +135,39 @@ private data class PlayerState(
     val engaged: Boolean = false, val buffering: Boolean = false, val failed: Boolean = false,
 )
 
-private data class SavedPlaylist(val uri: Uri, val name: String, val songCount: Int, val missingCount: Int, val artworkSongs: List<Song> = emptyList())
+private data class SavedPlaylist(val uri: Uri, val name: String, val songCount: Int, val missingCount: Int, val artworkSongs: List<Song> = emptyList(),
+                                 val editable: Boolean = false, val dynamic: Boolean = false)
+/** Lista propia abierta en el editor; `uri` nula = lista nueva aún sin archivo. */
+private data class ListEditorState(val uri: Uri?, val name: String, val entries: List<String>)
 private data class ResumeListening(val song: Song, val positionMs: Long, val sourceUri: Uri?)
 private data class PendingRestore(val songId: String, val positionMs: Long, val play: Boolean, val advance: Boolean, val sourceUri: Uri?)
+private data class ResolvedSource(val title: String, val songs: List<Song>)
+
+/** Posición de cada pista en la ronda de Azar de la cola actual; vacío si no hay cola. Sirve de desempate en «Parecidas». */
+private fun shuffleOrder(player: Player?): Map<String, Int> {
+    if (player == null || player.mediaItemCount == 0) return emptyMap()
+    val timeline = player.currentTimeline
+    val order = HashMap<String, Int>()
+    var index = timeline.getFirstWindowIndex(true)
+    var position = 0
+    while (index != C.INDEX_UNSET && position < player.mediaItemCount) {
+        order[player.getMediaItemAt(index).mediaId] = position++
+        index = timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, true)
+    }
+    return order
+}
+
+/** Resuelve una fuente `michi://tags/...` sobre la música disponible. `null` si ya no existe lo que referencia. */
+private fun resolveTagSource(source: TagSource, music: List<Song>, tagsOf: (Song) -> Set<String>, tags: TagsRepository, player: Player?): ResolvedSource? = when (source) {
+    is TagSource.Filter -> ResolvedSource(TagFilterRules.describe(source.filter), TagFilterRules.apply(source.filter, music, tagsOf))
+    is TagSource.Dynamic -> tags.list(source.listId)?.let { ResolvedSource(it.name, TagFilterRules.apply(it.filter, music, tagsOf)) }
+    is TagSource.Similar -> music.firstOrNull { it.id == source.songId }?.let { seed ->
+        val queueOrder = shuffleOrder(player)
+        val fallback = SimilarSongs.seededOrder(seed.id, music.map(Song::id))
+        ResolvedSource("Parecidas a ${seed.title}", SimilarSongs.similar(seed, tagsOf(seed), music, tagsOf,
+            tieBreak = { queueOrder[it.id] ?: (1_000_000 + (fallback[it.id] ?: 0)) }))
+    }
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -156,6 +212,29 @@ private fun MichiApp(initial: InitialLibrary) {
     }
     val catalog = remember { AudioCatalog(context) }
     var podcastIds by remember { mutableStateOf(catalog.podcastIds()) }
+    // Etiquetas (MMA-046): estado compartido con la carpeta; las sugerencias sin confirmar se distinguen en la hoja.
+    val tagsRepo = remember { TagsRepository.get(context) }
+    val tagsState by tagsRepo.state.collectAsState()
+    val tagsError by tagsRepo.error.collectAsState()
+    val podcastShared by PodcastRepository.get(context).state.collectAsState()
+    val tagsOf: (Song) -> Set<String> = remember(tagsState, podcastShared) {
+        { song -> tagsState.songs[tagKey(song.filename)]?.codes
+            ?: podcastShared.downloads.firstOrNull { it.uri == song.id }?.showUrl?.let { url -> tagsState.shows[url]?.codes }
+            ?: emptySet() }
+    }
+    var editingTags by remember { mutableStateOf<Song?>(null) }
+    var filterSheet by remember { mutableStateOf(false) }
+    var saveListSheet by remember { mutableStateOf(false) }
+    var previousSourceUri by remember { mutableStateOf<Uri?>(null) }
+    var listEditor by remember { mutableStateOf<ListEditorState?>(null) }
+    var listsBusy by remember { mutableStateOf(false) }
+    var listsError by remember { mutableStateOf<String?>(null) }
+    var addToListSong by remember { mutableStateOf<Song?>(null) }
+    var renamingList by remember { mutableStateOf<DynamicList?>(null) }
+    val aiController = rememberTagsAiController(tagsRepo)
+    var tagsSettings by remember { mutableStateOf(false) }
+    var aiPlaylist by remember { mutableStateOf(false) }
+    var editingShow by remember { mutableStateOf<Pair<String, String>?>(null) } // url a título
     val currentActivity = androidx.activity.compose.LocalActivity.current
     var section by rememberSaveable { mutableStateOf(if (currentActivity?.intent?.getBooleanExtra("podcast_news", false) == true) AudioSection.PODCASTS else AudioSection.MUSIC) }
     DisposableEffect(catalog) {
@@ -248,7 +327,13 @@ private fun MichiApp(initial: InitialLibrary) {
         loading = false
     }
 
-    LaunchedEffect(library.toList(), playlistUri, playlistRevision, section, podcastIds) {
+    LaunchedEffect(folderUri, folderRevision) {
+        val uri = folderUri ?: return@LaunchedEffect
+        runCatching { tagsRepo.load(uri) }.onFailure { if (it is CancellationException) throw it }
+    }
+    LaunchedEffect(tagsError) { tagsError?.let { notice = LibraryNotice(it) } }
+
+    LaunchedEffect(library.toList(), playlistUri, playlistRevision, section, podcastIds, tagsState) {
         if (section == AudioSection.PODCASTS || playlistUri == null) {
             songs.clear(); songs.addAll(library.filter { (it.id in podcastIds) == (section == AudioSection.PODCASTS) })
             loadedSourceUri = if (section == AudioSection.PODCASTS) null else playlistUri
@@ -256,6 +341,29 @@ private fun MichiApp(initial: InitialLibrary) {
         }
         val uri = playlistUri ?: return@LaunchedEffect
         if (library.isEmpty()) return@LaunchedEffect
+        if (TagSource.isTagSource(uri.toString())) {
+            // Fuente por etiquetas: se resuelve en memoria, sin abrir documentos. Mismos fallbacks que una lista Markdown.
+            val music = library.filterNot { it.id in podcastIds }
+            val source = TagSource.parse(uri.toString())
+            val resolved = source?.let { resolveTagSource(it, music, tagsOf, tagsRepo, controller) }
+            val restoring = pendingResume
+            when {
+                resolved == null || resolved.songs.isEmpty() -> {
+                    songs.clear(); songs.addAll(music); playlistUri = null; playlistName = null; preferences.edit { remove(PREF_PLAYLIST) }
+                    loadedSourceUri = null; pendingResume = restoring?.copy(sourceUri = null); previousSourceUri = null
+                    notice = LibraryNotice(if (source is TagSource.Similar) "Aún hay pocas canciones etiquetadas como esa. Etiqueta más o prueba con un filtro."
+                        else "Ninguna canción coincide con esas etiquetas. Se muestra toda tu música.")
+                }
+                restoring != null && resolved.songs.none { it.id == restoring.songId } -> {
+                    songs.clear(); songs.addAll(music); playlistUri = null; playlistName = null; loadedSourceUri = null
+                    preferences.edit { remove(PREF_PLAYLIST) }
+                    pendingResume = restoring.copy(sourceUri = null)
+                    notice = LibraryNotice("La canción ya no está en esa selección. Puedes retomarla desde Biblioteca.")
+                }
+                else -> { songs.clear(); songs.addAll(resolved.songs); playlistName = resolved.title; loadedSourceUri = uri }
+            }
+            return@LaunchedEffect
+        }
         runCatching {
             val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readBoundedText(1_000_000) } ?: error("No se pudo abrir")
             require(text.length <= 300_000); MarkdownPlaylist.resolve(text, library).let { it.copy(songs = it.songs.filterNot { song -> song.id in podcastIds }) }
@@ -290,19 +398,25 @@ private fun MichiApp(initial: InitialLibrary) {
         val snapshot = library.toList()
         val storedUris = preferences.getStringSet(PREF_PLAYLISTS, emptySet()).orEmpty()
             .toMutableSet().apply { playlistUri?.let { add(it.toString()) } }
+            .filterNot { TagSource.isTagSource(it) } // las fuentes por etiquetas no son documentos
+        val listsFolder = folderUri
         try {
-        val summaries = withContext(Dispatchers.IO) { storedUris.mapNotNull { raw ->
+        val summaries = withContext(Dispatchers.IO) {
+            // Documentos creados por Michi en «Michi Listas»: los únicos que se pueden editar desde la app.
+            val editable = listsFolder?.let { folder -> runCatching { PlaylistStorage.documents(context, folder).map { it.uri.toString() }.toSet() }.getOrDefault(emptySet()) }.orEmpty()
+            storedUris.mapNotNull { raw ->
             runCatching {
                 val uri = raw.toUri()
                 val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readBoundedText(1_000_000) } ?: return@runCatching null
                 val result = MarkdownPlaylist.resolve(text.take(300_000), snapshot).let { it.copy(songs = it.songs.filterNot { song -> song.id in podcastIds }) }
-                if (result.songs.isEmpty()) return@runCatching null
+                if (result.songs.isEmpty() && raw !in editable) return@runCatching null
                 SavedPlaylist(
                     uri = uri,
                     name = result.title.ifBlank { DocumentFile.fromSingleUri(context, uri)?.name?.substringBeforeLast('.') ?: "Playlist Markdown" },
                     songCount = result.songs.size,
                     missingCount = result.missing.size,
                     artworkSongs = result.songs.take(4),
+                    editable = raw in editable,
                 )
             }.getOrNull()
         }.sortedBy { it.name.lowercase() } }
@@ -346,12 +460,148 @@ private fun MichiApp(initial: InitialLibrary) {
         } else null
     }
 
+    // ---- Fuentes por etiquetas: filtro activo, Parecidas y hojas (MMA-046) ----
+    fun selectSource(uri: Uri?) {
+        section = AudioSection.MUSIC
+        if (uri == null) {
+            playlistUri = null; playlistName = null; preferences.edit { remove(PREF_PLAYLIST) }
+            loadedSourceUri = null
+            songs.clear(); songs.addAll(library.filterNot { it.id in podcastIds })
+        } else {
+            playlistUri = uri; playlistRevision++; preferences.edit { putString(PREF_PLAYLIST, uri.toString()) }
+        }
+    }
+    val musicLibrary = remember(library.toList(), podcastIds) { library.filterNot { it.id in podcastIds } }
+    val activeSource = remember(playlistUri, section) { if (section == AudioSection.MUSIC) TagSource.parse(playlistUri?.toString()) else null }
+    val activeFilter = (activeSource as? TagSource.Filter)?.filter
+    fun applyFilter(next: TagFilter) { if (next.isEmpty) selectSource(null) else selectSource(TagSource.Filter(next).encode().toUri()) }
+    val libraryTags = LibraryTags(
+        tagsOf = tagsOf,
+        topCodes = remember(musicLibrary, tagsState) { TagFilterRules.topCodes(musicLibrary, tagsOf, TagKind.MUSIC) },
+        counts = remember(musicLibrary, tagsState, activeFilter) { TagFilterRules.counts(musicLibrary, tagsOf, activeFilter ?: TagFilter(), TagKind.MUSIC) },
+        activeFilter = activeFilter,
+        headline = when (activeSource) {
+            is TagSource.Filter -> TagFilterRules.headline(activeSource.filter, songs.size, musicLibrary.size)
+            is TagSource.Similar -> "Por ánimo y energía parecidos"
+            is TagSource.Dynamic -> "${songs.size} de ${musicLibrary.size} · ${playlistName ?: "Lista por etiqueta"}"
+            null -> null
+        },
+        similarBanner = if (activeSource is TagSource.Similar) "${playlistName ?: "Parecidas"} · ${songs.size} ${if (songs.size == 1) "canción" else "canciones"}" else null,
+        showRowTags = activeSource is TagSource.Similar,
+        onToggle = { code -> applyFilter(TagFilter(TagVocabulary.toggle(activeFilter?.codes.orEmpty(), code))) },
+        onOpenFilter = { filterSheet = true },
+        onSaveFilterAsList = if (activeFilter != null && !activeFilter.untagged) { { saveListSheet = true } } else null,
+        onCloseSimilar = {
+            val back = previousSourceUri; previousSourceUri = null
+            if (back == null || TagSource.parse(back.toString()) is TagSource.Similar) selectSource(null) else selectSource(back)
+        },
+        onTags = { editingTags = it },
+        onSimilar = { target -> if (activeSource !is TagSource.Similar) previousSourceUri = playlistUri; selectSource(TagSource.Similar(target.id).encode().toUri()) },
+        onAddToList = { addToListSong = it },
+        showTagsOf = { url -> tagsState.shows[url]?.codes.orEmpty() },
+        onEditShowTags = { url, title -> editingShow = url to title },
+        onOpenSettings = { tagsSettings = true },
+    )
+
+    // ---- Listas propias (Markdown en «Michi Listas») y listas por etiqueta (MMA-046) ----
+    val listsScope = rememberCoroutineScope()
+    val dynamicLists = remember(musicLibrary, tagsState) {
+        tagsState.lists.map { list ->
+            val matched = TagFilterRules.apply(list.filter, musicLibrary, tagsOf)
+            SavedPlaylist(TagSource.Dynamic(list.id).encode().toUri(), list.name, matched.size, 0, matched.take(4), dynamic = true)
+        }
+    }
+    fun registerPlaylist(uri: Uri, replacing: Uri? = null) {
+        val stored = preferences.getStringSet(PREF_PLAYLISTS, emptySet()).orEmpty().toMutableSet()
+        if (replacing != null) stored.remove(replacing.toString())
+        stored.add(uri.toString())
+        preferences.edit { putStringSet(PREF_PLAYLISTS, stored) }
+        if (replacing != null && playlistUri == replacing) { playlistUri = uri; preferences.edit { putString(PREF_PLAYLIST, uri.toString()) } }
+        playlistRevision++
+    }
+    fun listsFailure(failure: Throwable, fallback: String): String =
+        if (failure is SecurityException) "Android ha retirado el permiso de la carpeta. Vuelve a elegirla en Ajustes." else failure.message ?: fallback
+    fun openListEditor(uri: Uri?, initialEntries: List<String> = emptyList()) {
+        if (uri == null) { listEditor = ListEditorState(null, "", initialEntries); return }
+        listsScope.launch {
+            runCatching { withContext(Dispatchers.IO) { PlaylistDocument.entries(PlaylistStorage.read(context, uri), library.map(Song::filename)) } }
+                .onSuccess { listEditor = ListEditorState(uri, it.title.ifBlank { DocumentFile.fromSingleUri(context, uri)?.name?.substringBeforeLast('.').orEmpty() }, it.all) }
+                .onFailure { if (it is CancellationException) throw it; notice = LibraryNotice(listsFailure(it, "No pude abrir esa lista para editarla.")) }
+        }
+    }
+    fun saveListEditor(state: ListEditorState, name: String, entries: List<String>) {
+        val folder = folderUri ?: run { notice = LibraryNotice("Elige una carpeta de música para guardar listas.", needsFolder = true); return }
+        listsBusy = true; listsError = null
+        listsScope.launch {
+            runCatching { withContext(Dispatchers.IO) {
+                val markdown = PlaylistDocument.render(name, entries)
+                if (state.uri == null) PlaylistStorage.create(context, folder, name, markdown)
+                else { PlaylistStorage.write(context, state.uri, markdown); PlaylistStorage.rename(context, folder, state.uri, name) to PlaylistDocument.safeListName(name) }
+            } }.onSuccess { (uri, finalName) ->
+                registerPlaylist(uri, replacing = state.uri)
+                listEditor = null
+                notice = LibraryNotice("Lista «$finalName» guardada en Michi Listas.")
+            }.onFailure { if (it is CancellationException) throw it; listsError = listsFailure(it, "No se pudo guardar la lista.") }
+            listsBusy = false
+        }
+    }
+    fun addSongToList(song: Song, target: SavedPlaylist) {
+        listsScope.launch {
+            runCatching { withContext(Dispatchers.IO) {
+                val entries = PlaylistDocument.entries(PlaylistStorage.read(context, target.uri), library.map(Song::filename))
+                if (entries.all.any { it.equals(song.filename, ignoreCase = true) }) false
+                else { PlaylistStorage.write(context, target.uri, PlaylistDocument.render(entries.title.ifBlank { target.name }, entries.all + song.filename)); true }
+            } }.onSuccess { added ->
+                if (added) playlistRevision++
+                notice = LibraryNotice(if (added) "«${song.title}» añadida a ${target.name}." else "«${song.title}» ya está en ${target.name}.")
+            }.onFailure { if (it is CancellationException) throw it; notice = LibraryNotice(listsFailure(it, "No se pudo añadir la canción a la lista.")) }
+            addToListSong = null
+        }
+    }
+    fun exportToMarkdown(name: String, filenames: List<String>, successNotice: (String) -> String) {
+        val folder = folderUri ?: run { notice = LibraryNotice("Elige una carpeta de música para guardar listas.", needsFolder = true); return }
+        if (filenames.isEmpty()) { notice = LibraryNotice("La lista no tiene canciones disponibles ahora mismo."); return }
+        listsScope.launch {
+            runCatching { withContext(Dispatchers.IO) { PlaylistStorage.create(context, folder, name, PlaylistDocument.render(name, filenames)) } }
+                .onSuccess { (uri, finalName) -> registerPlaylist(uri); notice = LibraryNotice(successNotice(finalName)) }
+                .onFailure { if (it is CancellationException) throw it; notice = LibraryNotice(listsFailure(it, "No se pudo crear la lista.")) }
+        }
+    }
+    fun onListAction(target: SavedPlaylist, action: ListAction) {
+        val dynamic = if (target.dynamic) (TagSource.parse(target.uri.toString()) as? TagSource.Dynamic)?.let { tagsRepo.list(it.listId) } else null
+        when (action) {
+            ListAction.EDIT -> openListEditor(target.uri)
+            ListAction.RENAME -> renamingList = dynamic
+            ListAction.REMOVE -> dynamic?.let { list ->
+                tagsRepo.removeList(list.id)
+                if (playlistUri == target.uri) selectSource(null)
+                notice = LibraryNotice("Lista «${list.name}» quitada. Las etiquetas de tus canciones no cambian.")
+            }
+            ListAction.EXPORT -> dynamic?.let { list ->
+                exportToMarkdown(list.name, TagFilterRules.apply(list.filter, musicLibrary, tagsOf).map(Song::filename)) { "Exportada como «$it.md» en Michi Listas. La verás en Tus listas." }
+            }
+            ListAction.DUPLICATE -> listsScope.launch {
+                runCatching { withContext(Dispatchers.IO) { PlaylistDocument.entries(PlaylistStorage.read(context, target.uri), library.map(Song::filename)) } }
+                    .onSuccess { exportToMarkdown(it.title.ifBlank { target.name }, it.all) { "Copia «$it» creada en Michi Listas. Ya puedes editarla." } }
+                    .onFailure { if (it is CancellationException) throw it; notice = LibraryNotice(listsFailure(it, "No pude leer esa lista.")) }
+            }
+        }
+    }
+    val listAddActions = ListAddActions(
+        onFromFilter = { saveListSheet = true },
+        onNewList = { openListEditor(null) },
+        onAskAi = if (aiController.hasKey) { { aiPlaylist = true } } else null, aiHint = "Añade tu clave de OpenAI en Ajustes › Etiquetas e IA",
+        onImport = { playlistPicker.launch(arrayOf("text/markdown", "text/plain")) },
+    )
+
     MichiTheme(skin) {
         MichiRoot(
             songs, library, savedPlaylists, controller, folderUri, playlistUri, skin, playlistName, resume,
             loading = loading, listsLoading = listsLoading, notice = notice, artworkRevision = folderRevision, restoreRevision = restoreRevision,
             libraryLoaded = libraryLoaded,
-            onDismissNotice = { notice = null },
+            libraryTags = libraryTags,
+            dynamicLists = dynamicLists, listAddActions = listAddActions, onListAction = ::onListAction,
+            onDismissNotice = { notice = null; tagsRepo.dismissError() },
             section = section, onSection = { section = it }, podcastIds = podcastIds,
             onClassify = { target ->
                 val next = if (target.id in podcastIds) AudioSection.MUSIC else AudioSection.PODCASTS
@@ -394,6 +644,90 @@ private fun MichiApp(initial: InitialLibrary) {
             onDownloaded = { folderRevision++ },
             onSkinChange = {
                 skinName = if (it == MichiSkin.ROSE) "rose" else "midnight"; preferences.edit { putString(PREF_SKIN, skinName) }
+            },
+        )
+        editingTags?.let { target ->
+            val podcast = target.id in podcastIds
+            val entry = tagsState.songs[tagKey(target.filename)]
+            val pending = entry != null && !entry.confirmed
+            TagEditorSheet(
+                title = target.title.ifBlank { target.filename },
+                subtitle = listOf(target.artist, target.album).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { target.filename },
+                kind = if (podcast) TagKind.PODCAST else TagKind.MUSIC,
+                current = if (pending) emptySet() else entry?.codes.orEmpty(),
+                suggested = if (pending) entry!!.codes else emptySet(),
+                onSave = { codes ->
+                    val keepAi = entry?.origin == TagOrigin.AI && codes == entry.codes
+                    tagsRepo.setSongTags(target.filename, codes, origin = if (keepAi) TagOrigin.AI else TagOrigin.MANUAL, confirmed = true)
+                    editingTags = null; aiController.dismissErrors()
+                },
+                onDismiss = { editingTags = null; aiController.dismissErrors() },
+                ai = TagAiPanel(available = aiController.hasKey, running = aiController.suggestingFor == target.filename, error = aiController.suggestError,
+                    onSuggest = { aiController.suggestSong(target, if (podcast) TagKind.PODCAST else TagKind.MUSIC) }),
+            )
+        }
+        editingShow?.let { (url, title) ->
+            val entry = tagsState.shows[url]
+            val pending = entry != null && !entry.confirmed
+            val show = podcastShared.shows.firstOrNull { it.url == url }
+            TagEditorSheet(
+                title = title, subtitle = show?.author?.ifBlank { "Programa seguido" } ?: "Programa seguido", kind = TagKind.PODCAST,
+                current = if (pending) emptySet() else entry?.codes.orEmpty(),
+                suggested = if (pending) entry!!.codes else emptySet(),
+                onSave = { codes ->
+                    val keepAi = entry?.origin == TagOrigin.AI && codes == entry.codes
+                    tagsRepo.setShowTags(url, codes, origin = if (keepAi) TagOrigin.AI else TagOrigin.MANUAL, confirmed = true)
+                    editingShow = null; aiController.dismissErrors()
+                },
+                onDismiss = { editingShow = null; aiController.dismissErrors() },
+                ai = TagAiPanel(available = aiController.hasKey, running = aiController.suggestingFor == url, error = aiController.suggestError,
+                    onSuggest = { aiController.suggestShow(url, title, show?.author.orEmpty(), show?.episodes?.firstOrNull()?.description.orEmpty()) }),
+            )
+        }
+        if (tagsSettings) {
+            val untagged = TagFilterRules.untaggedCount(musicLibrary, tagsOf)
+            TagsSettingsSheet(aiController, untaggedCount = untagged, taggedCount = musicLibrary.size - untagged,
+                pending = tagsState.songs.values.filterNot { it.confirmed }.sortedBy { it.name.lowercase() },
+                onTagNew = { aiController.tagNew(aiController.pendingFor(musicLibrary, tagsOf)) },
+                onReview = { entry -> library.firstOrNull { tagKey(it.filename) == tagKey(entry.name) }?.let { tagsSettings = false; editingTags = it } },
+                onConfirmAll = { tagsRepo.confirmAll(); notice = LibraryNotice("Sugerencias confirmadas. Puedes cambiar cualquier etiqueta desde el menú de la canción.") },
+                onDismiss = { tagsSettings = false; aiController.dismissErrors() })
+        }
+        if (aiPlaylist) AiPlaylistSheet(aiController, musicLibrary.map { it to tagsOf(it) },
+            onSave = { name, songs -> aiPlaylist = false; exportToMarkdown(name, songs.map(Song::filename)) { "Lista «$it» guardada en Michi Listas." } },
+            onDismiss = { aiPlaylist = false })
+        listEditor?.let { state ->
+            PlaylistEditorSheet(state.name, state.entries, musicLibrary, listsBusy, listsError,
+                onSave = { name, entries -> saveListEditor(state, name, entries) },
+                onDismiss = { if (!listsBusy) { listEditor = null; listsError = null } })
+        }
+        addToListSong?.let { target ->
+            val editable = savedPlaylists.filter { it.editable }
+            AddToListDialog(target, editable.map { it.uri.toString() to it.name },
+                onPick = { id -> editable.firstOrNull { it.uri.toString() == id }?.let { addSongToList(target, it) } },
+                onNew = { addToListSong = null; openListEditor(null, listOf(target.filename)) },
+                onDismiss = { addToListSong = null })
+        }
+        renamingList?.let { list ->
+            var name by remember(list.id) { mutableStateOf(list.name) }
+            AlertDialog(onDismissRequest = { renamingList = null }, title = { Text("Renombrar lista") },
+                text = { OutlinedTextField(name, { name = it.take(120) }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Nombre") }) },
+                confirmButton = { TextButton({ tagsRepo.renameList(list.id, name); renamingList = null }, enabled = name.isNotBlank()) { Text("Guardar") } },
+                dismissButton = { TextButton({ renamingList = null }) { Text("Cancelar") } })
+        }
+        if (filterSheet || saveListSheet) TagFilterSheet(
+            kind = TagKind.MUSIC, initial = activeFilter ?: TagFilter(),
+            counts = { TagFilterRules.counts(musicLibrary, tagsOf, it, TagKind.MUSIC) },
+            matched = { TagFilterRules.apply(it, musicLibrary, tagsOf).size },
+            untagged = TagFilterRules.untaggedCount(musicLibrary, tagsOf),
+            nounSingular = "canción", nounPlural = "canciones",
+            onApply = { filterSheet = false; applyFilter(it) },
+            onDismiss = { filterSheet = false; saveListSheet = false },
+            saveAsList = saveListSheet,
+            onSaveList = { name, filter ->
+                val list = tagsRepo.addList(name, filter)
+                saveListSheet = false
+                notice = LibraryNotice(if (list != null) "Lista «${list.name}» guardada. La encontrarás en Listas, en Por etiqueta." else "No se pudo guardar la lista.")
             },
         )
         songToDelete?.let { target ->
@@ -450,6 +784,10 @@ private fun MichiRoot(
     onDeleteSong: (Song) -> Unit,
     section: AudioSection, onSection: (AudioSection) -> Unit, podcastIds: Set<String>, onClassify: (Song) -> Unit,
     libraryLoaded: Boolean,
+    libraryTags: LibraryTags = LibraryTags(),
+    dynamicLists: List<SavedPlaylist> = emptyList(),
+    listAddActions: ListAddActions? = null,
+    onListAction: ((SavedPlaylist, ListAction) -> Unit)? = null,
 ) {
     var destination by rememberSaveable { mutableStateOf(Destination.MUSIC) }
     var nowPlaying by rememberSaveable { mutableStateOf(false) }
@@ -482,6 +820,19 @@ private fun MichiRoot(
     val visibleSong = song ?: resume?.song
     val visiblePosition = if (song != null) state.position else resume?.positionMs ?: 0L
     BackHandler(nowPlaying || lyricsOpen) { if (lyricsOpen) lyricsOpen = false else nowPlaying = false }
+    // Si la pista mostrada deja de existir (borrada desde Ahora suena y sin siguiente), volver a la pantalla de origen (MMA-044).
+    var hadVisibleSong by remember { mutableStateOf(false) }
+    LaunchedEffect(visibleSong?.id) {
+        if (closeNowPlayingAfterSongVanished(hadVisibleSong, visibleSong != null)) { nowPlaying = false; lyricsOpen = false }
+        hadVisibleSong = visibleSong != null
+    }
+    // Modo letras: mantener la pantalla encendida mientras suena la canción (MMA-043).
+    val keepScreenOn = keepScreenOnForLyrics(lyricsOpen && song != null, state.playing)
+    DisposableEffect(keepScreenOn) {
+        val window = (context as? android.app.Activity)?.window
+        if (keepScreenOn) window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose { window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    }
 
     LaunchedEffect(song?.id, state.position / 5_000L, state.engaged, playlistUri) {
         if (song != null && state.engaged && player?.currentMediaItem?.mediaId == song.id) {
@@ -519,11 +870,16 @@ private fun MichiRoot(
         Box(Modifier.fillMaxSize().padding(padding)) {
             when {
                 lyricsOpen && song != null -> LyricsScreen(song, folderUri, state.position, onBack = { lyricsOpen = false }, onSeek = { player?.seekTo(it) }, onChooseFolder = onChooseFolder)
-                nowPlaying && visibleSong != null -> NowPlayingScreen(visibleSong, if (song != null) state else state.copy(position = visiblePosition, duration = visibleSong.durationMs), if (song != null) player else null, { nowPlaying = false }, { lyricsOpen = true }, sourceName = if (visibleSong.id in podcastIds) "Podcasts" else player?.currentMediaItem?.mediaMetadata?.extras?.getString("source_name") ?: "Música", artworkRevision = artworkRevision)
+                nowPlaying && visibleSong != null -> NowPlayingScreen(visibleSong, if (song != null) state else state.copy(position = visiblePosition, duration = visibleSong.durationMs), if (song != null) player else null, { nowPlaying = false }, { lyricsOpen = true }, sourceName = if (visibleSong.id in podcastIds) "Podcasts" else player?.currentMediaItem?.mediaMetadata?.extras?.getString("source_name") ?: "Música", artworkRevision = artworkRevision,
+                    onDelete = { onDeleteSong(visibleSong) }, onClassify = { onClassify(visibleSong) },
+                    onTags = libraryTags.onTags?.let { action -> { action(visibleSong) } },
+                    onSimilar = if (visibleSong.id in podcastIds) null else libraryTags.onSimilar?.let { action -> { action(visibleSong); nowPlaying = false; destination = Destination.MUSIC } },
+                    similarEnabled = libraryTags.tagsOf(visibleSong).isNotEmpty(),
+                    onAddToList = if (visibleSong.id in podcastIds) null else libraryTags.onAddToList?.let { action -> { action(visibleSong) } })
                 else -> when (destination) {
                     Destination.MUSIC -> LibraryScreen(songs, state, player, skin, if (section == AudioSection.PODCASTS) null else playlistName, resume, { state = state.copy(engaged = true) }, onChooseFolder, onRefresh, onSkinChange,
                         loading, notice, artworkRevision, onAllMusic, onDismissNotice, onDeleteSong, section, onSection, onClassify, playlistUri,
-                        podcastController, folderUri)
+                        podcastController, folderUri, tags = if (section == AudioSection.MUSIC) libraryTags else LibraryTags(tagsOf = libraryTags.tagsOf, onTags = libraryTags.onTags))
                     Destination.SEARCH -> YouTubeScreen(searchController, onChooseFolder)
                     Destination.PLAYLISTS -> PlaylistsScreen(
                         library.count { it.id !in podcastIds }, savedPlaylists, playlistUri,
@@ -531,6 +887,7 @@ private fun MichiRoot(
                         onChoosePlaylist = onChoosePlaylist,
                         onSelectPlaylist = { onSelectPlaylist(it); destination = Destination.MUSIC },
                         loading = loading || listsLoading, artworkRevision = artworkRevision,
+                        dynamicLists = dynamicLists, addActions = listAddActions, onListAction = onListAction,
                     )
                 }
             }
@@ -577,6 +934,7 @@ private fun LibraryScreen(
     section: AudioSection = AudioSection.MUSIC, onSection: (AudioSection) -> Unit = {},
     onClassify: (Song) -> Unit = {}, playlistUri: Uri? = null,
     podcastController: PodcastController? = null, podcastFolder: Uri? = null,
+    tags: LibraryTags = LibraryTags(),
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val catalog = remember { AudioCatalog(context) }
@@ -620,11 +978,13 @@ private fun LibraryScreen(
         podcastHeader = podcastController?.let { pc -> { PodcastHeader(podcastNav, podcastState, refreshing, pc.ready, pc.error, pc::refresh, pc::dismissError) } },
         podcastContent = if (podcastController != null && podcastFolder != null && podcastNav.tab != PodcastTab.DOWNLOADED) {
             { podcastItems(podcastNav, podcastState, downloadProgress, podcastFolder,
-                { show, episode -> podcastController.download(show, episode, podcastFolder) }, podcastController::cancel, podcastController::seen, now = podcastNow) }
+                { show, episode -> podcastController.download(show, episode, podcastFolder) }, podcastController::cancel, podcastController::seen, now = podcastNow,
+                showTags = { tags.showTagsOf(it.url) }, onEditShowTags = tags.onEditShowTags?.let { act -> { show -> act(show.url, show.title) } }) }
         } else null,
         podcastDownloads = if (podcastController != null && podcastFolder != null) {
             { podcastTransfers(podcastState, downloadProgress, podcastFolder, podcastController::retry, podcastController::cancel) }
         } else null,
+        tags = tags,
     )
     if (settings) AlertDialog({ settings = false }, title = { Text("Michi Música") }, text = { Column {
         Text("Apariencia", style = MaterialTheme.typography.titleMedium)
@@ -634,6 +994,7 @@ private fun LibraryScreen(
         }
         TextButton({ settings = false; onChooseFolder() }, Modifier.padding(top = 10.dp)) { MichiIcon(MichiIconType.FOLDER, "Carpeta", Modifier.size(20.dp)); Text("  Cambiar carpeta") }
         TextButton({ settings = false; onRefresh() }) { MichiIcon(MichiIconType.REFRESH, "Releer", Modifier.size(20.dp)); Text("  Releer música") }
+        if (tags.onOpenSettings != null) TextButton({ settings = false; tags.onOpenSettings.invoke() }) { Text("Etiquetas e IA…") }
     } }, confirmButton = { TextButton({ settings = false }) { Text("Listo") } })
 }
 
@@ -642,9 +1003,15 @@ private fun PlaylistsScreen(
     libraryCount: Int, playlists: List<SavedPlaylist>, activeUri: Uri?,
     onAllMusic: () -> Unit, onChoosePlaylist: () -> Unit, onSelectPlaylist: (Uri) -> Unit,
     loading: Boolean = false, artworkRevision: Int = 0,
+    dynamicLists: List<SavedPlaylist> = emptyList(), addActions: ListAddActions? = null,
+    onListAction: ((SavedPlaylist, ListAction) -> Unit)? = null,
 ) {
-    ListsHome(libraryCount, playlists.map { PlaylistCollection(it.uri.toString(), it.name, it.songCount, it.missingCount, it.artworkSongs) },
-        activeUri?.toString(), loading, artworkRevision, onAllMusic, onChoosePlaylist, { onSelectPlaylist(it.toUri()) })
+    fun SavedPlaylist.collection() = PlaylistCollection(uri.toString(), name, songCount, missingCount, artworkSongs, dynamic = dynamic, editable = editable)
+    val all = playlists + dynamicLists
+    ListsHome(libraryCount, playlists.map { it.collection() },
+        activeUri?.toString(), loading, artworkRevision, onAllMusic, onChoosePlaylist, { onSelectPlaylist(it.toUri()) },
+        dynamicCollections = dynamicLists.map { it.collection() }, addActions = addActions,
+        onAction = onListAction?.let { act -> { collection, action -> all.firstOrNull { it.uri.toString() == collection.id }?.let { act(it, action) } } })
 }
 
 @Composable private fun ThemeButton(text: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
@@ -653,7 +1020,9 @@ private fun PlaylistsScreen(
 
 @Composable
 private fun NowPlayingScreen(song: Song, state: PlayerState, player: Player?, onBack: () -> Unit, onLyrics: () -> Unit,
-                             modifier: Modifier = Modifier, sourceName: String? = null, artworkRevision: Int = 0) {
+                             modifier: Modifier = Modifier, sourceName: String? = null, artworkRevision: Int = 0,
+                             onDelete: (() -> Unit)? = null, onClassify: (() -> Unit)? = null,
+                             onTags: (() -> Unit)? = null, onSimilar: (() -> Unit)? = null, similarEnabled: Boolean = true, onAddToList: (() -> Unit)? = null) {
     val ready = player != null && player.mediaItemCount > 0
     val sleepTimer by com.ainalluna.michimusica.playback.PodcastSleepTimer.state.collectAsState()
     PlayerHome(song, state.playing, state.position, state.duration, state.shuffle, state.repeatOne,
@@ -666,7 +1035,9 @@ private fun NowPlayingScreen(song: Song, state: PlayerState, player: Player?, on
         onRepeat = { player?.repeatMode = if (state.repeatOne) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ONE },
         onLyrics = onLyrics, onRetry = { player?.prepare(); player?.play() }, modifier = modifier,
         podcast = sourceName == "Podcasts", sleepTimer = sleepTimer,
-        onSleepTimer = { com.ainalluna.michimusica.playback.PodcastSleepTimer.choose(it) })
+        onSleepTimer = { com.ainalluna.michimusica.playback.PodcastSleepTimer.choose(it) },
+        onDelete = onDelete, onClassify = onClassify,
+        onTags = onTags, onSimilar = onSimilar, similarEnabled = similarEnabled, onAddToList = onAddToList)
 }
 
 @Composable private fun CatMark(modifier: Modifier) {

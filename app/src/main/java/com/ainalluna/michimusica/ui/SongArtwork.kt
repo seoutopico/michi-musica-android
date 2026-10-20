@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.util.LruCache
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -66,21 +67,30 @@ private object EmbeddedArtwork {
     }
 }
 
+/**
+ * [holdPrevious]: la carátula anterior permanece hasta conocer la nueva (imagen o ausencia) y el cambio se funde,
+ * sin pasar por el marcador felino en cada pista. Solo para vistas únicas (Ahora suena, mini reproductor), no para filas de listas (MMA-048).
+ */
 @Composable
-fun SongArtwork(song: Song, modifier: Modifier, revision: Int = 0, maxDimension: Int = 320, largePlaceholder: Boolean = false) {
+fun SongArtwork(song: Song, modifier: Modifier, revision: Int = 0, maxDimension: Int = 320, largePlaceholder: Boolean = false,
+                holdPrevious: Boolean = false) {
     val context = LocalContext.current.applicationContext
     val inspecting = LocalInspectionMode.current
-    val bitmap by produceState<Bitmap?>(null, song.uri, revision, inspecting, maxDimension) {
-        value = null
-        if (!inspecting) value = EmbeddedArtwork.load(context, song.uri, revision, maxDimension)
+    var bitmap by remember { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(song.uri, revision, inspecting, maxDimension) {
+        if (!holdPrevious) bitmap = null
+        bitmap = if (inspecting) null else EmbeddedArtwork.load(context, song.uri, revision, maxDimension)
     }
     Box(modifier.clip(RoundedCornerShape(5.dp)), contentAlignment = Alignment.Center) {
-        val cover = bitmap
-        if (cover != null) Image(cover.asImageBitmap(), contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        else {
-            Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(
-                MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.surfaceContainerHigh,
-            ))), contentAlignment = Alignment.Center) { HomeCat(Modifier.size(if (largePlaceholder) 80.dp else 30.dp)) }
-        }
+        if (holdPrevious) Crossfade(bitmap, label = "Carátula") { ArtworkContent(it, largePlaceholder) }
+        else ArtworkContent(bitmap, largePlaceholder)
     }
+}
+
+@Composable
+private fun ArtworkContent(cover: Bitmap?, largePlaceholder: Boolean) {
+    if (cover != null) Image(cover.asImageBitmap(), contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    else Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(
+        MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.surfaceContainerHigh,
+    ))), contentAlignment = Alignment.Center) { HomeCat(Modifier.size(if (largePlaceholder) 80.dp else 30.dp)) }
 }

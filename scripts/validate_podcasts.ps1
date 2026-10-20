@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path $PSScriptRoot -Parent
-$adbPath = Join-Path $env:LOCALAPPDATA 'Android/Sdk/platform-tools/adb.exe'
+$adbPath = (Get-Command adb -ErrorAction Stop).Source
 $validationPackage = 'com.ainalluna.michimusica.validation'
 $entry = "$validationPackage/com.ainalluna.michimusica.validation.PodcastRegressionActivity"
 $apk = Join-Path $repoRoot 'app/build/outputs/apk/validation/app-validation.apk'

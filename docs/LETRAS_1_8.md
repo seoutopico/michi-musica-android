@@ -16,6 +16,14 @@ La búsqueda tiene campos separados de título y artista; son datos de consulta,
 
 Carga, búsqueda, guardado, errores y permisos tienen estados propios. Las operaciones quedan asociadas a una canción y carpeta: cambiar de canción cancela su sesión de interfaz para que una respuesta anterior no cambie la letra visible de la nueva canción. Se comprueba el resultado de quitar archivos; la versión de otro formato se elimina después de escribir la nueva.
 
+## Nombre de los archivos y recuperación (1.16.1)
+
+Las letras viven en `Michi Letras`, dentro de la carpeta de música, con el nombre del audio: `X.lrc` si tienen tiempos y `X.txt` si no. Hasta 1.16.0 el `.lrc` se creaba declarándolo texto plano y el proveedor de Android le añadía `.txt` (y `(n)` en guardados posteriores), así que la letra se escribía pero Letra no la volvía a encontrar. Desde 1.16.1 el `.lrc` se crea con tipo genérico para que Android respete el nombre, y al abrir Letra se recuperan los archivos con nombre antiguo: se renombra el más reciente a `X.lrc` y, solo si el renombrado funciona, se retiran las copias anteriores. Quitar letra elimina también esas copias. Funciones puras en `lyrics/LyricsFileNames.kt`, cubiertas por `LyricsFileNamesTest`. Comprobado en el OPPO con It's My Life (MMA-045).
+
+## Pantalla encendida (1.15)
+
+Mientras Letra está abierta y la canción suena, la pantalla no se apaga por el temporizador del sistema. Al pausar, volver atrás o cambiar de pestaña, el apagado normal se recupera. El bloqueo manual con el botón de encendido sigue funcionando. Regla en `keepScreenOnForLyrics` y efecto en `MainActivity.kt`.
+
 ## Siguiente en Azar
 
 El botón usaba únicamente la existencia de un siguiente elemento de Media3 y se apagaba en el último del orden aleatorio. Ambos controles de la app ahora usan `NextTrack.kt`: avanzan al siguiente elemento del orden actual y, al agotarlo, vuelven al primero de ese orden si Azar está activo. No se rehace la permutación con cada pulsación ni se repite el último elemento inmediatamente. Una cola de una sola canción no ofrece otra pista.

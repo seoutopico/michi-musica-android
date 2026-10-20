@@ -29,6 +29,22 @@ class YouTubeInputTest {
         )
     }
 
+    @Test
+    fun repairsLinksWithKeyboardSpacesAndMissingScheme() {
+        assertEquals(YouTubeInput.Video("jNQXAC9IVRw"), classifyYouTubeInput("https://youtu. be/jNQXAC9IVRw"))
+        assertEquals(YouTubeInput.Video("jNQXAC9IVRw"), classifyYouTubeInput("https://www.youtube.com/watch? v=jNQXAC9IVRw"))
+        assertEquals(YouTubeInput.Video("jNQXAC9IVRw"), classifyYouTubeInput("https: //www. youtube. com/watch?v=jNQXAC9IVRw"))
+        assertEquals(YouTubeInput.Video("jNQXAC9IVRw"), classifyYouTubeInput("youtu.be/jNQXAC9IVRw"))
+        assertEquals(YouTubeInput.Video("jNQXAC9IVRw"), classifyYouTubeInput("www.youtube.com/watch?v=jNQXAC9IVRw"))
+        assertEquals(YouTubeInput.Video("jNQXAC9IVRw"), classifyYouTubeInput("  https://youtu.be/jNQXAC9IVRw  "))
+    }
+
+    @Test
+    fun textSearchesKeepTheirSpaces() {
+        assertEquals(YouTubeInput.Search("la bien querida ya no"), classifyYouTubeInput(" la bien querida ya no "))
+        assertEquals(YouTubeInput.Search("youtube rewind 2018"), classifyYouTubeInput("youtube rewind 2018"))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsExternalLinks() {
         classifyYouTubeInput("https://example.com/video")

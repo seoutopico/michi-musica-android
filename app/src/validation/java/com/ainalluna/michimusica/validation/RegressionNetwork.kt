@@ -16,6 +16,9 @@ internal object RegressionNetwork {
     @Volatile var broken = false
     @Volatile var newEpisode = false
     private var installed = false
+    // Keep synthetic news inside the 72-hour window whenever this suite is run.
+    private val publicationDate = java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME.format(
+        java.time.ZonedDateTime.now(java.time.ZoneOffset.UTC).minusMinutes(1))
     val audio: ByteArray = ByteBuffer.allocate(88244).order(ByteOrder.LITTLE_ENDIAN).apply {
         put("RIFF".toByteArray()); putInt(88236); put("WAVEfmt ".toByteArray()); putInt(16)
         putShort(1); putShort(1); putInt(44100); putInt(88200); putShort(2); putShort(16)
@@ -23,7 +26,7 @@ internal object RegressionNetwork {
         repeat(44100) { putShort((kotlin.math.sin(it * 2 * Math.PI * 440 / 44100) * 4000).toInt().toShort()) }
     }.array()
     private fun rss() = """<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel><title>Validación RSS</title>${(1..if (newEpisode) 9 else 8).joinToString("") {
-        "<item><guid>episode-$it</guid><title>Audio de validación $it</title><pubDate>Sun, 06 Sep 2026 08:00:00 GMT</pubDate><itunes:duration>1</itunes:duration><enclosure url=\"https://example.com/audio-$it.wav\" type=\"audio/wav\" length=\"88244\"/></item>"
+        "<item><guid>episode-$it</guid><title>Audio de validación $it</title><pubDate>$publicationDate</pubDate><itunes:duration>1</itunes:duration><enclosure url=\"https://example.com/audio-$it.wav\" type=\"audio/wav\" length=\"88244\"/></item>"
     }}</channel></rss>""".toByteArray()
     fun install() {
         if (installed) return

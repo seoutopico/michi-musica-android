@@ -2,6 +2,19 @@
 
 Esta guía documenta la recuperación aplicada el 4 de septiembre de 2026 cuando Windows detectaba el Pixel 7, pero ADB mostraba el dispositivo como `unauthorized` y Android no enseñaba el aviso de autorización.
 
+## Estado confirmado el 17 de septiembre de 2026
+
+ADB funciona en este equipo: `adb get-state` devuelve `device` y se han leído la app personal y sus estados y ejecutado descargas en la variante aislada. La clave persistente ya existe en **`%USERPROFILE%\.android\adbkey`** (con su `.pub`); no se generó ni sustituyó durante esta revisión. `ADB_VENDOR_KEYS` no está definido: el servidor utiliza su ubicación predeterminada. El procedimiento con `%TEMP%\michi-adb` de abajo corresponde a la reparación histórica, no es un paso obligatorio para cada sesión.
+
+Antes de pedir otra autorización a Aina:
+
+1. Localizar ADB con `Get-Command adb`; no asumir que existe el SDK del equipo anterior.
+2. Ejecutar `adb get-state`. Si devuelve `device`, continuar con la clave existente; no reiniciar el servidor, generar claves, revocar permisos ni pedir aceptar otro aviso.
+3. Comprobar por separado el bloqueo de pantalla (`adb shell dumpsys window policy`, campo `mIsShowing`). Una pantalla bloqueada no significa ADB sin autorizar. Actualizar el diagnóstico tras cada respuesta de Aina y no repetir preguntas antiguas.
+4. Solo si persiste `unauthorized`, revisar las ubicaciones documentadas de las claves existentes antes de aplicar la recuperación histórica. Nunca mostrar su contenido, subirlas a Git ni sobreescribir una clave ya autorizada.
+
+**ADB y firma de APK son claves distintas.** `adbkey` permite comunicarse con el teléfono. `debug.keystore` firma actualizaciones de desarrollo. ADB autorizado no resuelve una firma diferente: el 17 de septiembre se confirmó con apksigner que la APK personal 1.14.0 y la recién compilada en este equipo tienen certificados distintos. Recuperar la clave de firma anterior para actualizar conservando datos; nunca desinstalar la app personal como solución.
+
 ## Qué estaba ocurriendo
 
 El modo USB **Transferencia de archivos** confirma que el cable transmite datos, pero no autoriza ADB. Son permisos distintos.
@@ -95,4 +108,3 @@ Para abrir la aplicación:
 - El dispositivo pasó de `unauthorized` a `device` después de reiniciar ADB con una clave temporal nueva y aceptar el aviso en el Pixel.
 - `Michi-Musica-1.1.2.apk` se instaló mediante `adb install -r` con resultado `Success`.
 - La aplicación se abrió mediante ADB para probar **YOUTUBE → OÍR** y **MP3**.
-

@@ -5,6 +5,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -40,8 +42,36 @@ import com.ainalluna.michimusica.formatTime
 import com.ainalluna.michimusica.library.AudioSection
 import com.ainalluna.michimusica.library.Song
 import com.ainalluna.michimusica.searchable
+import com.ainalluna.michimusica.tags.TagChip
+import com.ainalluna.michimusica.tags.TagChipRow
+import com.ainalluna.michimusica.tags.TagFilter
+import com.ainalluna.michimusica.tags.TagKind
+import com.ainalluna.michimusica.tags.TagSearch
+import com.ainalluna.michimusica.tags.TagVocabulary
 
 data class LibraryNotice(val text: String, val needsFolder: Boolean = false)
+
+/** Todo lo que Biblioteca necesita saber de las etiquetas (MMA-046). Sin etiquetas ni filtro, la pantalla es idéntica a la de 1.16. */
+data class LibraryTags(
+    val tagsOf: (Song) -> Set<String> = { emptySet() },
+    val topCodes: List<String> = emptyList(),
+    val counts: Map<String, Int> = emptyMap(),
+    val activeFilter: TagFilter? = null,
+    val headline: String? = null,
+    val similarBanner: String? = null,
+    val showRowTags: Boolean = false,
+    val onToggle: ((String) -> Unit)? = null,
+    val onOpenFilter: (() -> Unit)? = null,
+    val onSaveFilterAsList: (() -> Unit)? = null,
+    val onCloseSimilar: (() -> Unit)? = null,
+    val onTags: ((Song) -> Unit)? = null,
+    val onSimilar: ((Song) -> Unit)? = null,
+    val onAddToList: ((Song) -> Unit)? = null,
+    /** Etiquetas de un programa de podcasts por su URL, y edición (url, título). */
+    val showTagsOf: (String) -> Set<String> = { emptySet() },
+    val onEditShowTags: ((String, String) -> Unit)? = null,
+    val onOpenSettings: (() -> Unit)? = null,
+)
 
 /** Approved opening screen: real data and callbacks; no playback instance is owned by the UI. */
 @Composable
@@ -56,6 +86,7 @@ fun LibraryHome(
     podcastHeader: (@Composable () -> Unit)? = null,
     podcastContent: (LazyListScope.() -> Unit)? = null,
     podcastDownloads: (LazyListScope.() -> Unit)? = null,
+    tags: LibraryTags = LibraryTags(),
 ) {
     var query by rememberSaveable(section) { mutableStateOf("") }
     val positions by produceState(emptyMap<String, Long>(), songs.toList(), section) {
@@ -65,7 +96,9 @@ fun LibraryHome(
         }
     }
     val wanted = searchable(query)
-    val filtered by remember(songs, wanted) { derivedStateOf { songs.filter { wanted.isBlank() || searchable("${it.title} ${it.artist} ${it.album} ${it.filename}").contains(wanted) } } }
+    val filtered by remember(songs, wanted, tags) { derivedStateOf { songs.filter { wanted.isBlank() || searchable("${it.title} ${it.artist} ${it.album} ${it.filename} ${TagSearch.searchableLabels(tags.tagsOf(it))}").contains(wanted) } } }
+    val tagKind = if (section == AudioSection.PODCASTS) TagKind.PODCAST else TagKind.MUSIC
+    val tagMatches = remember(query, tags.activeFilter, section) { if (tags.onToggle == null) emptyList() else TagSearch.matchTagLabels(query, tagKind).filter { it.code !in tags.activeFilter?.codes.orEmpty() } }
     val colors = MaterialTheme.colorScheme
     val focus = LocalFocusManager.current
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) {
@@ -109,20 +142,45 @@ fun LibraryHome(
                     focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
                 ))
         }
+        // Coincidencia de la búsqueda con un nombre de etiqueta: chip discontinuo «Etiqueta: Tranquila». Tocarlo pasa de buscar a filtrar.
+        if (tagMatches.isNotEmpty() && tags.onToggle != null) item(key = "tag-matches") {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                tagMatches.forEach { def ->
+                    TagChip("Etiqueta: ${def.label}", selected = false, suggested = true, count = tags.counts[def.code],
+                        onClick = { focus.clearFocus(); query = ""; tags.onToggle.invoke(def.code) })
+                }
+            }
+        }
+        val active = tags.activeFilter
+        if (tags.onToggle != null && tags.onOpenFilter != null && (tags.topCodes.isNotEmpty() || active != null) && tags.similarBanner == null) item(key = "tag-chips") {
+            TagChipRow(tags.topCodes, active?.codes.orEmpty(), tags.counts, { focus.clearFocus(); tags.onToggle.invoke(it) }, { focus.clearFocus(); tags.onOpenFilter.invoke() },
+                Modifier.padding(horizontal = 8.dp, vertical = 4.dp), enabled = !loading)
+        }
         item(key = "heading") {
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 18.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(if (section == AudioSection.PODCASTS) "Descargados" else "Canciones", Modifier.semantics { heading() }, fontSize = 20.sp, fontWeight = FontWeight.Medium)
-                    Text(if (wanted.isBlank()) "${songs.size} ${if (section == AudioSection.PODCASTS) { if (songs.size == 1) "episodio" else "episodios" } else if (songs.size == 1) "canción" else "canciones"}" else "${filtered.size} de ${songs.size}",
-                        Modifier.padding(top = 3.dp), color = colors.onSurfaceVariant, fontSize = 14.sp)
+                    Text(when {
+                        wanted.isNotBlank() -> "${filtered.size} de ${songs.size}"
+                        tags.headline != null -> tags.headline
+                        else -> "${songs.size} ${if (section == AudioSection.PODCASTS) { if (songs.size == 1) "episodio" else "episodios" } else if (songs.size == 1) "canción" else "canciones"}"
+                    }, Modifier.padding(top = 3.dp), color = colors.onSurfaceVariant, fontSize = 14.sp)
                 }
                 if (section == AudioSection.MUSIC) TextButton({ focus.clearFocus(); onShuffle() }, enabled = ready && songs.isNotEmpty() && !loading) {
                     HomeIcon(R.drawable.ic_home_shuffle, null, tint = if (ready) colors.primary else colors.onSurfaceVariant)
                     Text("Azar", Modifier.padding(start = 8.dp), fontSize = 16.sp)
                 }
             }
-            if (sourceName != null) Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(sourceName, Modifier.weight(1f), fontSize = 14.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (tags.similarBanner != null) Surface(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), color = colors.surfaceContainerHigh, shape = RoundedCornerShape(12.dp)) {
+                Row(Modifier.padding(start = 14.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(tags.similarBanner, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (tags.onCloseSimilar != null) IconButton(tags.onCloseSimilar) { HomeIcon(R.drawable.ic_home_close, "Cerrar parecidas", tint = colors.onSurfaceVariant) }
+                }
+            } else if (sourceName != null || active != null) Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(sourceName ?: "", Modifier.weight(1f), fontSize = 14.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (active != null && !active.untagged && tags.onSaveFilterAsList != null) TextButton(tags.onSaveFilterAsList) {
+                    HomeIcon(R.drawable.ic_lists_add, null); Text("Guardar como lista", Modifier.padding(start = 6.dp))
+                }
                 TextButton(onAllMusic) { Text("Ver toda") }
             }
         }
@@ -147,16 +205,23 @@ fun LibraryHome(
             }
         }
         items(filtered, key = Song::id) { song ->
+            val codes = tags.tagsOf(song)
             HomeSongRow(song, song.id == selectedSongId, playing && song.id == selectedSongId, ready && !loading,
                 artworkRevision, podcast = section == AudioSection.PODCASTS, position = positions[song.id] ?: 0L,
-                onClassify = onClassify?.let { action -> { action(song) } }, onDelete = onDelete?.let { action -> { focus.clearFocus(); action(song) } }) { focus.clearFocus(); onSelect(song) }
+                onClassify = onClassify?.let { action -> { action(song) } }, onDelete = onDelete?.let { action -> { focus.clearFocus(); action(song) } },
+                tagLine = if (tags.showRowTags && codes.isNotEmpty()) TagVocabulary.sorted(codes).take(4).joinToString(" · ") { TagVocabulary.label(it) } else null,
+                onTags = tags.onTags?.let { action -> { focus.clearFocus(); action(song) } },
+                onSimilar = tags.onSimilar?.let { action -> { focus.clearFocus(); action(song) } }, similarEnabled = codes.isNotEmpty(),
+                onAddToList = tags.onAddToList?.let { action -> { focus.clearFocus(); action(song) } }) { focus.clearFocus(); onSelect(song) }
         }
         }
     }
 }
 
 @Composable
-private fun HomeSongRow(song: Song, selected: Boolean, playing: Boolean, enabled: Boolean, artworkRevision: Int, onDelete: (() -> Unit)?, podcast: Boolean, position: Long, onClassify: (() -> Unit)?, onSelect: () -> Unit) {
+private fun HomeSongRow(song: Song, selected: Boolean, playing: Boolean, enabled: Boolean, artworkRevision: Int, onDelete: (() -> Unit)?, podcast: Boolean, position: Long, onClassify: (() -> Unit)?,
+                        tagLine: String? = null, onTags: (() -> Unit)? = null, onSimilar: (() -> Unit)? = null, similarEnabled: Boolean = true, onAddToList: (() -> Unit)? = null,
+                        onSelect: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     var menuOpen by remember(song.id) { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(12.dp))
@@ -178,15 +243,21 @@ private fun HomeSongRow(song: Song, selected: Boolean, playing: Boolean, enabled
                     position > 0 -> "Continuar · ${formatTime(position)}"
                     else -> "Sin empezar"
                 }, color = colors.primary, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                // Solo en «Parecidas a esta»: las etiquetas explican por qué cada canción está en la lista (MMA-046).
+                if (tagLine != null) Text(tagLine, color = colors.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
             }
             if (playing) PlayingBars(Modifier.size(16.dp))
-            if (onDelete != null || onClassify != null) Box {
+            if (onDelete != null || onClassify != null || onTags != null || onSimilar != null || onAddToList != null) Box {
                 IconButton({ menuOpen = true }, enabled = enabled) {
                     HomeIcon(R.drawable.ic_lyrics_more_vert, "Opciones de ${song.title}", tint = colors.onSurfaceVariant)
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    if (onClassify != null) DropdownMenuItem(text = { Text(if (podcast) "Marcar como música" else "Marcar como podcast") }, onClick = { menuOpen = false; onClassify() })
-                    if (onDelete != null) DropdownMenuItem(text = { Text(if (podcast) "Borrar episodio" else "Borrar canción", color = colors.error) }, onClick = { menuOpen = false; onDelete() })
+                    if (onTags != null) DropdownMenuItem(text = { Text(TAGS_ACTION_LABEL) }, onClick = { menuOpen = false; onTags() })
+                    if (onSimilar != null) DropdownMenuItem(text = { Column { Text(SIMILAR_ACTION_LABEL); if (!similarEnabled) Text("Etiqueta esta canción primero", fontSize = 12.sp, color = colors.onSurfaceVariant) } },
+                        enabled = similarEnabled, onClick = { menuOpen = false; onSimilar() })
+                    if (onAddToList != null) DropdownMenuItem(text = { Text(ADD_TO_LIST_ACTION_LABEL) }, onClick = { menuOpen = false; onAddToList() })
+                    if (onClassify != null) DropdownMenuItem(text = { Text(classifyActionLabel(podcast)) }, onClick = { menuOpen = false; onClassify() })
+                    if (onDelete != null) DropdownMenuItem(text = { Text(deleteActionLabel(podcast), color = colors.error) }, onClick = { menuOpen = false; onDelete() })
                 }
             }
         }
@@ -202,7 +273,7 @@ fun HomeMiniPlayer(song: Song, playing: Boolean, position: Long, duration: Long,
         Column(Modifier.background(Brush.horizontalGradient(listOf(colors.primaryContainer.copy(alpha = .25f), Color.Transparent)))) {
             Row(Modifier.padding(start = 10.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f).heightIn(min = 56.dp).clickable(enabled = ready, role = Role.Button, onClickLabel = "Abrir Ahora suena", onClick = onOpen), verticalAlignment = Alignment.CenterVertically) {
-                    SongArtwork(song, Modifier.size(48.dp), artworkRevision)
+                    SongArtwork(song, Modifier.size(48.dp), artworkRevision, holdPrevious = true)
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                         Text(song.title, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("${if (playing) "Reproduciendo" else "En pausa"} · ${formatTime(position)}", Modifier.padding(top = 4.dp),

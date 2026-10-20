@@ -70,7 +70,11 @@ class YouTubeSearchController(private val context: Context, private val scope: C
                 ui = ui.copy(results = results)
             }
             catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { ui = ui.copy(searchError = "Comprueba la conexión y usa el nombre de una canción o el enlace de un vídeo de YouTube.") }
+            catch (failure: Exception) {
+                // Los enlaces mal formados tienen un motivo concreto; los fallos de red o de YouTube conservan el aviso general.
+                ui = ui.copy(searchError = (failure as? IllegalArgumentException)?.message?.takeIf { it.isNotBlank() }
+                    ?: "Comprueba la conexión y usa el nombre de una canción o el enlace de un vídeo de YouTube.")
+            }
             finally { ui = ui.copy(searching = false) }
         }
     }

@@ -12,6 +12,10 @@ Tras éxito se retiran todas sus referencias de la cola y la biblioteca y se eli
 
 Fuentes de implementación: [DocumentsContract](https://developer.android.com/reference/android/provider/DocumentsContract) y [modificar colas Media3](https://developer.android.com/media/media3/exoplayer/playlists). Pruebas y resultados efectivos: historial y backlog.
 
+### Segunda entrada desde Ahora suena — 1.16.0
+
+Aina pide borrar sin salir de la pantalla de la carátula. Se añade un menú ⋮ en la cabecera de Ahora suena con las mismas acciones y etiquetas que el menú de cada fila (`ui/SongActions.kt`), y se reutiliza el mismo diálogo y la misma lógica de borrado. Se descartó un icono de papelera suelto o un cuarto botón junto a Azar · Repetir · Letra: una acción irreversible queda detrás de un menú y una confirmación, lejos de los controles que se tocan sin mirar. Si tras borrar no queda ninguna pista que mostrar, Ahora suena vuelve a la pantalla de origen; si hay siguiente, se muestra en pausa como hasta ahora. Detalle de la pantalla en PLAYER_1_7.md.
+
 ## Podcasts — aprobados por Aina, implementación 1.11.0
 
 Aina escucha podcasts de YouTube y no quiere encontrarlos en la música normal. Una playlist llamada Podcasts no basta: los episodios seguirían apareciendo en la biblioteca completa y en Azar.

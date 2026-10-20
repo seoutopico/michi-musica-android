@@ -26,8 +26,9 @@ internal class PlaybackSleepTimer(
     fun choose(choice: SleepChoice): Boolean {
         check(Looper.myLooper() == player.applicationLooper)
         val id = player.currentMediaItem?.mediaId
-        if (choice != SleepChoice.OFF && (id == null || !isPodcast(id))) return false
-        plan = SleepPlan.start(choice, id.orEmpty(), now())
+        if (choice != SleepChoice.OFF && id == null) return false
+        // Desde 1.16.6 también para música; el plan recuerda el tipo de audio y se cancela al cambiar de tipo (MMA-049).
+        plan = SleepPlan.start(choice, id.orEmpty(), now(), id != null && isPodcast(id))
         player.pauseAtEndOfMediaItems = choice == SleepChoice.END
         check()
         return true

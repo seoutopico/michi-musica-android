@@ -1,6 +1,54 @@
 # Continuidad de Michi Música Android
 
-Actualizado: 2026-09-07. Punto de entrada para continuar sin depender del historial del chat.
+Actualizado: 2026-10-20. Punto de entrada para continuar sin depender del historial del chat.
+
+## Mejoras de producto en Ahora suena (1.16.6, 20 de octubre)
+
+Aina pide aplicar las mejoras de producto de la revisión del día, salvo podcasts: título corto centrado en su bloque, barra de progreso fluida, deslizar la carátula para cambiar de pista y temporizador también para música como cuarto modo de la fila, etiquetado «Dormir» porque «Temporizador» no cabía (aviso de Aina). Detalle en [Player 1.7](PLAYER_1_7.md), sección 1.16.6, y nota en [Temporizador 1.14](TEMPORIZADOR_PODCASTS_1_14.md). 145 pruebas por variante; lint bloqueado por un error ajeno en `MainActivity.kt` (editor de listas de otra sesión en paralelo). Debug 1.16.6 (33) instalada en el OPPO. Durante esta sesión otra sesión editó a la vez `PlayerHome.kt`, `MainActivity.kt` y `LibraryHome.kt` (Etiquetas, Similares, Añadir a lista, editor de listas); los parches se aplicaron sobre el contenido vigente y compilan juntos, pero conviene que una sola sesión instale y documente cada versión.
+
+## Ahora suena sin saltos (1.16.4 y 1.16.5, 20 de octubre)
+
+Aina pide, pensando en UX/UI, que al pasar de canción no se mueva nada: carátula y metadatos fijos y botones que no bailen cuando aparece la carga. Resuelto en `ui/PlayerHome.kt` y `ui/SongArtwork.kt`: título con dos líneas reservadas, «Preparando…» centrado en la fila de tiempos de altura fija (solo tras 400 ms; el error con Reintentar en línea es la única fila que se añade) y carátula que conserva la anterior y se funde (`holdPrevious`, también en el mini reproductor). La 1.16.4 añadía una ranura de 40 dp y Aina avisó de que Azar/Repetir se cortaban en el OPPO; retirada en 1.16.5 (32), que además baja el mínimo de carátula a 120 dp para que todo quepa sin desplazamiento. Reglas en [Player 1.7](PLAYER_1_7.md), sección 1.16.4/1.16.5. 118 pruebas por variante; debug 1.16.5 instalada en el OPPO conservando datos con el móvil bloqueado, sin comprobación visual. Siguiente comprobación: abrir Ahora suena, pulsar Siguiente varias veces (títulos cortos y largos, con y sin carátula) y confirmar que nada se desplaza; después, previews del reproductor en Android Studio.
+
+## Podcasts en el OPPO: diagnóstico y buscador corregido (1.16.2, 20 de octubre)
+
+Aina dice que «el sistema de podcasts no funciona». Comprobado en su OPPO: el catálogo no existía (nunca se había seguido nada en este móvil; sus 11 programas están en el Pixel, copia del 17 de septiembre en `tmp/ivoox-device-review/podcasts-after.bin`). Seguir el RSS de Días Extraños, listar y descargar un episodio completo y «Guardar MP3 → Podcasts» desde Buscar funcionan. El fallo reproducible estaba en Buscar: el teclado mete espacios al escribir un enlace y la app daba un error genérico; corregido en 1.16.2 (`normalizeYouTubeInput`, autocorrección desactivada, mensaje concreto). No se pudo repetir la prueba en el OPPO tras instalar (la sesión no obtuvo permiso para seguir manejando el móvil); queda cubierto por las pruebas unitarias y pendiente de confirmar a mano.
+
+Pendiente inmediato: restaurar los 11 programas en el OPPO. El archivo fusionado está preparado en el área temporal de la sesión (formato `PodcastStore` v1, ida y vuelta verificada byte a byte); hay que escribirlo en `files/podcasts.bin` con `adb exec-in run-as com.ainalluna.michimusica` con Michi cerrada y sin `podcasts.bin.bak` presente. Plan de mejoras en MMA-047; empezar por buscar podcasts por nombre y aceptar enlaces de iVoox/Apple Podcasts.
+
+## Letras sincronizadas recuperadas (1.16.1, 20 de octubre)
+
+Las letras `.lrc` se guardaban con tipo `text/plain` y Android las renombraba a `X.lrc.txt`, de modo que Michi nunca las volvía a encontrar. Arreglado en `lyrics/LyricsStorage.kt` con `lyrics/LyricsFileNames.kt`: tipo genérico al crear el `.lrc`, recuperación automática de los nombres antiguos al abrir Letra (renombra la copia más reciente y retira las anteriores si el renombrado funciona) y limpieza en Quitar letra. 113 pruebas por variante. Debug 1.16.1 (28) instalada en el OPPO; It's My Life comprobada como sincronizada y su archivo renombrado. Pendiente: probar un guardado nuevo desde LRCLIB y Quitar letra con una copia antigua (MMA-028). El almacenamiento de letras es el mismo para música y podcasts.
+
+## Menú de opciones en Ahora suena (1.16.0, 20 de octubre)
+
+Aina pide borrar la canción desde la pantalla de la carátula y aprueba hacerlo como un menú que irá creciendo. Implementado en `ui/PlayerHome.kt` (`PlayerMenu`): botón ⋮ en la esquina superior derecha de la cabecera, en lugar del gato decorativo, con Marcar como podcast/música y Borrar canción/episodio (último y en rojo). Etiquetas compartidas con Biblioteca en `ui/SongActions.kt`; conexión en `NowPlayingScreen` y cierre automático de Ahora suena cuando la pista mostrada desaparece (`closeNowPlayingAfterSongVanished`). 108 pruebas por variante, lint limpio; debug 1.16.0 (27) instalada en el OPPO conservando datos y menú comprobado en captura. Para añadir una opción nueva: un `DropdownMenuItem` más en `PlayerMenu`, manteniendo la acción destructiva al final. Siguiente comprobación con audios de prueba: borrar desde ese menú la pista actual con siguiente, la última de la cola y una reanudación (MMA-035). Aina aún no ha decidido qué más entrará en el menú.
+
+## Letra mantiene la pantalla encendida (1.15.0, 20 de octubre)
+
+Aina pide que en modo letras no se apague la pantalla del OPPO. Implementado en `MainActivity.kt` (`MichiRoot`) con `keepScreenOnForLyrics` de `lyrics/LyricsScreenAwake.kt`: la bandera `FLAG_KEEP_SCREEN_ON` se activa solo con Letra abierta y la canción sonando, y se retira en pausa, al volver atrás o al cambiar de pestaña. Compilación y 105 pruebas por variante correctas con JDK 21. Debug 1.15.0 (26) instalada en el OPPO conservando datos y verificada con `dumpsys window`: la ventana retiene la pantalla solo con Letra abierta y audio sonando; en pausa y fuera de Letra no. Pendiente opcional: esperar el apagado real de 30 s con letra sincronizada. Publicación y Pixel sin cambios.
+
+## OPPO: Niagara personalizado con Michi
+
+Aina rechaza el primer fondo con gato y pide textura sin gato. Sustituido por papel mate azul noche con rosa muy discreto. Desactivadas las previsualizaciones del inicio mediante Productividad → Respuestas rápidas; Telegram vuelve a una sola fila, sin cambiar sus avisos de Android. Conservados los nueve favoritos y Michi con su icono propio, contornos claros, nombres, cabecera y controles multimedia. Copia final `NiagaraLauncherBackup-2026-09-20-083746.nlb` y tema `shared_theme_20260920_083704.nlt` en Descargas. Persistencia comprobada tras relanzar Niagara; apagado restaurado a 30 segundos. [Configuración, verificación y recuperación](OPPO_NIAGARA_MICHI.md). Esta personalización no cambia la interfaz ni el código de Michi.
+
+## Instalación completada el 20 de septiembre en OPPO Find X9 Pro
+
+Aina conecta su OPPO Find X9 Pro (ARM64), activa depuración USB y autoriza ADB. El dispositivo no tenía `com.ainalluna.michimusica`: instalación nueva de la APK debug 1.14.1 (25) preparada con la firma original. `adb install -r` devuelve Success; versión instalada y apertura de MainActivity confirmadas por Android, proceso presente y sin entradas en el registro de fallos filtrado por su PID. El teléfono estaba bloqueado al verificar la pantalla; no se ha comprobado visualmente el inicio ni configurado carpeta o reproducción en este OPPO. No se borraron datos ni se migró la biblioteca del Pixel. La petición de instalación en el OPPO está completada; actualización del Pixel y publicación no realizadas.
+
+### Preparación y bloqueo USB inicial, ya resuelto
+
+La clave existente en `%USERPROFILE%\.android\debug.keystore` coincide ahora con el certificado de la app personal documentado el 17 de septiembre. Se ha firmado la APK 1.14.1 validada mediante `scripts/install_packaged_1_14_1.ps1 -SoloPreparar`; actualización lista en `tmp/install-1.14.1/resultado/Michi-Musica-1.14.1-actualizacion.apk`. `gradlew test lint assembleDebug --offline` completado correctamente, con 102 pruebas por variante sin fallos. La falta de firma descrita abajo es histórica y ya está resuelta en este equipo.
+
+Inicialmente `adb devices -l` devolvía una lista vacía. Windows reconocía el OPPO como dispositivo de archivos; tras habilitar la depuración USB, ADB quedó autorizado. No fue necesario generar claves ni desinstalar. Publicación fuera del alcance de esta petición.
+
+## Corrección de descargas iVoox 1.14.1: validada en Pixel; pendiente de instalar
+
+Aina comunica fallos de muestras y descargas en podcasts y propone DEX como ejemplo. [Diagnóstico y corrección](CORRECCION_IVOOX_1_14_1.md): el RSS de DEX entrega recortes, pero la acción pública de descarga de iVoox permite obtener completos tres episodios comprobados, sin cuenta. Implementada resolución pública por identificador, Referer limitado al host y reintento para registros `unavailable`. Se conserva la verificación de audio, filtros de pago, SAF y diseño vigente. Se corrige la conclusión histórica de que el recorte RSS implica que el audio completo no está disponible públicamente.
+
+Versión 1.14.1 (25); `test lint assembleDebug :app:assembleValidation --offline` correcto, 102 pruebas por variante y lint sin errores/14 advertencias app. **Validada en Pixel:** descarga completa de El Anticristo tiene wifi (10.262 s), reintento de recibo rechazado, SAF/clasificación, reproducción en segundo plano y pausa, regresión RSS completa y mensajes/Reintentar en Medianoche y Rosa al 130 %. Variante aislada retirada; catálogo personal idéntico y Creep pausado en 163.894 ms, ajustes de pantalla restaurados.
+
+**Solo falta actualizar la app personal y publicar cuando se autorice.** Firma debug distinta confirmada contra la APK extraída del móvil: recuperar la clave de firma anterior antes de actualizar. Nunca desinstalar para salvar esa diferencia. ADB ya está autorizado con la clave persistente predeterminada `%USERPROFILE%\.android\adbkey`: no pedir de nuevo el permiso ni confundirla con `debug.keystore`. Procedimiento actualizado en INSTALACION_ADB.md. SDK local en `tmp/build-tools/`, compilación con el JDK 17 disponible junto al repositorio; detalles en el historial.
 
 ## Temporizador de podcasts 1.14: instalada y publicada
 

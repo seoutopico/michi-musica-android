@@ -22,11 +22,16 @@ Michi Música no tiene servidor propio, cuentas, analítica ni publicidad propia
 | Seguir/actualizar un podcast RSS | El proveedor del RSS público recibe la petición del programa y la IP. La comprobación automática puede conectarse aproximadamente cada seis horas y se desactiva en Opciones de podcasts. |
 | Seguir/actualizar un canal de YouTube | YouTube recibe la dirección del canal y la IP al resolverlo y consultar sus publicaciones públicas. Comparte la actualización automática y las opciones de los podcasts RSS. Descargar un episodio solicita su vídeo y audio público a YouTube y sus servidores de medios, sin cuenta ni cookies de acceso. |
 | Ver portadas de podcasts | El servidor de imágenes indicado por el RSS recibe la petición de la portada y la IP; se conserva una caché local limitada. |
-| Descargar un episodio RSS | El servidor de audio indicado por el RSS y sus redirecciones reciben la solicitud del episodio elegido y la IP. No se envían credenciales ni se accede a contenido de pago. |
+| Descargar un episodio RSS | El servidor de audio indicado por el RSS y sus redirecciones reciben la solicitud del episodio elegido y la IP. Para enlaces de audio RSS de iVoox, Michi consulta además su acción pública de descarga (`vcore-web.ivoox.com`), enviando el identificador y la página pública del episodio como referencia. No se envían credenciales ni se accede a contenido de pago. |
+| Etiquetar con IA o pedir una lista (opcional, con tu clave de OpenAI) | OpenAI (`api.openai.com`) recibe tu clave de API, el número, título, artista y álbum de las canciones del lote (o el título, autor y descripción de un programa), o el catálogo compacto con sus códigos de etiqueta y el texto que escribas al pedir una lista, además de la IP. No se envía audio, nombres de archivo de tu carpeta ni letras. Solo ocurre al pulsar «Sugerir», «Etiquetar lo nuevo» o «Pedir a la IA»; nunca en segundo plano. La clave se guarda cifrada en este dispositivo y se puede borrar en Ajustes › Etiquetas e IA. Las peticiones se envían con `store: false`. |
 
 El vídeo utiliza el reproductor oficial de YouTube. WebView puede mantener caché y almacenamiento web, sujetos a las políticas de Google. Ver un vídeo no añade un MP3 a tu carpeta. No se solicitan credenciales de Google en Michi.
 
 Michi Iconos es una APK independiente sin permisos de red ni acceso a tus archivos; contiene tres imágenes y un selector para launchers.
+
+## Etiquetas y listas propias
+
+Desde 1.17, las etiquetas que pones a canciones y programas (energía, ánimo, momento, género, tema y tono) se guardan en `Michi Etiquetas/etiquetas.json` dentro de la carpeta que elegiste y en una copia privada de la app. Las listas creadas en la app se guardan como archivos Markdown en `Michi Listas/`, dentro de la misma carpeta. Nada de esto se escribe en los archivos de audio ni se sube a ningún servicio, salvo que uses la IA opcional descrita arriba. Quitar una etiqueta o una lista no toca los audios.
 
 ## Clasificación y progreso de podcasts
 

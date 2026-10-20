@@ -21,7 +21,8 @@ internal fun PlayerPreviewContent(skin: MichiSkin = MichiSkin.MIDNIGHT, longTitl
             PlayerHome(song, playing, position, 248_000, shuffle, repeat, true, true, true, false, failed,
                 "Noches tranquilas", 0, {}, { playing = !playing }, { position = 0 }, { position = 0 },
                 { position = it }, { shuffle = !shuffle }, { repeat = !repeat }, {}, {}, Modifier.padding(padding),
-                podcast = podcast, sleepTimer = com.ainalluna.michimusica.playback.SleepTimerDisplay(com.ainalluna.michimusica.playback.SleepChoice.FIFTEEN, 842000))
+                podcast = podcast, sleepTimer = com.ainalluna.michimusica.playback.SleepTimerDisplay(com.ainalluna.michimusica.playback.SleepChoice.FIFTEEN, 842000),
+                onDelete = {}, onClassify = {})
         }
     }
 }

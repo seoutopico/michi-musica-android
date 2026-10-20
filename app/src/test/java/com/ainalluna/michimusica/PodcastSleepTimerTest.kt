@@ -38,4 +38,19 @@ class PodcastSleepTimerTest {
         assertEquals("0:00", SleepTimerDisplay(SleepChoice.FIFTEEN, 0).label)
         assertEquals("Fin del episodio", SleepTimerDisplay(SleepChoice.END).label)
     }
+    @Test fun musicPlanContinuesAcrossSongsAndCancelsWhenSwitchingToPodcasts() {
+        val minutes = SleepPlan.start(SleepChoice.THIRTY, "song", 0, podcast = false)
+        assertFalse(minutes.cancelFor("other-song", false)); assertTrue(minutes.cancelFor("episode", true))
+        assertTrue(minutes.cancelFor(null, false))
+        val end = SleepPlan.start(SleepChoice.END, "song", 0, podcast = false)
+        assertFalse(end.cancelFor("song", false)); assertTrue(end.cancelFor("other-song", false))
+    }
+    @Test fun labelsAdaptToMusicOrPodcast() {
+        assertEquals("Fin de la canción", SleepChoice.END.label(false)); assertEquals("Fin del episodio", SleepChoice.END.label(true))
+        assertEquals("15 minutos", SleepChoice.FIFTEEN.label(false)); assertEquals("Desactivado", SleepChoice.OFF.label(false))
+        assertEquals("Fin de la canción", SleepTimerDisplay(SleepChoice.END, podcast = false).label)
+        assertEquals("Al final", SleepTimerDisplay(SleepChoice.END, podcast = false).shortLabel)
+        assertEquals("Dormir", SleepTimerDisplay().shortLabel)
+        assertEquals("14:02", SleepTimerDisplay(SleepChoice.FIFTEEN, 842_000).shortLabel)
+    }
 }

@@ -34,6 +34,9 @@ import androidx.core.app.NotificationManagerCompat
 import com.ainalluna.michimusica.R
 import com.ainalluna.michimusica.formatTime
 import com.ainalluna.michimusica.searchable
+import com.ainalluna.michimusica.tags.TagChip
+import com.ainalluna.michimusica.tags.TagDimension
+import com.ainalluna.michimusica.tags.TagVocabulary
 import com.ainalluna.michimusica.ui.HomeIcon
 import java.text.DateFormat
 import java.util.Date
@@ -49,6 +52,8 @@ class PodcastNavigation {
     var tab by mutableStateOf(PodcastTab.FOLLOWING)
     var showUrl by mutableStateOf<String?>(null)
     var query by mutableStateOf("")
+    /** Tema (código T) por el que se filtra Siguiendo; `null` = todos (MMA-046). */
+    var topic by mutableStateOf<String?>(null)
     var add by mutableStateOf(false)
     var settings by mutableStateOf(false)
     var remove by mutableStateOf<PodcastShow?>(null)
@@ -72,7 +77,7 @@ fun PodcastHeader(nav: PodcastNavigation, state: PodcastState, refreshing: Boole
     Column(Modifier.padding(horizontal = 8.dp)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup()) {
             PodcastTab.entries.forEach { item ->
-                Column(Modifier.selectable(nav.tab == item, role = Role.Tab, onClick = { nav.tab = item; nav.showUrl = null; nav.query = "" })
+                Column(Modifier.selectable(nav.tab == item, role = Role.Tab, onClick = { nav.tab = item; nav.showUrl = null; nav.query = ""; nav.topic = null })
                     .heightIn(min = 48.dp).padding(end = 22.dp), verticalArrangement = Arrangement.Center) {
                     Text(item.label, color = if (nav.tab == item) colors.primary else colors.onSurfaceVariant,
                         fontSize = 15.sp, fontWeight = if (nav.tab == item) FontWeight.SemiBold else FontWeight.Normal)
@@ -141,11 +146,16 @@ fun LazyListScope.podcastTransfers(state: PodcastState, progress: Map<String, In
 
 fun LazyListScope.podcastItems(nav: PodcastNavigation, state: PodcastState, progress: Map<String, Int>, folder: Uri,
                               onDownload: (PodcastShow, PodcastEpisode) -> Unit, onCancel: (String) -> Unit, onSeen: (String?) -> Unit,
-                              now: Long = System.currentTimeMillis()) {
+                              now: Long = System.currentTimeMillis(),
+                              showTags: (PodcastShow) -> Set<String> = { emptySet() }, onEditShowTags: ((PodcastShow) -> Unit)? = null) {
     val selected = state.shows.firstOrNull { it.url == nav.showUrl }
     val following = nav.tab == PodcastTab.FOLLOWING && selected == null
     val news = nav.tab == PodcastTab.NEWS && selected == null
     val recentCount = state.shows.sumOf { show -> show.episodes.count { it.isRecent(now) } }
+    // Etiquetas por programa (MMA-046): los episodios las heredan, así etiquetar un podcast cuesta lo mismo que una canción.
+    val topicCounts = state.shows.flatMap { show -> showTags(show).filter { TagVocabulary.byCode(it)?.dimension == TagDimension.TOPIC } }.groupingBy { it }.eachCount()
+    val activeTopic = nav.topic?.takeIf { it in topicCounts }
+    fun tagLine(show: PodcastShow): String? = TagVocabulary.sorted(showTags(show)).takeIf { it.isNotEmpty() }?.joinToString(" · ") { TagVocabulary.label(it) }
     item(key = "podcast-title") {
         Column(Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
             if (selected != null) TextButton({ nav.showUrl = null; nav.query = "" }, contentPadding = PaddingValues(end = 12.dp)) {
@@ -153,7 +163,8 @@ fun LazyListScope.podcastItems(nav: PodcastNavigation, state: PodcastState, prog
             }
             Text(selected?.title ?: if (following) "Tus programas" else "Últimos episodios", fontSize = 22.sp,
                 lineHeight = 29.sp, fontWeight = FontWeight.Medium, modifier = Modifier.semantics { heading() })
-            Text(if (following) "${state.shows.size} ${if (state.shows.size == 1) "podcast" else "podcasts"} · Solo contenido gratuito"
+            Text(if (following && activeTopic != null) "${state.shows.count { activeTopic in showTags(it) }} de ${state.shows.size} · ${TagVocabulary.label(activeTopic)}"
+                else if (following) "${state.shows.size} ${if (state.shows.size == 1) "podcast" else "podcasts"} · Solo contenido gratuito"
                 else if (news) "$recentCount ${if (recentCount == 1) "episodio" else "episodios"} · Últimos 3 días"
                 else if (selected != null && YouTubePodcasts.isYouTube(selected.url)) "${selected.episodes.size} publicaciones recientes · YouTube"
                 else "${selected?.episodes?.size ?: state.shows.sumOf { it.episodes.size }} episodios en el RSS público",
@@ -163,10 +174,18 @@ fun LazyListScope.podcastItems(nav: PodcastNavigation, state: PodcastState, prog
                 "YouTube comparte las publicaciones recientes del canal. Se descarga el audio del vídeo público, que puede ser un extracto del programa original.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
             if (selected != null && java.net.URI(selected.url).host.endsWith("ivoox.com")) Text(
-                "Algunos programas solo ofrecen adelantos fuera de iVoox. Michi comprueba la duración y no guarda esos recortes.",
+                "Michi consulta la descarga pública de iVoox y comprueba el audio antes de guardarlo. Algunos episodios pueden no estar disponibles completos.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
             if (selected?.error?.isNotBlank() == true) Text(selected.error, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
-            if (selected != null) TextButton({ nav.remove = selected }) { Text("Dejar de seguir") }
+            if (selected != null) {
+                tagLine(selected)?.let { Text(it, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp)) }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+                    if (onEditShowTags != null) TextButton({ onEditShowTags(selected) }) { Text("Etiquetas…") }
+                    val topic = showTags(selected).firstOrNull { TagVocabulary.byCode(it)?.dimension == TagDimension.TOPIC }
+                    if (topic != null && (topicCounts[topic] ?: 0) > 1) TextButton({ nav.showUrl = null; nav.query = ""; nav.topic = topic }) { Text("Programas parecidos") }
+                    TextButton({ nav.remove = selected }) { Text("Dejar de seguir") }
+                }
+            }
             if (!following && (selected?.episodes ?: state.shows.flatMap { it.episodes }).any { it.isUnseenRecent(now) })
                 TextButton({ onSeen(selected?.url) }) { Text("Marcar novedades como vistas") }
             if (state.shows.isNotEmpty()) TextField(nav.query, { nav.query = it }, Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -176,6 +195,13 @@ fun LazyListScope.podcastItems(nav: PodcastNavigation, state: PodcastState, prog
                     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
                 trailingIcon = if (nav.query.isNotEmpty()) { { IconButton({ nav.query = "" }) { HomeIcon(R.drawable.ic_home_close, "Borrar búsqueda") } } } else null)
+            if (following && topicCounts.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 4.dp).horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                TagVocabulary.sorted(topicCounts.keys).forEach { code ->
+                    TagChip(TagVocabulary.label(code), activeTopic == code, count = if (activeTopic == code) null else topicCounts[code],
+                        onClick = { nav.topic = if (activeTopic == code) null else code })
+                }
+            }
         }
     }
     if (state.shows.isEmpty()) item(key = "podcast-empty") {
@@ -188,7 +214,8 @@ fun LazyListScope.podcastItems(nav: PodcastNavigation, state: PodcastState, prog
     val wanted = searchable(nav.query)
     if (following) {
         val shows = podcastsByLatest(state.shows, now).filter { searchable("${it.title} ${it.author}").contains(wanted) }
-        if (shows.isEmpty() && state.shows.isNotEmpty()) item { EmptyFilter { nav.query = "" } }
+            .filter { activeTopic == null || activeTopic in showTags(it) }
+        if (shows.isEmpty() && state.shows.isNotEmpty()) item { EmptyFilter { nav.query = ""; nav.topic = null } }
         items(shows, key = { "show:${it.url}" }) { show ->
             Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Ver episodios de ${show.title}") {
                 nav.showUrl = show.url; nav.query = ""
@@ -202,6 +229,7 @@ fun LazyListScope.podcastItems(nav: PodcastNavigation, state: PodcastState, prog
                         fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp))
                     if (show.error.isNotBlank()) Text("No se pudo actualizar", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                     else show.episodes.filter { it.published in 1..now }.maxByOrNull { it.published }?.let { Text("Último · ${dateLabel(it.published)}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
+                    tagLine(show)?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
                 HomeIcon(R.drawable.ic_lists_chevron_right, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -255,7 +283,7 @@ private fun PodcastEpisodeRow(show: PodcastShow, episode: PodcastEpisode, downlo
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             when (download?.status) {
                 "done" -> TextButton(onDownloaded) { HomeIcon(R.drawable.ic_search_check, null); Text("Descargado", Modifier.padding(start = 8.dp)) }
-                "unavailable" -> Text("Audio completo no disponible", color = colors.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(vertical = 14.dp))
+                "unavailable" -> TextButton(onDownload) { Text("Reintentar") }
                 "music" -> Text("Guardado en Música", color = colors.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(vertical = 14.dp))
                 "queued", "downloading" -> {
                     Text(if (download.status == "queued") "En cola" else if (progress != null && progress >= 0) "$progress %" else "Descargando…", fontSize = 13.sp, color = colors.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterVertically))

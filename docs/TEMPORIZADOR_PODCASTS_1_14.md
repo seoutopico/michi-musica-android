@@ -6,6 +6,8 @@ Petición de Aina del 7 de septiembre de 2026: temporizador de fin de episodio, 
 
 ## Recorrido y diseño
 
+**Desde 1.16.6 (MMA-049) el temporizador también funciona con música** y deja de ser una fila propia: es el cuarto elemento de la fila Azar · Repetir · Letra · Dormir de Ahora suena (`SleepTimerMode`); la etiqueta corta es «Dormir» porque «Temporizador» no cabe en un cuarto de fila. En música la hoja dice «Pausar la música» y la opción de fin se llama «Fin de la canción». El plan recuerda el tipo de audio con el que se activó y se cancela al cambiar entre música y podcasts. El resto de esta ficha describe el comportamiento original, que se conserva para podcasts.
+
 En Ahora suena, cuando el audio actual pertenece a Podcasts, aparece un botón de texto con un reloj dibujado como vector: **Temporizador**. Mantiene los controles de reproducción, Azar, Repetir y Letra. La carátula reserva el espacio adicional del botón sin cambiar el tamaño del reproductor de música. La pantalla sigue siendo desplazable para texto ampliado o poca altura.
 
 El botón abre una hoja inferior del tema, con título serif, filas abiertas de al menos 56 dp y selección accesible: Desactivado, Fin del episodio, 15 minutos, 30 minutos, 45 minutos. Elegir una opción aplica el cambio y cierra la hoja. Activo, el botón usa el acento del tema y muestra la cuenta atrás o Fin del episodio. No se inicia la reproducción al configurar el temporizador.

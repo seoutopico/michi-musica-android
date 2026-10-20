@@ -26,3 +26,7 @@ Las miniaturas se descargan únicamente para los identificadores de resultados v
 En Android Studio, abrir `SearchPreviews.kt` con Ctrl+Shift+N y seleccionar debug → Split. Seis vistas con componentes reales: entrada, resultados, descarga, error con texto aumentado, Rosa y resultados con texto aumentado. Los ejemplos son ficticios y no ejecutan red, reproducción ni descargas.
 
 Código: `youtube/SearchContent.kt` (interfaz), `youtube/YouTubeDialog.kt` (estado y acciones), `youtube/SearchThumbnail.kt` (miniaturas). La validación de la APK y las comprobaciones en dispositivo se registran en `HISTORIAL_CAMBIOS.md`.
+
+## Enlaces escritos a mano — 1.16.2 (MMA-046)
+
+El teclado del móvil añade un espacio tras «.» y «?» al escribir un enlace, y la búsqueda fallaba con el aviso general. Desde 1.16.2 el campo desactiva la autocorrección, un texto que es claramente un enlace de YouTube se compacta y se completa con `https://` si falta (`normalizeYouTubeInput` en `youtube/YouTubeService.kt`), y un enlace inválido muestra su motivo concreto en lugar del mensaje general. Las búsquedas por nombre conservan sus espacios. Cubierto por `YouTubeInputTest`. No se pudo repetir la prueba en el OPPO tras instalar (la sesión no obtuvo permiso para seguir manejando el móvil); queda cubierto por las pruebas unitarias y pendiente de confirmar a mano.

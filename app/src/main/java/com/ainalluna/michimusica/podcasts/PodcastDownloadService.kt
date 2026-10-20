@@ -104,7 +104,9 @@ class PodcastDownloadService : Service() {
                 ?: error("Este episodio ya no figura como audio gratuito en el RSS.")
             val extension = podcastExtension(fresh.mime)
             if (!youtube) {
-                val connection = PodcastNetwork.open(fresh.audio)
+                val audio = IvooxPodcastAudio.resolve(fresh.audio)
+                currentCoroutineContext().ensureActive()
+                val connection = PodcastNetwork.open(audio, IvooxPodcastAudio.referer(fresh.audio))
                 try {
                     val mime = connection.contentType.orEmpty().substringBefore(';').lowercase()
                     require(mime.startsWith("audio/") || mime in listOf("application/octet-stream", "binary/octet-stream")) {
