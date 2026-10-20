@@ -2,6 +2,20 @@
 
 Actualizado: 2026-10-20. Punto de entrada para continuar sin depender del historial del chat.
 
+## Etiquetas, listas propias e IA opcional (1.17.0, 20 de octubre)
+
+Aina pide clasificar música y podcasts con etiquetas cerradas para buscar por ánimo o momento, hacer listas y encontrar parecidos, y pregunta por OpenAI con un modelo barato. Tras el diseño en chat y nueve pantallas aprobadas, **elige el alcance completo y acepta guardar su clave de OpenAI en el móvil, cifrada, con llamadas solo al pulsar**. Implementado en `tags/` y `lists/` con cambios en `MainActivity.kt`, `ui/LibraryHome.kt`, `ui/ListsHome.kt`, `ui/PlayerHome.kt`, `ui/SongActions.kt` y `podcasts/PodcastHome.kt`. Leer [Etiquetas 1.17](ETIQUETAS_1_17.md) antes de tocar nada de esto: vocabulario, reglas, dónde se guarda cada cosa, qué se envía a OpenAI y límites.
+
+Decisiones que deben conservarse: las etiquetas nunca se escriben en el audio (viven en `Michi Etiquetas/etiquetas.json` y en una copia privada); un filtro, «Parecidas a esta» y una lista dinámica son fuentes `michi://tags/...` que viajan por el mismo `playlistUri` que una lista Markdown, con los mismos fallbacks; las listas propias son `.md` en `Michi Listas/` que lee el importador existente; la IA es opcional, propone sin confirmar (borde discontinuo) y nunca trabaja en segundo plano; «Borrar» sigue siendo la última opción de todo menú. El principio «La música nunca se sube a servicios externos» se mantiene: a OpenAI solo viajan título, artista y álbum (o título, autor y descripción de un programa) cuando la persona pulsa, descrito en `PRIVACY.md`, `THIRD_PARTY.md` y `REVISION_SEGURIDAD.md`.
+
+Estado: `gradlew test lint assembleDebug --offline` con JDK 21 correcto, 152 pruebas por variante y lint sin errores (el aviso de indentación que vio la otra sesión a mitad de trabajo ya no existe). Debug 1.17.0 (34) instalada en el OPPO con `adb install -r` conservando datos; arranca sin fallos, pero el móvil estaba bloqueado y **no se ha comprobado nada en pantalla ni ninguna llamada real a OpenAI**. La clave no está en el móvil. Siguiente comprobación: MMA-051 del backlog, con audios de prueba. Para añadir una etiqueta nueva: una línea en `TagVocabulary.all` (el esquema de la IA y los chips salen de ahí); para una acción nueva de pista: `songActionLabels` y los dos menús.
+
+## Trabajo de otra sesión en curso (20 de octubre)
+
+Hoy hay dos sesiones de IA editando a la vez este repositorio e instalando en el mismo OPPO. Pertenecen a la otra sesión, no a quien escribe esta guía: la 1.16.3 (30), que añade el logo de YouTube en Buscar (`res/drawable/ic_search_youtube.xml`, `youtube/SearchContent.kt`) y se instaló sin entrada en el historial; y el trabajo en curso de `lists/`, `tags/` (sugerencias de etiquetas por IA), Similares, Añadir a lista y el editor de listas en `MainActivity.kt`, con `docs/ETIQUETAS_1_17.md` sin terminar. A esta fecha no tiene entrada en el historial ni lint limpio (`MainActivity.kt`, SuspiciousIndentation) y `app/build.gradle.kts` ya marca 1.17.0 (34) sin instalar ni documentar. No «arreglar» ni documentar ese código desde otra sesión: le corresponde a quien lo escribe, según «Sesiones en paralelo» de `AGENTS.md`. El commit instantánea `19ef415` conserva el estado conjunto de hoy.
+
+Alcance por confirmar: `tags/` envía títulos y artistas a un servicio externo (OpenAI, cliente `tags/OpenAiChat.kt`) con una clave que la persona guarda cifrada en el móvil (`tags/ApiKeyStore.kt`). `docs/ETIQUETAS_1_17.md` dice que Aina aprobó ese alcance y `PRIVACY.md` ya lo describe, pero `AGENTS.md` mantiene el principio «La música nunca se sube a servicios externos» y `THIRD_PARTY.md` no menciona OpenAI. Hay que contrastar ambas cosas y Aina debe confirmar qué datos pueden salir del dispositivo; esta guía no lo decide.
+
 ## Mejoras de producto en Ahora suena (1.16.6, 20 de octubre)
 
 Aina pide aplicar las mejoras de producto de la revisión del día, salvo podcasts: título corto centrado en su bloque, barra de progreso fluida, deslizar la carátula para cambiar de pista y temporizador también para música como cuarto modo de la fila, etiquetado «Dormir» porque «Temporizador» no cabía (aviso de Aina). Detalle en [Player 1.7](PLAYER_1_7.md), sección 1.16.6, y nota en [Temporizador 1.14](TEMPORIZADOR_PODCASTS_1_14.md). 145 pruebas por variante; lint bloqueado por un error ajeno en `MainActivity.kt` (editor de listas de otra sesión en paralelo). Debug 1.16.6 (33) instalada en el OPPO. Durante esta sesión otra sesión editó a la vez `PlayerHome.kt`, `MainActivity.kt` y `LibraryHome.kt` (Etiquetas, Similares, Añadir a lista, editor de listas); los parches se aplicaron sobre el contenido vigente y compilan juntos, pero conviene que una sola sesión instale y documente cada versión.
@@ -118,6 +132,7 @@ La tarjeta de Niagara necesitaba visibilidad del servicio de escucha de notifica
 | Listas | Diseño aprobado; colección y apertura de lista revisadas | [Listas 1.6](LISTAS_1_6.md), `ListsPreviews.kt` |
 | Ahora suena | Diseño aprobado; composición nativa revisada, batería de controles pendiente | [Player 1.7](PLAYER_1_7.md), `PlayerPreviews.kt` |
 | Letra | Implementada en 1.8; pendiente de revisión nativa y aprobación de Aina | [Letras 1.8](LETRAS_1_8.md), `LyricsPreviews.kt` |
+| Etiquetas, filtro, Parecidas, listas propias e IA | Pantallas aprobadas por Aina en artefacto el 20 de octubre; implementadas en 1.17.0; sin revisión en dispositivo | [Etiquetas 1.17](ETIQUETAS_1_17.md), `TagsPreviews.kt` |
 
 Una aprobación visual no equivale a haber probado todos los estados. Los pendientes concretos están en MMA-023 a MMA-028 del backlog.
 
@@ -128,6 +143,9 @@ Rutas relativas a `app/src/main/java/com/ainalluna/michimusica/`:
 | Responsabilidad | Archivos |
 | --- | --- |
 | Navegación, permisos, conexión al controlador y restauración | `MainActivity.kt` |
+| Etiquetas: vocabulario, reglas, fuentes `michi://`, almacenamiento, chips y hojas | `tags/TagVocabulary.kt`, `tags/TagFilterRules.kt`, `tags/SimilarSongs.kt`, `tags/TagSource.kt`, `tags/TagsRepository.kt`, `tags/TagsStorage.kt`, `tags/TagChips.kt`, `tags/TagFilterSheet.kt`, `tags/TagEditorSheet.kt` |
+| IA opcional: clave, cliente, sugerencias, lote, listas por petición, Ajustes | `tags/ApiKeyStore.kt`, `tags/OpenAiChat.kt`, `tags/TagSuggester.kt`, `tags/PlaylistSuggester.kt`, `tags/TagsAiController.kt`, `tags/TagsSettingsSheet.kt`, `tags/AiPlaylistSheet.kt` |
+| Listas propias en Markdown: documento, carpeta `Michi Listas`, editor y Añadir a lista | `lists/PlaylistDocument.kt`, `lists/PlaylistStorage.kt`, `lists/PlaylistEditorSheet.kt` |
 | Tema, Biblioteca, mini reproductor y pestañas comunes | `ui/MichiTheme.kt`, `ui/LibraryHome.kt` |
 | Carátulas locales | `ui/SongArtwork.kt` |
 | Colección de listas y reproductor completo | `ui/ListsHome.kt`, `ui/PlayerHome.kt` |
@@ -149,7 +167,9 @@ Aina pide borrar canciones y plantea separar podcasts de YouTube de su música. 
 
 La sección consultada y la cola de reproducción son independientes. No reintroducir sincronización automática de `songs` hacia Media3 al navegar. La cola se crea al tocar un audio, Azar o Continuar; el servicio conserva su cola mientras se consultan otras secciones/listas. `AudioCatalog` usa URI como clave, sin mover audios ni modificar etiquetas. Las listas se resuelven antes de filtrar podcasts para no marcarlos falsamente como archivos ausentes. Posiciones periódicas y transiciones se guardan en el servicio; la actividad no es su único propietario. Leer `BORRADO_Y_PODCASTS.md` para los estados y límites de persistencia.
 
-## Última entrega y punto exacto de reanudación
+## Última entrega y punto exacto de reanudación (histórico: 1.11.0)
+
+Este apartado describe la entrega 1.11.0 y se conserva como historia. El punto de reanudación vigente está siempre en las secciones fechadas del principio de esta guía (la más reciente primero) y en la entrada más nueva de `docs/HISTORIAL_CAMBIOS.md`.
 
 **1.11.0, código 20, validación final:** depuración autorizada y Pixel desbloqueado. Comprobados clasificación reversible, colas independientes al navegar entre Música/Podcasts/Listas, posiciones distintas de dos episodios, Anterior/Siguiente, avance automático, finalizado y reinicio del proceso sin autoplay. Descargas reales a Música y Podcasts, última elección recordada y segunda copia sin sobrescribir la primera (SHA-256 idéntico). Corregida una transición detectada al borrar el episodio actual: el siguiente conserva su posición y queda en pausa. Comprobado tanto al borrar el primero como el último de una cola de dos episodios.
 
@@ -187,7 +207,9 @@ $env:JAVA_HOME = Join-Path $env:USERPROFILE '.jdks/jbr-21.0.11'
 .\gradlew.bat test lint assembleDebug --offline
 ```
 
-`--offline` requiere dependencias ya descargadas; una máquina nueva necesita resolverlas primero. No cambiar SDK/dependencias para solucionar una selección incorrecta de JDK. La APK se genera en `app/build/outputs/apk/debug/app-debug.apk`. Antes de cada nueva entrega ejecutar las tres tareas, anotar versión, pruebas, lint e instalación y actualizar pendientes.
+`--offline` requiere dependencias ya descargadas; una máquina nueva necesita resolverlas primero, incluidos Robolectric 4.17 y su imagen `android-all` de la API 36 (solo `testDebugUnitTest`, MMA-050), así que la primera compilación allí debe ir con red. No cambiar SDK/dependencias para solucionar una selección incorrecta de JDK. La APK se genera en `app/build/outputs/apk/debug/app-debug.apk`. Antes de cada nueva entrega ejecutar las tres tareas, anotar versión, pruebas, lint e instalación y actualizar pendientes.
+
+Finales de línea: el índice de Git está en LF y `core.autocrlf=true` convierte a CRLF al extraer en Windows, así que en disco conviven archivos `.kt` y `.md` en CRLF, en LF y mixtos; un parche por texto exacto falla si se prepara con una copia leída antes de la última edición. Existe `.editorconfig` en la raíz (UTF-8, LF, salto de línea final) para los archivos nuevos. No renormalizar archivos existentes ni tocar `.gitattributes`; cambiar a `git config core.autocrlf input` solo si Aina lo aprueba.
 
 Los artefactos de `app/build/` no forman parte de una copia de fuentes habitual. Las capturas de `tmp/device-review/` son evidencias locales temporales y pueden no viajar al compartir el proyecto. Las verificaciones duraderas deben quedar descritas en el historial; si se comparten capturas, revisar que no expongan contenido personal.
 
@@ -205,4 +227,4 @@ El repositorio es la fuente de continuidad; no hace falta recuperar este chat. L
 
 Texto para iniciar otra sesión:
 
-> Continúa Michi Música desde este repositorio. Lee AGENTS.md, docs/CONTINUIDAD.md y la ficha de la pantalla que vayas a modificar. Conserva los diseños y recorridos aprobados y los cambios existentes; no recuperes propuestas descartadas. Retoma el apartado «Última entrega y punto exacto de reanudación», verifica el estado real y registra pruebas y pendientes sin darlos por completados por inferencia.
+> Continúa Michi Música desde este repositorio. Lee AGENTS.md, docs/CONTINUIDAD.md y la ficha de la pantalla que vayas a modificar. Conserva los diseños y recorridos aprobados y los cambios existentes; no recuperes propuestas descartadas. Retoma la sección fechada más reciente del principio de docs/CONTINUIDAD.md y la última entrada de docs/HISTORIAL_CAMBIOS.md, verifica el estado real y registra pruebas y pendientes sin darlos por completados por inferencia.

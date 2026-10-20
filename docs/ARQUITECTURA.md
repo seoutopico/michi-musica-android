@@ -26,6 +26,18 @@ La entrada acepta texto o enlaces de hosts cerrados de YouTube. `YouTubeService`
 
 **MP3** descarga el identificador elegido mediante `youtubedl-android` 0.18.1 y FFmpeg; usa `--no-playlist`, mantiene el trabajo intermedio en la caché privada y copia únicamente el MP3 final mediante Storage Access Framework. No hay servidor intermedio ni credenciales propias. La APK se limita a `arm64-v8a`, correspondiente al Pixel 7, para contener el tamaño de los binarios nativos.
 
+## Etiquetas, fuentes por etiquetas y listas propias
+
+Desde 1.17, `tags/` guarda un vocabulario cerrado (`TagVocabulary`, versión 1) y un estado compartido (`TagsRepository`): copia privada atómica en `files/tags-cache.json` y copia en la carpeta autorizada, `Michi Etiquetas/etiquetas.json`, escrita con un temporal verificado y renombrado (`TagsStorage`). El JSON se lee y escribe con un lector propio (`MiniJson`) para que todo el paquete se pruebe con JUnit puro; los códigos desconocidos se descartan al leer. Las etiquetas de música se indexan por nombre de archivo normalizado, igual que las listas Markdown; las de podcasts, por URL del programa, y los episodios descargados las heredan a través del registro de descargas.
+
+Un filtro, «Parecidas a esta» o una lista dinámica son fuentes `michi://tags/...` (`TagSource`) que viajan por el mismo `playlistUri` que una lista Markdown: se guardan en `playlist_uri` de los metadatos de la cola, el servicio las recuerda como última escucha y la actividad las resuelve en memoria en lugar de abrir un documento, con los mismos fallbacks. Las reglas (`TagFilterRules`: OR dentro de dimensión, AND entre dimensiones; `SimilarSongs`: puntuación y umbral) no dependen de Android.
+
+`lists/` escribe las listas propias como Markdown en `Michi Listas/` con el formato que `MarkdownPlaylist` ya importa, y las registra como cualquier lista elegida con el selector; solo los documentos de esa carpeta se consideran editables. La IA es opcional: `ApiKeyStore` cifra la clave con una clave AES del Android Keystore, `OpenAiChat` hace una única llamada acotada con `json_schema` estricto construido desde el vocabulario, `TagSuggester`/`PlaylistSuggester` validan la respuesta y `TagsAiController` orquesta lotes cancelables que se guardan como sugerencias sin confirmar. Nada de esto corre en segundo plano. Detalles y pantallas en [Etiquetas 1.17](ETIQUETAS_1_17.md).
+
 ## Compatibilidad de compilación
 
 El proyecto conserva `compileSdk` y `targetSdk` 36, Android Gradle Plugin 8.13.2 y Gradle 8.13. Las entregas actuales se verifican con JDK 21; el objetivo Java/Kotlin sigue siendo bytecode 17. El JBR 25 del entorno falló al iniciar Gradle. `androidx.core:core-ktx` queda fijado en 1.17.0 y `lifecycle-runtime-compose` en 2.9.4 porque las versiones 1.19.0 y 2.11.0 exigen API 37 y Android Gradle Plugin 9.1. La conexión asíncrona con `MediaController` usa `ContextCompat.getMainExecutor`, compatible con el mínimo API 26 declarado por la aplicación.
+
+## Pruebas de composición en JVM
+
+Las pruebas unitarias de `app/src/test` son JVM puras (JUnit 4) y se ejecutan en las tres variantes (`debug`, `release` y `validation`). Las que componen pantallas reales viven en `app/src/testDebug` y usan Robolectric 4.17 con `ui-test-junit4`, declarados solo con `testDebugImplementation`, de modo que `release` y `validation` no los cargan ni los ejecutan. `testOptions.unitTests` incluye los recursos de Android (los iconos son `R.drawable`) y abre `java.base/jdk.internal.access` al JVM de pruebas, requisito de Robolectric con SDK 36. `PlayerLayoutTest` mide Ahora suena en una ventana de 360×640 dp (MMA-050); la primera ejecución en una máquina nueva necesita red para descargar Robolectric y su imagen `android-all` de la API 36.

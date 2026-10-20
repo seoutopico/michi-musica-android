@@ -14,8 +14,8 @@ android {
         applicationId = "com.ainalluna.michimusica"
         minSdk = 26
         targetSdk = 36
-        versionCode = 33
-        versionName = "1.16.6"
+        versionCode = 34
+        versionName = "1.17.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -52,6 +52,15 @@ android {
     packaging {
         jniLibs.useLegacyPackaging = true
     }
+
+    testOptions {
+        // Robolectric (solo testDebug) necesita los recursos de la app para componer las pantallas reales (MMA-050).
+        unitTests {
+            isIncludeAndroidResources = true
+            // Robolectric con SDK 36 toca internals de FileDescriptor que JDK 17+ no exporta sin esta apertura.
+            all { it.jvmArgs("--add-opens=java.base/jdk.internal.access=ALL-UNNAMED") }
+        }
+    }
 }
 
 kotlin {
@@ -82,6 +91,10 @@ dependencies {
     implementation("io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1")
 
     testImplementation("junit:junit:4.13.2")
+    // Pruebas de composición en JVM solo en la variante debug (MMA-050); release y validation no las ejecutan.
+    testDebugImplementation(composeBom)
+    testDebugImplementation("androidx.compose.ui:ui-test-junit4")
+    testDebugImplementation("org.robolectric:robolectric:4.17")
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

@@ -21,3 +21,13 @@
 - El acceso a música se concede mediante el selector de carpetas de Android.
 - Ejecutar `gradlew test lint assembleDebug` antes de entregar una APK.
 - Registrar cambios de comportamiento en `docs/HISTORIAL_CAMBIOS.md` y trabajo pendiente en `docs/BACKLOG.md`.
+
+## Sesiones en paralelo
+
+- Antes de empezar: `git status` y fecha de modificación de los archivos que se van a tocar. Si otro proceso los cambió hace minutos, asumir que hay otra sesión trabajando a la vez.
+- Una sola sesión por versión: quien sube `versionCode` en `app/build.gradle.kts` instala esa versión en el móvil y escribe su entrada del historial antes de que nadie suba la siguiente.
+- No ejecutar `adb install` si otra sesión está usando el móvil. Comprobar con `adb shell dumpsys window | grep mCurrentFocus`; en caso de duda, preguntar a Aina. Instalar siempre con `-r` para conservar los datos.
+- Aplicar cada parche sobre el contenido actual del archivo: releerlo justo antes de editar, nunca desde una copia leída minutos antes. Preferir ediciones puntuales a reescrituras completas.
+- Si lint o las pruebas fallan por código de la otra sesión, no corregirlo: anotarlo en la entrada propia del historial y verificar con `testDebugUnitTest` y `assembleDebug`.
+- Las entradas del historial y del backlog se insertan; no se reescriben las existentes.
+- Finales de línea: archivos nuevos en LF y UTF-8, según `.editorconfig`. No renormalizar archivos existentes salvo tarea expresa.
