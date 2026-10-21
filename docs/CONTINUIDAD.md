@@ -1,6 +1,8 @@
 # Continuidad de Michi Música Android
 
-Actualizado: 2026-10-20. Punto de entrada para continuar sin depender del historial del chat.
+Actualizado: 2026-10-21. Punto de entrada para continuar sin depender del historial del chat.
+
+**Ubicación (desde el 21 de octubre de 2026):** este repositorio vive en `Repositorios/michi_android/`, al mismo nivel que `reporductor_musica/` (la app de Windows, que solo lo usa como referencia de solo lectura). Antes estaba dentro de aquella como `_michi_musica_android_build/`; esa ruta ya no contiene el código. Abrir las sesiones de IA en la nueva carpeta. Tardis lo lista como la iniciativa «michi-android» y vigila `memorias/`.
 
 ## Podcasts fácil de navegar (1.18.0, 21 de octubre) y memoria de ideas
 

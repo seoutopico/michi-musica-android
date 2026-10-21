@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## 2026-10-21 — El repositorio Android pasa a `Repositorios/michi_android`
+
+- Aina pregunta si la parte Android tiene algo que ver con el repositorio de Windows y pide moverla a la raíz de `Repositorios` («¿Puedes moverlos a la raíz de /repositorios/michi_android?»). Motivo: Tardis (`tardis_vs`) solo reconoce como iniciativa cada carpeta de primer nivel de `Repositorios` y busca `memorias/` en su raíz, así que el backlog de Michi Android aparecía vacío mientras vivía dentro de `reporductor_musica/_michi_musica_android_build/`.
+- Hecho: la carpeta completa (código, `.git`, `docs/`, `memorias/`, `dist/`, `tmp/`, `.claude/`) se movió a `Repositorios/michi_android/`. Quedan en la ruta antigua solo `build/`, `.gradle/` y `.kotlin/`, regenerables, y un `.git/` vacío, porque las sesiones abiertas de Claude Code tenían esa carpeta como directorio de trabajo y Windows no deja renombrarla; Aina puede borrar lo que queda de `_michi_musica_android_build/` cuando cierre esas sesiones. `git fsck` y `git status` limpios en la nueva ruta (`main`, 8 commits por delante de `origin/main`, sin subir).
+- La app de Windows no depende de este código: su `AGENTS.md` y `docs/COMPARATIVA_ANDROID_WINDOWS.md` ahora apuntan a `../michi_android/` como referencia de solo lectura. Nada cambia en el código Android ni en la app instalada en el OPPO. Tardis ya lista «michi-android» con las 17 entradas de `memorias/backlog.json` y, al vigilar ese archivo, refleja los cambios sin reescanear.
+- La memoria de sesión de Claude Code se copió a la carpeta de proyecto de la nueva ruta. Las próximas sesiones deben abrirse en `Repositorios/michi_android`.
+
 ## 2026-10-21 — 1.18.0: Podcasts fácil de navegar (MMA-054, pasos 1 y 2) y memoria de ideas
 
 - Aina aprueba la propuesta visual del día («adelante con la propuesta visual»). Implementado en `podcasts/PodcastHome.kt`, `ui/LibraryHome.kt` y `MainActivity.kt`:

@@ -48,5 +48,15 @@
     "estado": "vigente",
     "fecha": "2026-10-21",
     "backlog": "B-001"
+  },
+  {
+    "id": "D-006",
+    "titulo": "El repositorio Android vive en Repositorios/michi_android, separado de la app de Windows",
+    "contexto": "Tardis solo reconoce como iniciativa cada carpeta de primer nivel de Repositorios y busca memorias/ en su raíz; dentro de reporductor_musica/_michi_musica_android_build el backlog de Michi Android no se veía. Aina confirmó que Android no tiene nada que ver con el software del PC y pidió moverlo.",
+    "decision": "Mover la carpeta entera (con .git, docs, memorias, dist y tmp) a Repositorios/michi_android el 21 de octubre de 2026. La app de Windows lo referencia como ../michi_android/ en modo solo lectura. Las sesiones de IA se abren en la nueva ruta; lo que quedó en la antigua (build, .gradle, .kotlin) es regenerable y se puede borrar.",
+    "alternativas": "Mover solo memorias/ a la raíz de reporductor_musica (mezclaba el backlog de Android con el repositorio de Windows); un enlace de carpeta en la raíz (frágil con el vigilante de archivos de Tardis).",
+    "estado": "vigente",
+    "fecha": "2026-10-21",
+    "backlog": null
   }
 ]
