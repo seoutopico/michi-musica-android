@@ -20,12 +20,13 @@ data class PodcastState(
 internal object PodcastStore {
     fun write(value: PodcastState, output: OutputStream) {
         val d = DataOutputStream(output)
-        d.writeInt(1); d.writeBoolean(value.automatic); d.writeBoolean(value.notifications)
+        d.writeInt(2); d.writeBoolean(value.automatic); d.writeBoolean(value.notifications)
         d.writeInt(value.shows.size)
         value.shows.forEach { s ->
             listOf(s.url, s.title, s.author, s.image, s.error).forEach(d::writeUTF)
             d.writeLong(s.checked); d.writeInt(s.excluded)
             d.writeInt(s.seen.size); s.seen.forEach(d::writeUTF)
+            d.writeInt(s.listened.size); s.listened.forEach(d::writeUTF)
             d.writeInt(s.episodes.size)
             s.episodes.forEach { e ->
                 listOf(e.id, e.title, e.description, e.audio, e.mime, e.image).forEach(d::writeUTF)
@@ -41,18 +42,20 @@ internal object PodcastStore {
 
     fun read(input: InputStream): PodcastState {
         val d = DataInputStream(input)
-        require(d.readInt() == 1)
+        val version = d.readInt()
+        require(version in 1..2)
         fun count(max: Int) = d.readInt().also { require(it in 0..max) }
         val automatic = d.readBoolean(); val notifications = d.readBoolean()
         val shows = List(count(100)) {
             val url = d.readUTF(); val title = d.readUTF(); val author = d.readUTF(); val image = d.readUTF(); val error = d.readUTF()
             val checked = d.readLong(); val excluded = d.readInt()
             val seen = List(count(20000)) { d.readUTF() }.toSet()
+            val listened = if (version >= 2) List(count(20000)) { d.readUTF() }.toSet() else emptySet()
             val episodes = List(count(1000)) {
                 val id = d.readUTF(); val t = d.readUTF(); val description = d.readUTF(); val audio = d.readUTF(); val mime = d.readUTF(); val img = d.readUTF()
                 PodcastEpisode(id, t, description, audio, mime, d.readLong(), d.readLong(), img, d.readBoolean())
             }
-            PodcastShow(url, title, author, image, episodes, checked, error, seen, excluded)
+            PodcastShow(url, title, author, image, episodes, checked, error, seen, excluded, listened)
         }
         val downloads = List(count(10000)) {
             PodcastDownload(d.readUTF(), d.readUTF(), d.readUTF(), d.readUTF(), d.readUTF(), d.readUTF(), d.readUTF(), d.readUTF(), d.readUTF(), d.readUTF(), d.readUTF(), d.readUTF())

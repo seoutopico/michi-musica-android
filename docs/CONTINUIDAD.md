@@ -2,6 +2,10 @@
 
 Actualizado: 2026-10-20. Punto de entrada para continuar sin depender del historial del chat.
 
+## Escuchados, revisión de 1.17.0 y propuesta de Podcasts (1.17.2, 21 de octubre)
+
+Hecho: Marcar escuchado en el detalle del episodio (comprobado en el OPPO) y aviso de iVoox cuando la búsqueda por nombre no encuentra nada. Propuesta visual para la navegación de Podcasts en `docs/mockups/podcasts/propuesta-podcasts-2026-10-21.html` (MMA-054), pendiente de tres decisiones de Aina. Revisión de solo lectura de 1.17.0 (etiquetas, Parecidas, listas con IA): todo trabaja dentro de la biblioteca; lo que Aina quería (descubrir música nueva para descargar y listas con IA que propongan canciones nuevas) no existe y queda propuesto como MMA-053 con las decisiones que debe tomar sobre datos y coste. Registrar escuchas en local: diseño mínimo en MMA-020. ID duplicado resuelto: la corrección de enlaces de Buscar de 1.16.2 pasa a MMA-052; MMA-046 es etiquetas.
+
 ## Podcasts por nombre o enlace (1.17.1, 21 de octubre) y resto del plan MMA-047
 
 **Hecho el 21 de octubre (1.17.1, 35):** pasos 1 y 2 de la lista siguiente, descritos en [Podcasts RSS 1.12](PODCASTS_RSS_1_12.md), sección 1.17.1. Comprobada en el OPPO: buscar «Nadie sabe nada», seguir el primer resultado (quedó seguido) y pegar la página de iVoox de Días Extraños (responde «Ya sigues este podcast»). Sin ver en pantalla: Apple, Spotify, RSS anunciado y texto sin resultados. Siguiente paso del plan: el 3 (streaming con descarga opcional).

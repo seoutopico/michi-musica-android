@@ -98,6 +98,15 @@ class PodcastRepository private constructor(private val context: Context) {
         update { it.copy(shows = it.shows.map { s -> if (url == null || s.url == url) s.copy(episodes = s.episodes.map { e -> e.copy(isNew = false) }) else s }) }
     }
 
+    /** Marca o desmarca un episodio como escuchado; escuchado deja de contar como novedad (MMA-047, paso 6). */
+    suspend fun markListened(url: String, episodeId: String, listened: Boolean) = withContext(Dispatchers.IO) {
+        update { it.copy(shows = it.shows.map { s ->
+            if (s.url != url) s
+            else s.copy(listened = if (listened) s.listened + episodeId else s.listened - episodeId,
+                episodes = s.episodes.map { e -> if (listened && e.id == episodeId) e.copy(isNew = false) else e })
+        }) }
+    }
+
     suspend fun settings(automatic: Boolean, notifications: Boolean) = withContext(Dispatchers.IO) {
         update { it.copy(automatic = automatic, notifications = notifications) }
         PodcastRefreshService.schedule(context)

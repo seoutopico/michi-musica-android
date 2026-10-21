@@ -27,7 +27,7 @@ data class YouTubeResult(
 /**
  * Los teclados añaden espacios tras «.» o «?» al escribir un enlace a mano («youtu. be», «watch? v=»), y mucha gente
  * pega el enlace sin «https://». Un texto que es claramente un enlace de YouTube se compacta y se completa antes de
- * clasificarlo; una búsqueda por nombre se conserva tal cual (MMA-046).
+ * clasificarlo; una búsqueda por nombre se conserva tal cual (MMA-052).
  */
 internal fun normalizeYouTubeInput(raw: String): String {
     val trimmed = raw.trim()

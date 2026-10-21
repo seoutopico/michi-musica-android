@@ -77,3 +77,7 @@ El diálogo «Añadir podcast» admite el nombre del programa o cualquier enlace
 - Límites: Días Extraños (Santiago Camacho) no está en Apple Podcasts; hay que pegar su página de iVoox. iVoox no ofrece buscador público. Las páginas y respuestas se limitan a 2 MB y solo HTTPS público, como el resto de la sección.
 
 Código: `podcasts/PodcastDirectory.kt` (`classify`, `resolve`, `parseAppleResults`, `discoverFeed`, `pageTitle`), `PodcastController.lookup`, diálogo en `PodcastHome.kt`. Pruebas: `PodcastDirectoryTest`. Pendiente de comprobar en el OPPO (MMA-047).
+
+## Escuchados — 1.17.2 (MMA-047, paso 6)
+
+En el detalle de un episodio: **Marcar escuchado** / **No escuchado**. Un episodio escuchado muestra «Escuchado» en lugar de «Nuevo», su título en color secundario, deja de contar como novedad y suma en la cabecera del programa («· 2 escuchados»). Se guarda por programa (`PodcastShow.listened`, archivo `podcasts.bin` versión 2; la versión 1 se sigue leyendo) y sobrevive a las actualizaciones del RSS. Comprobado en el OPPO el 21 de octubre. Propuesta de navegación en `mockups/podcasts/propuesta-podcasts-2026-10-21.html` (MMA-054).

@@ -54,7 +54,7 @@ fun SearchContent(state: SearchUiState, hasFolder: Boolean, onQuery: (String) ->
                 leadingIcon = { HomeIcon(R.drawable.ic_home_search, null) },
                 trailingIcon = if (state.query.isNotEmpty()) { { IconButton({ onQuery("") }) { HomeIcon(R.drawable.ic_home_close, "Borrar búsqueda") } } } else null,
                 singleLine = true, shape = RoundedCornerShape(16.dp),
-                // Sin autocorrección: el teclado insertaba espacios dentro de los enlaces escritos a mano (MMA-046).
+                // Sin autocorrección: el teclado insertaba espacios dentro de los enlaces escritos a mano (MMA-052).
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false), keyboardActions = KeyboardActions(onSearch = { submit() }),
                 colors = TextFieldDefaults.colors(focusedContainerColor = colors.surfaceContainerHigh, unfocusedContainerColor = colors.surfaceContainerHigh,
                     focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))

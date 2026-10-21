@@ -1,0 +1,275 @@
+<title>Propuesta Podcasts Michi</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,500;0,700;1,500&family=Roboto:wght@400;500;700&display=swap">
+<style>
+  /* Página: documento de propuesta con tres maquetas de móvil en fila (apilan en estrecho). Las maquetas van siempre en Medianoche, como la app. */
+  :root {
+    --bg: #FBF8FC; --fg: #1C1724; --muted: #5E5468; --line: #E3DAE8; --panel: #F3EEF6; --accent: #D14C7E;
+    --ok: #2E7D5B; --warn: #B4571B;
+    --m-bg: #090A1B; --m-fg: #F8F5FA; --m-muted: #BEB0C2; --m-accent: #FF88AC; --m-surface: #1B1A33; --m-line: #2E2C4A; --m-dim: #8B7F93;
+    --serif: "Noto Serif", Georgia, "Times New Roman", serif; --sans: Roboto, "Segoe UI", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #141122; --fg: #F3EEF6; --muted: #B9ADC2; --line: #2B2640; --panel: #1C1830; --accent: #FF88AC; --ok: #6FCF9A; --warn: #F0A063; color-scheme: dark } }
+  :root[data-theme="dark"] { --bg: #141122; --fg: #F3EEF6; --muted: #B9ADC2; --line: #2B2640; --panel: #1C1830; --accent: #FF88AC; --ok: #6FCF9A; --warn: #F0A063; color-scheme: dark }
+  body { background: var(--bg); color: var(--fg); font-family: var(--sans); line-height: 1.5; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; }
+  main { max-width: 1180px; margin: 0 auto; }
+  h1 { font-family: var(--serif); font-weight: 700; font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 0 0 8px; text-wrap: balance; }
+  h2 { font-family: var(--serif); font-weight: 500; font-size: 24px; margin: 48px 0 12px; text-wrap: balance; }
+  h3 { font-size: 15px; margin: 0 0 8px; }
+  p, li { max-width: 68ch; }
+  .lead { color: var(--muted); font-size: 17px; margin: 0 0 24px; }
+  .eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 24px 0 8px; }
+  .fact { background: var(--panel); border-radius: 12px; padding: 14px 16px; }
+  .fact b { display: block; font-family: var(--serif); font-size: 26px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .fact span { color: var(--muted); font-size: 13px; }
+  .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px; margin-top: 20px; align-items: start; }
+  .screen { display: grid; gap: 10px; justify-items: center; }
+  .screen > .label { text-align: center; }
+  .screen .label b { display: block; font-size: 15px; }
+  .screen .label span { color: var(--muted); font-size: 13px; }
+  /* Marco de móvil 360×780 (dp de un OPPO/Pixel a escala 1:1 en CSS px) */
+  .phone { width: 360px; max-width: 100%; height: 780px; background: var(--m-bg); color: var(--m-fg); border-radius: 36px; border: 6px solid #2A2740; box-shadow: 0 18px 40px rgba(20, 10, 40, .25); overflow: hidden; position: relative; font-family: var(--sans); color-scheme: dark; }
+  .phone * { box-sizing: border-box; }
+  .status { height: 28px; display: flex; justify-content: space-between; padding: 6px 22px 0; font-size: 12px; color: var(--m-muted); }
+  .content { position: absolute; inset: 28px 0 136px 0; overflow: hidden; padding: 0 20px; }
+  .brand { display: flex; justify-content: space-between; align-items: center; height: 44px; }
+  .brand .cat { font-family: var(--serif); color: var(--m-accent); font-size: 22px; letter-spacing: .01em; }
+  .brand .gear { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--m-dim); }
+  .title { font-family: var(--serif); font-weight: 700; font-size: 36px; line-height: 1.1; margin: 8px 0 14px; }
+  .title.small { font-size: 24px; margin: 2px 0 8px; }
+  .tabs { display: flex; border-bottom: 1px solid var(--m-line); margin-bottom: 14px; }
+  .tabs span { flex: 1; text-align: center; padding: 10px 0 8px; font-size: 17px; color: var(--m-muted); }
+  .tabs span.on { color: var(--m-accent); border-bottom: 2px solid var(--m-accent); }
+  .tabs.compact span { font-size: 15px; padding: 6px 0; }
+  .subtabs { display: flex; gap: 20px; font-size: 14px; color: var(--m-muted); margin: 6px 0; }
+  .subtabs .on { color: var(--m-accent); }
+  .actions { display: flex; justify-content: center; gap: 28px; color: var(--m-accent); font-size: 15px; margin: 8px 0 12px; }
+  .back { color: var(--m-accent); font-size: 14px; margin: 10px 0 6px; }
+  .h22 { font-size: 22px; font-weight: 500; line-height: 1.25; margin: 0 0 4px; }
+  .meta { font-size: 12px; color: var(--m-muted); }
+  .notice { font-size: 13px; color: var(--m-muted); margin: 10px 0; line-height: 1.45; }
+  .search { height: 46px; border-radius: 16px; background: var(--m-surface); color: var(--m-dim); font-size: 15px; display: flex; align-items: center; gap: 10px; padding: 0 14px; margin: 10px 0; }
+  .search i { width: 16px; height: 16px; border: 2px solid var(--m-dim); border-radius: 50%; display: inline-block; }
+  .row { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--m-line); }
+  .row.dim .t { color: var(--m-muted); }
+  .cover { width: 48px; height: 48px; border-radius: 6px; flex: none; display: grid; place-items: center; font-family: var(--serif); font-weight: 700; font-size: 13px; color: #fff; letter-spacing: .02em; }
+  .cover.big { width: 72px; height: 72px; border-radius: 8px; font-size: 16px; }
+  .cover.hero { width: 96px; height: 96px; border-radius: 10px; font-size: 20px; }
+  .c-dex { background: linear-gradient(135deg, #1D2E6B, #E0742B); }
+  .c-nsn { background: linear-gradient(135deg, #B52B2B, #3A0D0D); }
+  .c-cri { background: linear-gradient(135deg, #F2F2F2, #8A8A8A); color: #222 !important; }
+  .c-add { background: var(--m-surface); border: 1.5px dashed var(--m-dim); color: var(--m-accent) !important; font-size: 26px; font-weight: 400; }
+  .row .txt { flex: 1; min-width: 0; }
+  .row .show { font-size: 11px; color: var(--m-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .t { font-size: 15px; line-height: 1.3; font-weight: 500; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .row .m { font-size: 12px; color: var(--m-muted); margin-top: 3px; }
+  .row .m .new { color: var(--m-accent); }
+  .bar { height: 3px; background: var(--m-line); border-radius: 2px; margin-top: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 38%; background: var(--m-accent); }
+  .btn { width: 40px; height: 40px; border-radius: 50%; flex: none; display: grid; place-items: center; border: 1.5px solid var(--m-accent); color: var(--m-accent); font-size: 14px; }
+  .btn.fill { background: var(--m-accent); color: #2B0C1A; border-color: var(--m-accent); }
+  .btn.done { border-color: var(--m-dim); color: var(--m-dim); }
+  .carousel { display: flex; gap: 12px; overflow: hidden; margin: 6px 0 12px; }
+  .tile { display: grid; gap: 5px; justify-items: center; width: 72px; }
+  .tile small { font-size: 11px; color: var(--m-muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 72px; }
+  .tile .wrap { position: relative; }
+  .badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--m-accent); color: #2B0C1A; font-size: 12px; font-weight: 700; display: grid; place-items: center; padding: 0 5px; }
+  .chips { display: flex; gap: 8px; overflow: hidden; margin: 4px 0 6px; }
+  .chip { font-size: 13px; padding: 6px 12px; border-radius: 16px; border: 1px solid var(--m-line); color: var(--m-muted); white-space: nowrap; }
+  .chip.on { background: var(--m-accent); color: #2B0C1A; border-color: var(--m-accent); font-weight: 500; }
+  .section { display: flex; justify-content: space-between; align-items: baseline; margin: 10px 0 2px; }
+  .section b { font-family: var(--serif); font-size: 18px; font-weight: 700; }
+  .section span { font-size: 13px; color: var(--m-accent); }
+  .hero { display: flex; gap: 14px; align-items: flex-start; margin: 10px 0 8px; }
+  .hero .t { font-family: var(--serif); font-size: 20px; line-height: 1.2; font-weight: 700; }
+  .hero .a { font-size: 13px; color: var(--m-muted); margin: 2px 0 8px; }
+  .pill { display: inline-block; font-size: 12px; padding: 4px 10px; border-radius: 12px; border: 1px solid var(--m-accent); color: var(--m-accent); }
+  .desc { font-size: 13px; color: var(--m-muted); line-height: 1.45; margin: 6px 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .more { font-size: 13px; color: var(--m-accent); margin: 0 0 6px; }
+  .mini { position: absolute; left: 14px; right: 14px; bottom: 74px; height: 62px; border-radius: 14px; background: var(--m-surface); border: 1px solid var(--m-line); display: flex; gap: 10px; align-items: center; padding: 0 10px; }
+  .mini .cover { width: 40px; height: 40px; }
+  .mini .txt { flex: 1; min-width: 0; }
+  .mini .t { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini .m { font-size: 11px; color: var(--m-muted); }
+  .mini .play { width: 0; height: 0; border-left: 14px solid var(--m-fg); border-top: 8px solid transparent; border-bottom: 8px solid transparent; margin-right: 10px; }
+  .nav { position: absolute; left: 0; right: 0; bottom: 0; height: 66px; border-top: 1px solid var(--m-line); display: flex; justify-content: space-around; align-items: center; font-size: 12px; color: var(--m-muted); background: var(--m-bg); }
+  .nav span.on { color: var(--m-accent); }
+  .nav span::before { content: ""; display: block; width: 22px; height: 22px; border-radius: 6px; background: currentColor; opacity: .55; margin: 0 auto 4px; }
+  .fade { position: absolute; left: 0; right: 0; bottom: 136px; height: 48px; background: linear-gradient(transparent, var(--m-bg)); pointer-events: none; }
+  .cut { position: absolute; left: 20px; right: 20px; top: 548px; border-top: 2px dashed var(--warn); }
+  .cut small { position: absolute; right: 0; top: -22px; font-size: 11px; color: var(--warn); background: var(--m-bg); padding: 2px 6px; border-radius: 4px; }
+  .changes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 8px; }
+  .change { border-top: 2px solid var(--accent); padding-top: 10px; }
+  .change p { margin: 0; color: var(--muted); font-size: 14px; }
+  .keep { background: var(--panel); border-radius: 12px; padding: 14px 18px; margin-top: 24px; }
+  .keep ul, .steps ol { margin: 6px 0 0; padding-left: 20px; }
+  .steps li { margin-bottom: 6px; }
+  .decision { display: grid; gap: 10px; margin-top: 8px; }
+  .decision div { padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+  .decision b { display: block; margin-bottom: 2px; }
+  footer { margin-top: 48px; font-size: 13px; color: var(--muted); }
+  @media (prefers-reduced-motion: no-preference) { .phone { transition: transform .2s ease; } }
+  @media (max-width: 420px) { .phone { height: 720px; } .cut { top: 500px; } }
+</style>
+
+<main>
+  <p class="eyebrow">Michi Música · Android · 21 de octubre de 2026</p>
+  <h1>Podcasts que se dejan navegar</h1>
+  <p class="lead">Hoy la pestaña Podcasts apila cinco niveles de cabecera antes del primer episodio. En tu OPPO, al abrir un programa no se ve ningún episodio sin desplazar. La propuesta reduce la cabecera a una franja, pone los programas como portadas y convierte los episodios en una lista única con una sola acción por fila.</p>
+
+  <div class="facts">
+    <div class="fact"><b>0</b><span>episodios visibles al abrir un programa hoy (captura del 21 de octubre, 360 dp)</span></div>
+    <div class="fact"><b>5</b><span>niveles de cabecera antes de la lista: logo, Biblioteca, Música/Podcasts, Siguiendo/Novedades/Descargados, acciones</span></div>
+    <div class="fact"><b>3</b><span>episodios visibles con la propuesta, con mini reproductor y navegación abajo</span></div>
+  </div>
+
+  <h2>Tres pantallas</h2>
+  <div class="screens">
+
+    <!-- HOY -->
+    <div class="screen">
+      <div class="label"><b>Hoy: dentro de un programa</b><span>Réplica fiel de la captura real</span></div>
+      <div class="phone">
+        <div class="status"><span>9:26</span><span>5G · 65 %</span></div>
+        <div class="content">
+          <div class="brand"><span class="cat">michi</span><span class="gear"></span></div>
+          <div class="title">Biblioteca</div>
+          <div class="tabs"><span>Música</span><span class="on">Podcasts</span></div>
+          <div class="subtabs"><span class="on">Siguiendo</span><span>Novedades</span><span>Descargados</span></div>
+          <div class="actions"><span>+ Añadir podcast</span><span>Actualizar</span><span>⋮</span></div>
+          <div class="back">← Tus programas</div>
+          <div class="h22">DIAS EXTRAÑOS con Santiago Camacho</div>
+          <div class="meta">209 episodios en el RSS público</div>
+          <div class="meta">Comprobado el 21 oct 2026</div>
+          <p class="notice">Michi consulta la descarga pública de iVoox y comprueba el audio antes de guardarlo. Algunos episodios pueden no estar disponibles completos.</p>
+          <div class="actions" style="justify-content:flex-start"><span>Dejar de seguir</span></div>
+          <div class="search"><i></i> Buscar episodio</div>
+        </div>
+        <div class="cut"><small>primer episodio, fuera de pantalla</small></div>
+        <div class="fade"></div>
+        <div class="mini"><span class="cover c-cri">CRI</span><div class="txt"><div class="t">164. Aleix Àlvarez, …</div><div class="m">En pausa · 3:52</div></div><span class="play"></span></div>
+        <div class="nav"><span class="on">Biblioteca</span><span>Buscar</span><span>Listas</span></div>
+      </div>
+    </div>
+
+    <!-- PROPUESTA: PODCASTS -->
+    <div class="screen">
+      <div class="label"><b>Propuesta: pestaña Podcasts</b><span>Portadas arriba, episodios de todos los programas abajo</span></div>
+      <div class="phone">
+        <div class="status"><span>9:26</span><span>5G · 65 %</span></div>
+        <div class="content">
+          <div class="brand"><span class="cat">michi</span><span class="gear"></span></div>
+          <div class="title small">Biblioteca</div>
+          <div class="tabs compact"><span>Música</span><span class="on">Podcasts</span></div>
+          <div class="section"><b>Tus programas</b><span>Ver todos</span></div>
+          <div class="carousel">
+            <div class="tile"><div class="wrap"><span class="cover big c-dex">DEX</span><span class="badge">2</span></div><small>Días Extraños</small></div>
+            <div class="tile"><div class="wrap"><span class="cover big c-nsn">NSN</span><span class="badge">1</span></div><small>Nadie Sabe Nada</small></div>
+            <div class="tile"><div class="wrap"><span class="cover big c-cri">CRI</span></div><small>Criminopatía</small></div>
+            <div class="tile"><div class="wrap"><span class="cover big c-add">+</span></div><small>Añadir</small></div>
+          </div>
+          <div class="chips"><span class="chip on">Nuevos · 3</span><span class="chip">Sin escuchar</span><span class="chip">Descargados</span><span class="chip">Todos</span></div>
+          <div class="row">
+            <span class="cover c-dex">DEX</span>
+            <div class="txt"><div class="show">Días Extraños</div><div class="t">Piedras que levitan, murallas que caen: el poder oculto del sonido</div><div class="m"><span class="new">Nuevo</span> · 20 oct · 38 min</div></div>
+            <span class="btn">▶</span>
+          </div>
+          <div class="row">
+            <span class="cover c-dex">DEX</span>
+            <div class="txt"><div class="show">Días Extraños</div><div class="t">Kratom: dos drogas en una hoja</div><div class="m"><span class="new">Nuevo</span> · 20 oct · 10 min</div></div>
+            <span class="btn">▶</span>
+          </div>
+          <div class="row">
+            <span class="cover c-nsn">NSN</span>
+            <div class="txt"><div class="show">Nadie Sabe Nada</div><div class="t">Lo que pasa en el camerino, se queda en el camerino</div><div class="m"><span class="new">Nuevo</span> · 19 oct · 1 h 02 min · quedan 38 min</div><div class="bar"><i></i></div></div>
+            <span class="btn fill">▶</span>
+          </div>
+          <div class="row dim">
+            <span class="cover c-cri">CRI</span>
+            <div class="txt"><div class="show">Criminopatía</div><div class="t">164. Aleix Àlvarez, el crimen del Eixample</div><div class="m">Escuchado · 17 oct · 54 min</div></div>
+            <span class="btn done">✓</span>
+          </div>
+        </div>
+        <div class="fade"></div>
+        <div class="mini"><span class="cover c-cri">CRI</span><div class="txt"><div class="t">164. Aleix Àlvarez, …</div><div class="m">En pausa · 3:52</div></div><span class="play"></span></div>
+        <div class="nav"><span class="on">Biblioteca</span><span>Buscar</span><span>Listas</span></div>
+      </div>
+    </div>
+
+    <!-- PROPUESTA: PROGRAMA -->
+    <div class="screen">
+      <div class="label"><b>Propuesta: un programa</b><span>Cabecera breve, aviso plegado, lista desde el primer tercio</span></div>
+      <div class="phone">
+        <div class="status"><span>9:26</span><span>5G · 65 %</span></div>
+        <div class="content">
+          <div class="back">← Podcasts</div>
+          <div class="hero">
+            <span class="cover hero c-dex">DEX</span>
+            <div style="min-width:0"><div class="t">Días Extraños</div><div class="a">Santiago Camacho · 209 episodios</div><span class="pill">Siguiendo ✓</span> <span class="pill" style="border-color:var(--m-line);color:var(--m-muted)">⋮</span></div>
+          </div>
+          <div class="desc">Misterios, ciencia y actualidad extraña cada semana. Michi usa la descarga pública de iVoox y comprueba el audio antes de guardarlo; algunos episodios pueden no estar completos.</div>
+          <div class="more">más</div>
+          <div class="chips"><span class="chip on">Sin escuchar · 207</span><span class="chip">Escuchados · 2</span><span class="chip">Descargados · 1</span></div>
+          <div class="search"><i></i> Buscar en Días Extraños</div>
+          <div class="row">
+            <span class="cover c-dex">DEX</span>
+            <div class="txt"><div class="t">Piedras que levitan, murallas que caen: el poder oculto del sonido</div><div class="m"><span class="new">Nuevo</span> · 20 oct · 38 min</div></div>
+            <span class="btn">▶</span>
+          </div>
+          <div class="row">
+            <span class="cover c-dex">DEX</span>
+            <div class="txt"><div class="t">Kratom: dos drogas en una hoja</div><div class="m"><span class="new">Nuevo</span> · 20 oct · 10 min</div></div>
+            <span class="btn">▶</span>
+          </div>
+          <div class="row">
+            <span class="cover c-dex">DEX</span>
+            <div class="txt"><div class="t">DEx 10x07 El monstruo del lago: la expedición de 1934</div><div class="m">13 oct · 2 h 05 min · descargado</div></div>
+            <span class="btn fill">▶</span>
+          </div>
+        </div>
+        <div class="fade"></div>
+        <div class="mini"><span class="cover c-cri">CRI</span><div class="txt"><div class="t">164. Aleix Àlvarez, …</div><div class="m">En pausa · 3:52</div></div><span class="play"></span></div>
+        <div class="nav"><span class="on">Biblioteca</span><span>Buscar</span><span>Listas</span></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Qué cambia</h2>
+  <div class="changes">
+    <div class="change"><h3>Una cabecera, no cinco</h3><p>Dentro de Podcasts el título «Biblioteca» se hace pequeño y las pestañas Música/Podcasts se compactan. Desaparecen Siguiendo/Novedades/Descargados como pestañas: pasan a ser filtros sobre una sola lista.</p></div>
+    <div class="change"><h3>Programas como portadas</h3><p>Una fila de portadas con el número de episodios nuevos, como una estantería. La última portada es «Añadir» y abre el diálogo de buscar por nombre o pegar enlace. «Actualizar» pasa a tirar hacia abajo y al menú ⋮.</p></div>
+    <div class="change"><h3>Episodios de todos los programas</h3><p>Lista única por fecha, con chips Nuevos · Sin escuchar · Descargados · Todos. Cada fila: portada, programa en pequeño, título en dos líneas, una línea de datos y una sola acción a la derecha.</p></div>
+    <div class="change"><h3>Una acción por fila</h3><p>El botón redondo reproduce (en streaming cuando exista; hoy descarga y reproduce). Relleno si ya está descargado, con marca si está escuchado. La barra fina bajo el título muestra lo que queda. Deslizar la fila marca Escuchado.</p></div>
+    <div class="change"><h3>Programa con cabecera breve</h3><p>Portada, nombre, autor, «Siguiendo» y menú ⋮ (Dejar de seguir, Etiquetas, Marcar todo escuchado). La descripción y los avisos de iVoox o YouTube se pliegan en dos líneas con «más». La lista empieza en el primer tercio de la pantalla.</p></div>
+    <div class="change"><h3>Escuchados fuera del camino</h3><p>Los episodios escuchados se atenúan y el filtro «Sin escuchar» los oculta. Al terminar un episodio en el reproductor se marca solo; el recuento del programa cuenta «2 escuchados».</p></div>
+  </div>
+
+  <div class="keep">
+    <h3>Qué no cambia</h3>
+    <ul>
+      <li>Identidad felina, paleta Medianoche/Rosa, títulos serif y márgenes de 24 dp.</li>
+      <li>Biblioteca · Buscar · Listas abajo, mini reproductor en su sitio, Ahora suena y Dormir.</li>
+      <li>Solo contenido gratuito, sin cuentas; las descargas siguen siendo manuales hasta que exista el streaming.</li>
+      <li>Añadir por nombre o enlace (1.17.1) y Marcar escuchado (1.17.2) ya funcionan y encajan tal cual.</li>
+    </ul>
+  </div>
+
+  <h2>Cómo llegar en tres pasos</h2>
+  <div class="steps">
+    <ol>
+      <li><b>Cabecera y lista única.</b> Compactar título y pestañas dentro de Podcasts, sustituir las tres subpestañas por chips sobre una lista de episodios de todos los programas, y mover Actualizar al menú. Es lo que más alivia y no toca el servicio de audio.</li>
+      <li><b>Portadas y página de programa.</b> Fila de portadas con contador de nuevos, «Añadir» como última portada, cabecera breve del programa con descripción plegada y menú ⋮.</li>
+      <li><b>Botón único de reproducir.</b> Requiere el streaming (paso 3 del plan de podcasts): reproducir el enlace público del episodio sin descargar, con descarga opcional desde el menú de la fila. Hasta entonces el botón descarga y reproduce.</li>
+    </ol>
+  </div>
+
+  <h2>Decisiones para Aina</h2>
+  <div class="decision">
+    <div><b>¿Novedades sigue siendo una pestaña o un chip?</b>En la propuesta es el chip «Nuevos», activo por defecto cuando hay novedades. El aviso del sistema abriría Podcasts con ese chip.</div>
+    <div><b>¿Deslizar para marcar escuchado?</b>Es rápido, pero con el deslizamiento de la carátula en Ahora suena ya hay un gesto nuevo. Alternativa: mantener pulsado o el menú ⋮ de la fila.</div>
+    <div><b>¿Ocultar escuchados por defecto?</b>Recomendación: no ocultar, atenuar; el chip «Sin escuchar» los quita cuando quieras.</div>
+  </div>
+
+  <footer>Maquetas en CSS a escala 1:1 (360 dp de ancho). Las portadas son colores de ejemplo; en la app se usan las portadas reales del RSS. Episodios tomados de tus programas y de capturas del 21 de octubre; «Lo que pasa en el camerino…» es un título de ejemplo.</footer>
+</main>

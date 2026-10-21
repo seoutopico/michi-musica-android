@@ -52,7 +52,9 @@ class PodcastController internal constructor(val context: Context, private val s
                 when (resolution) {
                     is PodcastResolution.Feed -> { repository.follow(resolution.url); done() }
                     is PodcastResolution.Matches -> {
-                        require(resolution.list.isNotEmpty()) { "No encuentro ningún programa llamado «${resolution.query}». Prueba con otro nombre o pega su enlace." }
+                        require(resolution.list.isNotEmpty()) {
+                            "No encuentro ningún programa llamado «${resolution.query}». Prueba con otro nombre. Si es un programa exclusivo de iVoox, pega el enlace de su página."
+                        }
                         results = resolution.list; searchedFor = resolution.query
                     }
                 }
@@ -67,6 +69,7 @@ class PodcastController internal constructor(val context: Context, private val s
     fun dismissError() { error = "" }
     fun unfollow(url: String) = action { repository.unfollow(url) }
     fun seen(url: String? = null) = action { repository.markSeen(url) }
+    fun listened(show: PodcastShow, episode: PodcastEpisode, listened: Boolean) = action { repository.markListened(show.url, episode.id, listened) }
     fun settings(automatic: Boolean, notifications: Boolean) = action { repository.settings(automatic, notifications) }
     fun download(show: PodcastShow, episode: PodcastEpisode, folder: Uri) = action { PodcastDownloadService.request(context, show, episode, folder) }
     fun cancel(key: String) = action { PodcastDownloadService.cancel(context, key) }

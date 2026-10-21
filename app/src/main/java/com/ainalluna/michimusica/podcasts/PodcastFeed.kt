@@ -21,6 +21,8 @@ data class PodcastShow(
     val url: String, val title: String, val author: String, val image: String,
     val episodes: List<PodcastEpisode>, val checked: Long = 0, val error: String = "",
     val seen: Set<String> = emptySet(), val excluded: Int = 0,
+    /** Identificadores de episodios marcados como escuchados por la persona (MMA-047, paso 6). */
+    val listened: Set<String> = emptySet(),
 )
 
 internal const val PODCAST_NEWS_WINDOW_MS = 3 * 24 * 60 * 60 * 1000L
@@ -189,7 +191,7 @@ internal fun mergePodcast(previous: PodcastShow?, fetched: PodcastShow, now: Lon
     val old = previous?.episodes.orEmpty().associateBy { it.id }
     return fetched.copy(checked = now, seen = (known + fetched.episodes.map { it.id }).takeLastSet(20000), episodes = fetched.episodes.map {
         it.copy(isNew = it.isRecent(now) && (old[it.id]?.isNew ?: (previous != null && it.id !in known)))
-    })
+    }, listened = previous?.listened.orEmpty().takeLastSet(20000))
 }
 
 private fun <T> Set<T>.takeLastSet(count: Int): Set<T> = toList().takeLast(count).toSet()
