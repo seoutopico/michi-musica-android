@@ -15,6 +15,9 @@ class PodcastController internal constructor(val context: Context, private val s
     var error by mutableStateOf(""); private set
     var adding by mutableStateOf(false); private set
     var addError by mutableStateOf(""); private set
+    /** Programas encontrados al buscar por nombre (MMA-047); vacío cuando se siguió un enlace directamente. */
+    var results by mutableStateOf<List<PodcastMatch>>(emptyList()); private set
+    var searchedFor by mutableStateOf(""); private set
 
     internal suspend fun start() {
         try {
@@ -37,6 +40,29 @@ class PodcastController internal constructor(val context: Context, private val s
             finally { adding = false }
         }
     }
+    /** Nombre o enlace escrito en «Añadir podcast»: sigue el RSS si se deduce uno, o muestra programas entre los que elegir. */
+    fun lookup(raw: String, done: () -> Unit) {
+        if (adding) return
+        adding = true; addError = ""; results = emptyList(); searchedFor = ""
+        scope.launch {
+            try {
+                val resolution = withContext(Dispatchers.IO) {
+                    PodcastDirectory.resolve(raw) { PodcastNetwork.bytes(it, PodcastDirectory.MAX_BYTES) }
+                }
+                when (resolution) {
+                    is PodcastResolution.Feed -> { repository.follow(resolution.url); done() }
+                    is PodcastResolution.Matches -> {
+                        require(resolution.list.isNotEmpty()) { "No encuentro ningún programa llamado «${resolution.query}». Prueba con otro nombre o pega su enlace." }
+                        results = resolution.list; searchedFor = resolution.query
+                    }
+                }
+            }
+            catch (cancel: CancellationException) { throw cancel }
+            catch (failure: Exception) { addError = podcastError(failure) }
+            finally { adding = false }
+        }
+    }
+    fun clearResults() { results = emptyList(); searchedFor = "" }
     fun clearAddError() { addError = "" }
     fun dismissError() { error = "" }
     fun unfollow(url: String) = action { repository.unfollow(url) }

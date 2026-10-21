@@ -146,7 +146,7 @@ fun LibraryHome(
         if (tagMatches.isNotEmpty() && tags.onToggle != null) item(key = "tag-matches") {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 tagMatches.forEach { def ->
-                    TagChip("Etiqueta: ${def.label}", selected = false, suggested = true, count = tags.counts[def.code],
+                    TagChip("Etiqueta: ${def.headerLabel}", selected = false, suggested = true, count = tags.counts[def.code],
                         onClick = { focus.clearFocus(); query = ""; tags.onToggle.invoke(def.code) })
                 }
             }
@@ -209,7 +209,7 @@ fun LibraryHome(
             HomeSongRow(song, song.id == selectedSongId, playing && song.id == selectedSongId, ready && !loading,
                 artworkRevision, podcast = section == AudioSection.PODCASTS, position = positions[song.id] ?: 0L,
                 onClassify = onClassify?.let { action -> { action(song) } }, onDelete = onDelete?.let { action -> { focus.clearFocus(); action(song) } },
-                tagLine = if (tags.showRowTags && codes.isNotEmpty()) TagVocabulary.sorted(codes).take(4).joinToString(" · ") { TagVocabulary.label(it) } else null,
+                tagLine = if (tags.showRowTags && codes.isNotEmpty()) TagVocabulary.sorted(codes).take(4).joinToString(" · ") { TagVocabulary.headerLabel(it) } else null,
                 onTags = tags.onTags?.let { action -> { focus.clearFocus(); action(song) } },
                 onSimilar = tags.onSimilar?.let { action -> { focus.clearFocus(); action(song) } }, similarEnabled = codes.isNotEmpty(),
                 onAddToList = tags.onAddToList?.let { action -> { focus.clearFocus(); action(song) } }) { focus.clearFocus(); onSelect(song) }

@@ -116,6 +116,11 @@ class TagsRepository private constructor(private val context: Context) {
 
     fun pendingSuggestions(): List<TagEntry> = mutable.value.songs.values.filterNot { it.confirmed }
 
+    /** Retira todas las sugerencias sin confirmar (canciones y programas); lo confirmado y lo manual no cambia. */
+    fun discardSuggestions() = update { old ->
+        old.copy(songs = old.songs.filterValues { it.confirmed }, shows = old.shows.filterValues { it.confirmed })
+    }
+
     // ---- Programas ----
     fun showEntry(url: String): TagEntry? = mutable.value.shows[url]
     fun showCodes(url: String): Set<String> = showEntry(url)?.codes.orEmpty()

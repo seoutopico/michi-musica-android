@@ -22,7 +22,7 @@ class TagsAiController internal constructor(context: Context, private val tags: 
     private val keys = ApiKeyStore(context)
     var hasKey by mutableStateOf(keys.hasKey()); private set
     var maskedKey by mutableStateOf(keys.load()?.let(ApiKeyStore::masked) ?: ""); private set
-    var model by mutableStateOf(keys.model); private set
+    val model: String get() = keys.model
     var keyError by mutableStateOf<String?>(null); private set
 
     var running by mutableStateOf(false); private set
@@ -45,12 +45,8 @@ class TagsAiController internal constructor(context: Context, private val tags: 
 
     fun clearKey() { cancel(); keys.clear(); hasKey = false; maskedKey = ""; keyError = null; batchError = null; suggestError = null }
 
-    fun saveModel(raw: String): Boolean {
-        if (!ApiKeyStore.validModel(raw)) { keyError = "El nombre del modelo solo puede llevar letras, números, puntos y guiones."; return false }
-        keys.model = raw.trim(); model = keys.model; keyError = null; return true
-    }
-
-    fun resetModel() { keys.model = ""; model = keys.model }
+    /** Permite volver a pedir sugerencias para lo que un lote anterior no reconoció. */
+    fun forgetUnrecognised() { unrecognised.clear() }
 
     fun dismissErrors() { batchError = null; suggestError = null; keyError = null; lastBatchSummary = null }
 

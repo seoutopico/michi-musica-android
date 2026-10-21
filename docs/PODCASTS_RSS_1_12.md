@@ -67,3 +67,13 @@ Evidencias locales de validación inicial en `tmp/rss-device-review/`; cierre en
 Alcance: los fallos HTTP y de proveedor y la nueva publicación del arnés se simulan; servicios, almacenamiento, audio, JobScheduler y notificación se ejecutan realmente en Android. La ejecución forzada del trabajo no certifica horarios bajo Doze ni puntualidad después de reiniciar el teléfono. No se llenó el almacenamiento ni se revocó la carpeta personal. La reproducción en segundo plano y recuperación se probaron con audio real en la revisión inicial; pantalla bloqueada, Bluetooth y otros dispositivos siguen dentro de las comprobaciones generales del proyecto.
 
 Referencias técnicas: [RSS 2.0](https://www.rssboard.org/rss-specification), [JobScheduler](https://developer.android.com/reference/android/app/job/JobScheduler), [servicio dataSync](https://developer.android.com/develop/background-work/services/fgs/service-types#data-sync) y [permiso de notificaciones](https://developer.android.com/develop/ui/compose/notifications/notification-permission).
+
+## Añadir por nombre o por enlace normal — 1.17.1 (MMA-047)
+
+El diálogo «Añadir podcast» admite el nombre del programa o cualquier enlace habitual. El botón dice **Buscar** con un nombre y **Seguir** con un enlace; la acción Buscar del teclado hace lo mismo.
+
+- **Nombre:** consulta al directorio público de Apple Podcasts (tienda de España, hasta 12 resultados, sin cuenta ni clave). Cada resultado muestra portada, nombre, autor y número de episodios; los ya seguidos aparecen como «Siguiendo». Tocar uno lo sigue por su RSS con el flujo de validación existente (episodios públicos, sin duplicados). Sin resultados: «No encuentro ningún programa llamado «…». Prueba con otro nombre o pega su enlace.»
+- **Enlace:** página de programa de iVoox (`…_sq_f1<id>_1.html`) → RSS público `feeds.ivoox.com/feed_fg_f1<id>_filtro_1.xml`; página de episodio de iVoox → se localiza el programa dentro de la página; Apple Podcasts (`…/id<N>`) → consulta del identificador; Spotify → no publica RSS, se lee el nombre del programa y se busca por nombre; cualquier otra página → se usa el RSS que anuncie en su cabecera; RSS y canales de YouTube → como antes. Las direcciones sin `https://` se completan.
+- Límites: Días Extraños (Santiago Camacho) no está en Apple Podcasts; hay que pegar su página de iVoox. iVoox no ofrece buscador público. Las páginas y respuestas se limitan a 2 MB y solo HTTPS público, como el resto de la sección.
+
+Código: `podcasts/PodcastDirectory.kt` (`classify`, `resolve`, `parseAppleResults`, `discoverFeed`, `pageTitle`), `PodcastController.lookup`, diálogo en `PodcastHome.kt`. Pruebas: `PodcastDirectoryTest`. Pendiente de comprobar en el OPPO (MMA-047).

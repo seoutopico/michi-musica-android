@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -303,19 +305,45 @@ fun PodcastDialogs(nav: PodcastNavigation, controller: PodcastController, state:
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         controller.settings(state.automatic, granted)
     }
-    if (nav.add) AlertDialog(onDismissRequest = { if (!controller.adding) { nav.add = false; controller.clearAddError() } },
+    // Añadir podcast por nombre o por enlace normal (MMA-047): el directorio público de Apple devuelve el RSS sin cuenta ni clave.
+    val followed = { nav.add = false; url = ""; nav.tab = PodcastTab.FOLLOWING; nav.showUrl = null; nav.query = ""; controller.clearResults() }
+    val closeAdd = { if (!controller.adding) { nav.add = false; controller.clearAddError(); controller.clearResults() } }
+    val submit = { if (url.isNotBlank() && !controller.adding) controller.lookup(url, followed) }
+    if (nav.add) AlertDialog(onDismissRequest = closeAdd,
         title = { Text("Añadir podcast") }, text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Pega el RSS público o el enlace del canal de YouTube. Seguirlo no descarga sus audios. Solo contenido gratuito; sin cuentas ni pagos.")
-                OutlinedTextField(url, { url = it; controller.clearAddError() }, label = { Text("RSS o canal de YouTube") },
-                    modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+                Text("Escribe el nombre del programa o pega su enlace (iVoox, Apple Podcasts, RSS o canal de YouTube). Seguirlo no descarga sus audios. Solo contenido gratuito; sin cuentas ni pagos.")
+                OutlinedTextField(url, { url = it; controller.clearAddError() }, label = { Text("Nombre del programa o enlace") },
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, autoCorrectEnabled = false, imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { submit() }),
                     enabled = !controller.adding, maxLines = 4, isError = controller.addError.isNotBlank())
                 if (controller.adding) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (controller.addError.isNotBlank()) Text(controller.addError, color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                if (controller.results.isNotEmpty()) {
+                    Text("Programas encontrados para «${controller.searchedFor}». Toca uno para seguirlo.", fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    controller.results.forEach { match ->
+                        val already = state.shows.any { it.url.equals(match.feedUrl, ignoreCase = true) }
+                        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                            .clickable(enabled = !already && !controller.adding, role = Role.Button, onClickLabel = "Seguir ${match.title}") { controller.follow(match.feedUrl, followed) }
+                            .padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            PodcastArtwork(match.image, Modifier.size(48.dp))
+                            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                                Text(match.title, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                val detail = listOfNotNull(match.author.ifBlank { null }, match.episodes.takeIf { it > 0 }?.let { if (it == 1) "1 episodio" else "$it episodios" })
+                                if (detail.isNotEmpty()) Text(detail.joinToString(" · "), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            Text(if (already) "Siguiendo" else "Seguir", fontSize = 14.sp,
+                                color = if (already) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
             }
-        }, confirmButton = { TextButton({ controller.follow(url) { nav.add = false; url = ""; nav.tab = PodcastTab.FOLLOWING; nav.showUrl = null; nav.query = "" } }, enabled = url.isNotBlank() && !controller.adding) { Text(if (controller.adding) "Comprobando…" else "Seguir") } },
-        dismissButton = { TextButton({ nav.add = false; controller.clearAddError() }, enabled = !controller.adding) { Text("Cancelar") } })
+        }, confirmButton = { TextButton({ submit() }, enabled = url.isNotBlank() && !controller.adding) {
+            Text(if (controller.adding) "Comprobando…" else if (PodcastDirectory.looksLikeLink(url)) "Seguir" else "Buscar") } },
+        dismissButton = { TextButton(closeAdd, enabled = !controller.adding) { Text("Cancelar") } })
     nav.remove?.let { show -> AlertDialog(onDismissRequest = { nav.remove = null }, title = { Text("Dejar de seguir") },
         text = { Text("Dejarás de recibir novedades de ${show.title}. Los episodios descargados y sus posiciones se conservan.") },
         confirmButton = { TextButton({ controller.unfollow(show.url); nav.remove = null; nav.showUrl = null }) { Text("Dejar de seguir") } },

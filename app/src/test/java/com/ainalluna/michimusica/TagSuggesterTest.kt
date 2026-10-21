@@ -12,7 +12,8 @@ class TagSuggesterTest {
         assertEquals(TagSuggester.MAX_FIELD, TagSuggester.clean("x".repeat(500)).length)
         assertEquals(listOf(40, 40, 40, 12), TagSuggester.batches((1..132).toList()).map { it.size })
         assertTrue(TagSuggester.batches(emptyList<Int>()).isEmpty())
-        assertEquals(1800, TagSuggester.maxTokens(40))
+        assertEquals(3900, TagSuggester.maxTokens(40))
+        assertTrue(OpenAiChat.supportsTemperature("gpt-4.1-mini")); assertFalse(OpenAiChat.supportsTemperature("gpt-6-luna")); assertFalse(OpenAiChat.supportsTemperature("o3"))
     }
 
     @Test fun schemaAndPromptComeFromTheVocabulary() {
@@ -24,9 +25,13 @@ class TagSuggesterTest {
         val prompt = TagSuggester.systemPrompt(TagKind.MUSIC)
         TagVocabulary.codes(TagKind.MUSIC).forEach { assertTrue(it, prompt.contains("$it ")) }
         assertTrue(TagSuggester.systemPrompt(TagKind.PODCAST).contains("T2 Misterio"))
+        assertTrue(prompt.contains("Rellena siempre Energía, Ánimo y Género")) // la prueba real con nano dejó dimensiones vacías
+        assertEquals("gpt-6-luna", ApiKeyStore.DEFAULT_MODEL)
         val body = OpenAiChat.body("gpt-4.1-nano", "s", "u", "n", schema, 100)
         assertTrue(body.contains("\"store\":false") && body.contains("\"temperature\":0") && body.contains("\"strict\":true"))
-        assertFalse(OpenAiChat.body("gpt-5-nano", "s", "u", "n", schema, 100).contains("temperature"))
+        val modern = OpenAiChat.body("gpt-6-luna", "s", "u", "n", schema, 100)
+        assertFalse(modern.contains("temperature")); assertTrue(modern.contains("\"reasoning_effort\":\"low\""))
+        assertFalse(body.contains("reasoning_effort"))
     }
 
     @Test fun parseValidatesEveryTrack() {
@@ -75,7 +80,6 @@ class TagSuggesterTest {
         assertNull(ApiKeyStore.validate("sk-con espacios 1234567890123456"))
         assertNull(ApiKeyStore.validate("pk-abcdefghijklmnopqrstuvwxyz"))
         assertEquals("sk-…5678", ApiKeyStore.masked("sk-proj-abcdefghijklmnop12345678"))
-        assertTrue(ApiKeyStore.validModel("gpt-4.1-nano")); assertFalse(ApiKeyStore.validModel("gpt 4"))
     }
 
     @Test fun playlistSuggestionsResolveOnlyCatalogNumbers() {

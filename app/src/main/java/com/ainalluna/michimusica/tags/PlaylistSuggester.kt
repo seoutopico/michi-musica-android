@@ -7,7 +7,7 @@ package com.ainalluna.michimusica.tags
 object PlaylistSuggester {
     const val MAX_CATALOG = 1_500
     const val MAX_PROMPT = 500
-    const val MAX_TOKENS = 800
+    const val MAX_TOKENS = 2_500
     const val MIN_TRACKS = 1
     const val MAX_TRACKS = 60
     const val SCHEMA_NAME = "michi_playlist_v1"

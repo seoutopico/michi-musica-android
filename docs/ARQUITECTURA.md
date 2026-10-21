@@ -34,6 +34,10 @@ Un filtro, «Parecidas a esta» o una lista dinámica son fuentes `michi://tags/
 
 `lists/` escribe las listas propias como Markdown en `Michi Listas/` con el formato que `MarkdownPlaylist` ya importa, y las registra como cualquier lista elegida con el selector; solo los documentos de esa carpeta se consideran editables. La IA es opcional: `ApiKeyStore` cifra la clave con una clave AES del Android Keystore, `OpenAiChat` hace una única llamada acotada con `json_schema` estricto construido desde el vocabulario, `TagSuggester`/`PlaylistSuggester` validan la respuesta y `TagsAiController` orquesta lotes cancelables que se guardan como sugerencias sin confirmar. Nada de esto corre en segundo plano. Detalles y pantallas en [Etiquetas 1.17](ETIQUETAS_1_17.md).
 
+## Podcasts: directorio y enlaces
+
+`podcasts/PodcastDirectory.kt` convierte lo escrito en «Añadir podcast» en un RSS o en una lista de programas (`resolve`): nombres → directorio público de Apple Podcasts (JSON leído con `tags/MiniJson`, sin dependencias de Android); enlaces de iVoox, Apple, Spotify y páginas con RSS anunciado → RSS deducido. Toda la red pasa por `PodcastNetwork` (HTTPS público, sin redirecciones a red local, 2 MB). El seguimiento posterior es el de siempre (`PodcastRepository.follow`). Es puro Kotlin y se prueba con JUnit sin dispositivo.
+
 ## Compatibilidad de compilación
 
 El proyecto conserva `compileSdk` y `targetSdk` 36, Android Gradle Plugin 8.13.2 y Gradle 8.13. Las entregas actuales se verifican con JDK 21; el objetivo Java/Kotlin sigue siendo bytecode 17. El JBR 25 del entorno falló al iniciar Gradle. `androidx.core:core-ktx` queda fijado en 1.17.0 y `lifecycle-runtime-compose` en 2.9.4 porque las versiones 1.19.0 y 2.11.0 exigen API 37 y Android Gradle Plugin 9.1. La conexión asíncrona con `MediaController` usa `ContextCompat.getMainExecutor`, compatible con el mínimo API 26 declarado por la aplicación.

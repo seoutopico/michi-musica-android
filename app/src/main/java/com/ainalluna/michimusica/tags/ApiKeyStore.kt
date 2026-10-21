@@ -42,10 +42,11 @@ class ApiKeyStore(context: Context) {
 
     fun clear() { prefs.edit { remove(PREF_KEY) } }
 
-    /** Modelo configurable sin secreto: por defecto el más barato con salidas estructuradas. */
-    var model: String
-        get() = prefs.getString(PREF_MODEL, null)?.takeIf { validModel(it) } ?: DEFAULT_MODEL
-        set(value) { prefs.edit { if (validModel(value)) putString(PREF_MODEL, value.trim()) else remove(PREF_MODEL) } }
+    /**
+     * Modelo único decidido por Aina el 20 de octubre de 2026: `gpt-6-luna` con razonamiento bajo. En la prueba real
+     * `gpt-4.1-nano` dejó la mitad de la biblioteca sin reconocer y acertó poco, así que no se ofrece elegir otro.
+     */
+    val model: String get() = DEFAULT_MODEL
 
     private fun secretKey(): SecretKey {
         val store = KeyStore.getInstance(KEYSTORE).apply { load(null) }
@@ -61,14 +62,11 @@ class ApiKeyStore(context: Context) {
         private const val ALIAS = "michi_openai_key"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val PREF_KEY = "openai_key_v1"
-        private const val PREF_MODEL = "openai_model"
-        const val DEFAULT_MODEL = "gpt-4.1-nano"
+        const val DEFAULT_MODEL = "gpt-6-luna"
         private val keyShape = Regex("^sk-[A-Za-z0-9_-]{17,253}$")
-        private val modelShape = Regex("^[A-Za-z0-9._-]{3,64}$")
 
         /** Devuelve la clave limpia o `null` si no tiene la forma esperada. */
         fun validate(raw: String): String? = raw.trim().takeIf { keyShape.matches(it) }
-        fun validModel(raw: String): Boolean = modelShape.matches(raw.trim())
         /** «sk-…a1b2»: suficiente para reconocerla sin mostrarla. */
         fun masked(key: String): String = if (key.length < 8) "sk-…" else "sk-…" + key.takeLast(4)
     }

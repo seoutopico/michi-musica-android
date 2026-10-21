@@ -19,10 +19,12 @@ internal object OpenAiChat {
     const val USER_AGENT = "Michi-Musica-Android/1.17 (private local player)"
     const val MAX_RESPONSE = 200_000
     const val CONNECT_TIMEOUT = 15_000
-    const val READ_TIMEOUT = 60_000
+    const val READ_TIMEOUT = 90_000
+    /** Esfuerzo de razonamiento para los modelos que lo admiten (petición de Aina: bajo). */
+    const val REASONING_EFFORT = "low"
 
-    /** Los modelos de razonamiento rechazan `temperature`; a los demás se les pide la salida más estable. */
-    fun supportsTemperature(model: String): Boolean = !(model.startsWith("gpt-5") || model.startsWith("o1") || model.startsWith("o3") || model.startsWith("o4"))
+    /** Solo las familias antiguas aceptan `temperature`; los modelos de razonamiento y los nuevos (gpt-5, gpt-6, o*) la rechazan. */
+    fun supportsTemperature(model: String): Boolean = model.startsWith("gpt-4") || model.startsWith("gpt-3.5")
 
     fun body(model: String, system: String, user: String, schemaName: String, schema: Map<String, Any?>, maxTokens: Int): String {
         val root = linkedMapOf<String, Any?>(
@@ -33,6 +35,7 @@ internal object OpenAiChat {
             "response_format" to mapOf("type" to "json_schema", "json_schema" to mapOf("name" to schemaName, "strict" to true, "schema" to schema)),
         )
         if (supportsTemperature(model)) root["temperature"] = 0
+        else root["reasoning_effort"] = REASONING_EFFORT // clasificar etiquetas no necesita razonar largo; así responde rápido y barato
         return MiniJson.write(root)
     }
 

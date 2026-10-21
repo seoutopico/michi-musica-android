@@ -691,6 +691,7 @@ private fun MichiApp(initial: InitialLibrary) {
                 onTagNew = { aiController.tagNew(aiController.pendingFor(musicLibrary, tagsOf)) },
                 onReview = { entry -> library.firstOrNull { tagKey(it.filename) == tagKey(entry.name) }?.let { tagsSettings = false; editingTags = it } },
                 onConfirmAll = { tagsRepo.confirmAll(); notice = LibraryNotice("Sugerencias confirmadas. Puedes cambiar cualquier etiqueta desde el menú de la canción.") },
+                onDiscardAll = { tagsRepo.discardSuggestions(); aiController.forgetUnrecognised(); notice = LibraryNotice("Sugerencias descartadas. Lo etiquetado a mano no cambia; puedes volver a pedir sugerencias.") },
                 onDismiss = { tagsSettings = false; aiController.dismissErrors() })
         }
         if (aiPlaylist) AiPlaylistSheet(aiController, musicLibrary.map { it to tagsOf(it) },

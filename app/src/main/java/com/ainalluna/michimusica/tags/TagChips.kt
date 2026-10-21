@@ -86,8 +86,9 @@ fun TagChipRow(
 ) {
     val ordered = TagVocabulary.sorted(selected).filter { it !in codes } + codes.sortedByDescending { it in selected }
     Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Fuera de su grupo, la etiqueta necesita contexto: «Energía alta» y «Para dormir» en vez de «Alta» y «Dormir».
         ordered.forEach { code ->
-            TagChip(TagVocabulary.label(code), code in selected, { onToggle(code) }, enabled = enabled,
+            TagChip(TagVocabulary.headerLabel(code), code in selected, { onToggle(code) }, enabled = enabled,
                 count = if (code in selected) null else counts[code])
         }
         TagActionChip("Todas…", onMore, enabled = enabled)

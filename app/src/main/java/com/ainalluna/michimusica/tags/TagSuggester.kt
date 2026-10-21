@@ -8,7 +8,9 @@ package com.ainalluna.michimusica.tags
 object TagSuggester {
     const val BATCH = 40
     const val MAX_FIELD = 120
-    const val MAX_TOKENS_PER_TRACK = 40
+    /** Margen por pista más una reserva fija: los modelos con razonamiento gastan parte del límite antes de responder. */
+    const val MAX_TOKENS_PER_TRACK = 60
+    const val MAX_TOKENS_RESERVE = 1_500
     private const val UNKNOWN = "?"
 
     fun clean(value: String): String = value.replace(Regex("[\\p{Cntrl}|]+"), " ").replace(Regex("\\s+"), " ").trim().take(MAX_FIELD)
@@ -24,17 +26,21 @@ object TagSuggester {
 
     fun <T> batches(items: List<T>, size: Int = BATCH): List<List<T>> = if (items.isEmpty()) emptyList() else items.chunked(size)
 
-    fun maxTokens(count: Int): Int = (count * MAX_TOKENS_PER_TRACK + 200).coerceAtMost(4_000)
+    fun maxTokens(count: Int): Int = (count * MAX_TOKENS_PER_TRACK + MAX_TOKENS_RESERVE).coerceAtMost(8_000)
 
     /** Instrucciones generadas desde el vocabulario, para que prompt y esquema nunca diverjan. */
     fun systemPrompt(kind: TagKind): String = buildString {
-        if (kind == TagKind.MUSIC) append("Eres un clasificador musical. Cada línea es una pista: n|título|artista|álbum. Devuelve para cada pista códigos del vocabulario cerrado. ")
-        else append("Eres un clasificador de podcasts. Cada línea es un programa: n|título|autor|descripción. Devuelve para cada programa códigos del vocabulario cerrado. ")
+        if (kind == TagKind.MUSIC) append("Eres un experto musical que clasifica canciones con un vocabulario cerrado. Cada línea es una pista: n|título|artista|álbum. ")
+        else append("Eres un experto en podcasts que clasifica programas con un vocabulario cerrado. Cada línea es un programa: n|título|autor|descripción. ")
         TagVocabulary.dimensions(kind).forEach { dimension ->
             append(dimension.label).append(if (dimension.single) ": " else " (varios, puede quedar vacío): ")
             append(TagVocabulary.of(dimension).joinToString(", ") { "${it.code} ${it.label}" }).append(". ")
         }
-        append("Si no reconoces la pista con seguridad, responde \"?\" en esa dimensión. No inventes.")
+        if (kind == TagKind.MUSIC) append(
+            "Rellena siempre Energía, Ánimo y Género: casi siempre se deducen del artista, del estilo o del propio título aunque no conozcas la grabación exacta " +
+            "(trance, dance, club, techno, house o remix son G4 Electrónica; reguetón y trap son G5 Urbano; baladas de pop o rock siguen siendo G1 o G2, no G9). " +
+            "Añade los Momentos que encajen con claridad. Usa \"?\" solo si la pista es completamente irreconocible."
+        ) else append("Usa \"?\" solo si no puedes deducir el tema o el tono ni del título ni de la descripción.")
     }
 
     private fun field(dimension: TagDimension) = when (dimension) {

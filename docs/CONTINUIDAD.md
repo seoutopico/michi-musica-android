@@ -2,7 +2,9 @@
 
 Actualizado: 2026-10-20. Punto de entrada para continuar sin depender del historial del chat.
 
-## Para la próxima sesión: buscar podcasts por nombre (MMA-047)
+## Podcasts por nombre o enlace (1.17.1, 21 de octubre) y resto del plan MMA-047
+
+**Hecho el 21 de octubre (1.17.1, 35):** pasos 1 y 2 de la lista siguiente, descritos en [Podcasts RSS 1.12](PODCASTS_RSS_1_12.md), sección 1.17.1. Comprobada en el OPPO: buscar «Nadie sabe nada», seguir el primer resultado (quedó seguido) y pegar la página de iVoox de Días Extraños (responde «Ya sigues este podcast»). Sin ver en pantalla: Apple, Spotify, RSS anunciado y texto sin resultados. Siguiente paso del plan: el 3 (streaming con descarga opcional).
 
 Aina cierra el 20 de octubre pidiendo que quede documentada la recomendación de podcasts para retomarla mañana. Estado: la sección Podcasts funciona, pero exige pegar la dirección exacta del RSS; los enlaces normales (página de iVoox, Apple Podcasts, Spotify) se rechazan y eso es lo que hace que «el sistema de podcasts no funciona» para una persona no técnica.
 
