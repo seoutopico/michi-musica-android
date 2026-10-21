@@ -113,7 +113,8 @@ fun rememberPodcastNavigation(): PodcastNavigation {
 
 @Composable
 fun PodcastHeader(nav: PodcastNavigation, state: PodcastState, refreshing: Boolean, ready: Boolean, error: String,
-                  onRefresh: () -> Unit, onDismissError: () -> Unit, onSeen: (String?) -> Unit = {}, now: Long = System.currentTimeMillis()) {
+                  onRefresh: () -> Unit, onDismissError: () -> Unit, onSeen: (String?) -> Unit = {}, now: Long = System.currentTimeMillis(),
+                  folder: Uri? = null) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.padding(horizontal = 8.dp)) {
         // Propuesta del 21 de octubre (MMA-054): los programas son portadas y las antiguas pestañas pasan a ser filtros de una sola lista.
@@ -145,13 +146,16 @@ fun PodcastHeader(nav: PodcastNavigation, state: PodcastState, refreshing: Boole
                 }
             }
             val newCount = state.shows.sumOf { s -> s.episodes.count { it.isRecent(now) && it.id !in s.listened } }
+            // Descargados pendientes de escuchar, en la carpeta actual (Aina pidió el recuento también aquí).
+            val pendingCount = state.shows.sumOf { s -> s.episodes.count { e -> e.id !in s.listened &&
+                state.downloads.any { d -> d.showUrl == s.url && d.episodeId == e.id && d.status == "done" && (folder == null || d.folder == folder.toString()) } } }
             val inList = nav.tab != PodcastTab.DOWNLOADED
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 TagChip(PodcastFilter.ALL.label, inList && nav.filter == PodcastFilter.ALL, role = Role.Tab,
                     onClick = { nav.tab = PodcastTab.FOLLOWING; nav.filter = PodcastFilter.ALL })
                 TagChip(PodcastFilter.NEW.label, inList && nav.filter == PodcastFilter.NEW, count = newCount.takeIf { it > 0 }, role = Role.Tab,
                     onClick = { nav.tab = PodcastTab.FOLLOWING; nav.filter = PodcastFilter.NEW })
-                TagChip(PodcastFilter.UNHEARD.label, inList && nav.filter == PodcastFilter.UNHEARD, role = Role.Tab,
+                TagChip(PodcastFilter.UNHEARD.label, inList && nav.filter == PodcastFilter.UNHEARD, count = pendingCount.takeIf { it > 0 }, role = Role.Tab,
                     onClick = { nav.tab = PodcastTab.FOLLOWING; nav.filter = PodcastFilter.UNHEARD })
                 TagChip("Descargados", nav.tab == PodcastTab.DOWNLOADED, role = Role.Tab, onClick = { nav.tab = PodcastTab.DOWNLOADED; nav.query = "" })
             }
