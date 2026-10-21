@@ -81,3 +81,14 @@ Código: `podcasts/PodcastDirectory.kt` (`classify`, `resolve`, `parseAppleResul
 ## Escuchados — 1.17.2 (MMA-047, paso 6)
 
 En el detalle de un episodio: **Marcar escuchado** / **No escuchado**. Un episodio escuchado muestra «Escuchado» en lugar de «Nuevo», su título en color secundario, deja de contar como novedad y suma en la cabecera del programa («· 2 escuchados»). Se guarda por programa (`PodcastShow.listened`, archivo `podcasts.bin` versión 2; la versión 1 se sigue leyendo) y sobrevive a las actualizaciones del RSS. Comprobado en el OPPO el 21 de octubre. Propuesta de navegación en `mockups/podcasts/propuesta-podcasts-2026-10-21.html` (MMA-054).
+
+## Navegación — 1.18.0 (MMA-054, pasos 1 y 2)
+
+Sustituye el recorrido de la sección descrito arriba (Siguiendo · Novedades · Descargados como pestañas), que queda como historia.
+
+- **Pestaña Podcasts:** «Biblioteca» compacto; «Tus programas» como fila de portadas de 72 dp ordenadas por última publicación, con el número de episodios nuevos sin ver; la última portada es «Añadir». Menú ⋮ de la fila: Actualizar, Marcar novedades como vistas, Ajustes de podcasts.
+- **Lista única de episodios** de todos los programas por fecha, con chips **Todos · Nuevos · Sin escuchar · Descargados**. Nuevos: publicados en los últimos 3 días y no escuchados (el aviso del sistema abre con este chip). Sin escuchar: descargados que aún no se han escuchado, es decir, lo que se puede oír ahora. Descargados: la lista de audios descargados, reproducible. Búsqueda de episodios y filtro «Tema» por etiquetas debajo.
+- **Página de programa:** «← Podcasts» y menú ⋮ (Etiquetas…, Programas parecidos, Marcar novedades como vistas, Dejar de seguir); portada, título, autor, episodios y escuchados; avisos plegados con «más»; chips Todos · Nuevos · Sin escuchar · Escuchados con recuentos; búsqueda dentro del programa. Marca, título y pestañas de Biblioteca se ocultan dentro del programa.
+- Filas: portada 48 dp, título en dos líneas, línea de datos (Nuevo/Escuchado · fecha · duración) y la acción de descarga. El paso 3 de la propuesta (botón único de reproducir) llegará con el streaming.
+
+Código: `PodcastHeader`, `PodcastTile`, `podcastEntries`, `podcastEmptyMessage` y `PodcastFilter` en `podcasts/PodcastHome.kt`; `hideChrome` en `ui/LibraryHome.kt`. Propuesta de referencia: `mockups/podcasts/propuesta-podcasts-2026-10-21.html`. Comprobado en el OPPO el 21 de octubre en Medianoche al 100 %.

@@ -12,7 +12,7 @@ import com.ainalluna.michimusica.podcasts.*
 /** Production components, invented titles and no network/files. Native validation is separate. */
 @Composable
 internal fun PodcastPreviewContent(skin: MichiSkin = MichiSkin.MIDNIGHT, news: Boolean = false, empty: Boolean = false) {
-    val nav = remember { PodcastNavigation().apply { tab = if (news) PodcastTab.NEWS else PodcastTab.FOLLOWING } }
+    val nav = remember { PodcastNavigation().apply { tab = PodcastTab.FOLLOWING; filter = if (news) PodcastFilter.NEW else PodcastFilter.ALL } }
     val episodes = listOf(
         PodcastEpisode("one", "Cómo cambia nuestra forma de escuchar", "Una conversación sobre música y memoria.", "https://example.org/a.mp3", "audio/mpeg", 1788609600000, 2460000, isNew = true),
         PodcastEpisode("two", "Un paseo por los sonidos de la noche", "", "https://example.org/b.mp3", "audio/mpeg", 1788523200000, 1860000),

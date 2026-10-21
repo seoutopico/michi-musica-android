@@ -1,0 +1,52 @@
+[
+  {
+    "id": "D-001",
+    "titulo": "Confirmar en git por instantáneas aunque incluyan trabajo a medias de otra sesión",
+    "contexto": "Más de 30 archivos llevaban semanas sin confirmar mientras dos sesiones de IA editaban los mismos archivos; separarlos por autor no era posible sin reescribir hunks.",
+    "decision": "Hacer commits de instantánea con todo el árbol, explicando en el cuerpo qué pertenece a otra sesión y qué no se ha revisado. Preservar el trabajo pesa más que la pureza del historial.",
+    "alternativas": "Esperar a que la otra sesión terminase (riesgo de pérdida); confirmar solo archivos propios (imposible por archivos compartidos).",
+    "estado": "vigente",
+    "fecha": "2026-10-20",
+    "backlog": null
+  },
+  {
+    "id": "D-002",
+    "titulo": "Prueba de pantalla con Robolectric solo en la variante debug",
+    "contexto": "El fallo de la 1.16.4 (Azar y Repetir cortados) no lo detectaba ninguna prueba porque todas eran de funciones puras.",
+    "decision": "Robolectric 4.17 y compose-ui-test como testDebugImplementation; la prueba vive en app/src/testDebug. Release y validation no la ejecutan para no triplicar el coste. La primera compilación en otra máquina necesita red.",
+    "alternativas": "Pruebas instrumentadas en el móvil (dependen del dispositivo); prueba de presupuesto de alturas con constantes (demasiado débil).",
+    "estado": "vigente",
+    "fecha": "2026-10-20",
+    "backlog": null
+  },
+  {
+    "id": "D-003",
+    "titulo": "El temporizador se llama «Dormir» en la fila de modos y vale para música y podcasts",
+    "contexto": "Aina pidió el temporizador también para música; «Temporizador» no cabía bajo el icono en un cuarto de fila (se partía en dos líneas en el OPPO).",
+    "decision": "Cuarto elemento de la fila Azar · Repetir · Letra · Dormir; la hoja sigue titulándose Temporizador. El plan recuerda el tipo de audio y se cancela al cambiar entre música y podcasts.",
+    "alternativas": "Fila propia bajo los modos (hacía desplazar la pantalla); opción en el menú ⋮ (sin cuenta atrás visible).",
+    "estado": "vigente",
+    "fecha": "2026-10-20",
+    "backlog": null
+  },
+  {
+    "id": "D-004",
+    "titulo": "Buscar podcasts por nombre con el directorio público de Apple Podcasts",
+    "contexto": "Seguir un programa exigía pegar el RSS exacto; iVoox no ofrece buscador público y PodcastIndex requiere clave.",
+    "decision": "Consultar itunes.apple.com/search (tienda ES, sin cuenta ni clave) y deducir el RSS de enlaces de iVoox, Apple, Spotify y páginas con RSS anunciado. Apple recibe solo el texto buscado y la IP; se documenta en PRIVACY.md.",
+    "alternativas": "Raspar el buscador de iVoox (no existe una página utilizable); PodcastIndex (clave y cuenta).",
+    "estado": "vigente",
+    "fecha": "2026-10-21",
+    "backlog": "B-015"
+  },
+  {
+    "id": "D-005",
+    "titulo": "Podcasts: una sola lista de episodios con filtros en lugar de tres pestañas",
+    "contexto": "Aina: «lo veo mal, el podcasts es difícil de navegar». En el OPPO no se veía ningún episodio sin desplazar por cinco niveles de cabecera.",
+    "decision": "Siguiendo/Novedades/Descargados dejan de ser pestañas: los programas son portadas con contador de nuevos y los episodios de todos los programas van en una lista con chips Nuevos · Sin escuchar · Descargados · Todos. Novedades es el chip Nuevos (abierto por el aviso del sistema). Los escuchados se atenúan, no se ocultan; se marcan desde el detalle, sin gesto nuevo.",
+    "alternativas": "Mantener pestañas y solo compactar la cabecera (seguía ocultando la lista); deslizar la fila para marcar escuchado (choca con el gesto de la carátula en Ahora suena).",
+    "estado": "vigente",
+    "fecha": "2026-10-21",
+    "backlog": "B-001"
+  }
+]

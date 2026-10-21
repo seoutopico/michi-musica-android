@@ -976,7 +976,8 @@ private fun LibraryScreen(
         onAllMusic = onAllMusic, onDismissNotice = onDismissNotice,
         onDelete = onDeleteSong, section = section, onSection = onSection, onClassify = onClassify,
         episodePosition = { catalog.position(it.id) },
-        podcastHeader = podcastController?.let { pc -> { PodcastHeader(podcastNav, podcastState, refreshing, pc.ready, pc.error, pc::refresh, pc::dismissError) } },
+        podcastHeader = podcastController?.let { pc -> { PodcastHeader(podcastNav, podcastState, refreshing, pc.ready, pc.error, pc::refresh, pc::dismissError, onSeen = pc::seen, now = podcastNow) } },
+        hideChrome = section == AudioSection.PODCASTS && podcastNav.showUrl != null && podcastNav.tab != PodcastTab.DOWNLOADED,
         podcastContent = if (podcastController != null && podcastFolder != null && podcastNav.tab != PodcastTab.DOWNLOADED) {
             { podcastItems(podcastNav, podcastState, downloadProgress, podcastFolder,
                 { show, episode -> podcastController.download(show, episode, podcastFolder) }, podcastController::cancel, podcastController::seen, now = podcastNow,

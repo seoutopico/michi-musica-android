@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const fs=require('fs');for(const f of ['memorias/backlog.json','memorias/decisiones.json']){try{const a=JSON.parse(fs.readFileSync(f,'utf8'));process.stdout.write('== '+f+' ('+a.length+' entradas) ==\\n');for(const e of a){process.stdout.write((e.id)+' ['+(e.estado||'')+(e.prioridad?' · '+e.prioridad:'')+'] '+e.titulo+'\\n')}}catch(x){process.stdout.write('No se pudo leer '+f+': '+x.message+'\\n')}}process.stdout.write('Al terminar cualquier tarea: actualizar estado en memorias/backlog.json (y decisiones.json si hubo una decision), ademas del backlog e historial de docs/.\\n')\""
+          }
+        ]
+      }
+    ]
+  }
+}

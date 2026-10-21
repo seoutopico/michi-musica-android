@@ -27,6 +27,7 @@ Capturas de Android con la biblioteca y carátulas reales de Aina-Lluna, publica
 ## Qué puedes hacer
 
 - **Biblioteca local:** elegir una carpeta de Android y reproducir MP3, WAV, OGG, M4A, AAC, FLAC y OPUS; buscar por título, artista, álbum o archivo.
+- **Podcasts fáciles de recorrer:** tus programas como portadas con el número de episodios nuevos, una sola lista de episodios con los filtros Todos · Nuevos · Sin escuchar · Descargados, y cada programa con su página breve. Marca episodios como escuchados desde su detalle.
 - **Podcasts separados:** selector Música / Podcasts en Biblioteca, clasificación desde las opciones de cada audio y posición guardada por episodio. Los podcasts no entran en las listas ni en Azar de Música.
 - **Dormir con música o podcasts:** en Ahora suena, junto a Azar, Repetir y Letra, el modo Dormir pausa al final de la canción o del episodio, o a los 15, 30 o 45 minutos. Deslizar la carátula cambia de canción. Contador visible, cambio o desactivación desde una hoja con el tema de la app; pausa y posición guardada desde el servicio. [Funcionamiento y verificación](docs/TEMPORIZADOR_PODCASTS_1_14.md).
 - **Borrar canciones:** menú de tres puntos de cada pista en Biblioteca, o del mismo menú en la esquina superior de Ahora suena, → Borrar canción, con confirmación antes de eliminar el archivo de la carpeta. Ese menú también permite marcar el audio como podcast o como música.

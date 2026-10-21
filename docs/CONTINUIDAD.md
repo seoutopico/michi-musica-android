@@ -2,6 +2,12 @@
 
 Actualizado: 2026-10-20. Punto de entrada para continuar sin depender del historial del chat.
 
+## Podcasts fácil de navegar (1.18.0, 21 de octubre) y memoria de ideas
+
+Aina aprueba la propuesta visual y se implementan sus pasos 1 y 2: cabecera compacta, portadas con contador de nuevos y «Añadir», lista única de episodios con chips Todos · Nuevos · Sin escuchar · Descargados, página de programa breve con menú ⋮. «Sin escuchar» son los descargados pendientes (aclaración de Aina). Comprobado en el OPPO en Medianoche al 100 %; falta Rosa, 130 %, aviso de novedades y menú ⋮ en dispositivo. El paso 3 (botón único de reproducir) espera al streaming. Detalle en [Podcasts RSS 1.12](PODCASTS_RSS_1_12.md), sección 1.18.0.
+
+Desde esta versión existen `memorias/backlog.json` y `memorias/decisiones.json` (plantillas de Tardis): leerlos al empezar y actualizarlos al terminar cada tarea, como pide `AGENTS.md`; un hook `SessionStart` en `.claude/settings.json` imprime su resumen.
+
 ## Escuchados, revisión de 1.17.0 y propuesta de Podcasts (1.17.2, 21 de octubre)
 
 Hecho: Marcar escuchado en el detalle del episodio (comprobado en el OPPO) y aviso de iVoox cuando la búsqueda por nombre no encuentra nada. Propuesta visual para la navegación de Podcasts en `docs/mockups/podcasts/propuesta-podcasts-2026-10-21.html` (MMA-054), pendiente de tres decisiones de Aina. Revisión de solo lectura de 1.17.0 (etiquetas, Parecidas, listas con IA): todo trabaja dentro de la biblioteca; lo que Aina quería (descubrir música nueva para descargar y listas con IA que propongan canciones nuevas) no existe y queda propuesto como MMA-053 con las decisiones que debe tomar sobre datos y coste. Registrar escuchas en local: diseño mínimo en MMA-020. ID duplicado resuelto: la corrección de enlaces de Buscar de 1.16.2 pasa a MMA-052; MMA-046 es etiquetas.

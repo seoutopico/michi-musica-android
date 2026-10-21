@@ -84,6 +84,8 @@ fun LibraryHome(
     section: AudioSection = AudioSection.MUSIC, onSection: (AudioSection) -> Unit = {},
     onClassify: ((Song) -> Unit)? = null, episodePosition: (Song) -> Long = { 0L },
     podcastHeader: (@Composable () -> Unit)? = null,
+    /** Dentro de un programa de Podcasts se ocultan marca, título y pestañas: la página del programa trae su propio «Volver» (MMA-054). */
+    hideChrome: Boolean = false,
     podcastContent: (LazyListScope.() -> Unit)? = null,
     podcastDownloads: (LazyListScope.() -> Unit)? = null,
     tags: LibraryTags = LibraryTags(),
@@ -102,7 +104,7 @@ fun LibraryHome(
     val colors = MaterialTheme.colorScheme
     val focus = LocalFocusManager.current
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) {
-        item(key = "brand") {
+        if (!hideChrome) item(key = "brand") {
             Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f).clearAndSetSemantics { contentDescription = "Michi Música" }, verticalAlignment = Alignment.CenterVertically) {
                     HomeCat(Modifier.size(26.dp))
@@ -110,14 +112,16 @@ fun LibraryHome(
                 }
                 IconButton(onSettings) { HomeIcon(R.drawable.ic_home_settings, "Ajustes", Modifier.size(27.dp)) }
             }
-            Text("Biblioteca", Modifier.padding(start = 8.dp, top = 12.dp, bottom = 20.dp).semantics { heading() },
-                fontFamily = FontFamily.Serif, fontSize = 36.sp, lineHeight = 44.sp, fontWeight = FontWeight.Bold)
+            // Dentro de Podcasts la cabecera se compacta para que los episodios entren en la primera pantalla (MMA-054).
+            val compact = section == AudioSection.PODCASTS
+            Text("Biblioteca", Modifier.padding(start = 8.dp, top = if (compact) 4.dp else 12.dp, bottom = if (compact) 6.dp else 20.dp).semantics { heading() },
+                fontFamily = FontFamily.Serif, fontSize = if (compact) 26.sp else 36.sp, lineHeight = if (compact) 32.sp else 44.sp, fontWeight = FontWeight.Bold)
         }
-        item(key = "sections") {
+        if (!hideChrome) item(key = "sections") {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).selectableGroup()) {
                 AudioSection.entries.forEach { item ->
                     Column(Modifier.weight(1f).selectable(section == item, role = Role.Tab, onClick = { focus.clearFocus(); onSection(item) })) {
-                        Text(item.label, Modifier.padding(vertical = 14.dp).align(Alignment.CenterHorizontally),
+                        Text(item.label, Modifier.padding(vertical = if (section == AudioSection.PODCASTS) 8.dp else 14.dp).align(Alignment.CenterHorizontally),
                             color = if (section == item) colors.primary else colors.onSurfaceVariant, fontSize = 17.sp,
                             fontWeight = if (section == item) FontWeight.SemiBold else FontWeight.Normal)
                         HorizontalDivider(thickness = if (section == item) 2.dp else 1.dp,
@@ -125,7 +129,7 @@ fun LibraryHome(
                     }
                 }
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(if (section == AudioSection.PODCASTS) 10.dp else 20.dp))
         }
         if (section == AudioSection.PODCASTS && podcastHeader != null) item(key = "podcast-controls") { podcastHeader() }
         if (section == AudioSection.PODCASTS && podcastContent != null) podcastContent(this) else {

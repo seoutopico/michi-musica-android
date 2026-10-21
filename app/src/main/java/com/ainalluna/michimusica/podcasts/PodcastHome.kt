@@ -6,7 +6,13 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
@@ -49,9 +55,40 @@ import androidx.lifecycle.repeatOnLifecycle
 
 enum class PodcastTab(val label: String) { FOLLOWING("Siguiendo"), NEWS("Novedades"), DOWNLOADED("Descargados") }
 
+/**
+ * Filtro de la lista única de episodios (MMA-054). «Sin escuchar» son los descargados que aún no se han escuchado, es decir,
+ * lo que se puede oír ahora mismo (aclaración de Aina, 21 de octubre). «Descargados» no es un filtro: cambia a la lista de audios descargados.
+ */
+enum class PodcastFilter(val label: String) { NEW("Nuevos"), UNHEARD("Sin escuchar"), HEARD("Escuchados"), ALL("Todos") }
+
+/** Episodios que muestra la lista única, de todos los programas o del seleccionado, por fecha descendente (MMA-054). */
+internal fun podcastEntries(shows: List<PodcastShow>, filter: PodcastFilter, query: String, now: Long,
+                            downloaded: (PodcastShow, PodcastEpisode) -> Boolean = { _, _ -> false }): List<Pair<PodcastShow, PodcastEpisode>> {
+    val wanted = searchable(query)
+    return shows.flatMap { s -> s.episodes.map { s to it } }
+        .filter { (s, e) -> when (filter) {
+            PodcastFilter.NEW -> e.isRecent(now) && e.id !in s.listened
+            PodcastFilter.UNHEARD -> e.id !in s.listened && downloaded(s, e)
+            PodcastFilter.HEARD -> e.id in s.listened
+            PodcastFilter.ALL -> true
+        } }
+        .filter { (s, e) -> wanted.isBlank() || searchable("${s.title} ${e.title}").contains(wanted) }
+        .sortedByDescending { it.second.published }
+}
+
+/** Texto para una lista vacía según el filtro; `null` cuando el vacío se debe a la búsqueda. */
+internal fun podcastEmptyMessage(filter: PodcastFilter, query: String): Pair<String, String>? = if (query.isNotBlank()) null else when (filter) {
+    PodcastFilter.NEW -> "No hay episodios nuevos en los últimos 3 días." to "Toca Todos para ver los anteriores."
+    PodcastFilter.UNHEARD -> "No tienes episodios descargados pendientes de escuchar." to "Descarga alguno desde Todos o Nuevos."
+    PodcastFilter.HEARD -> "Todavía no has marcado ningún episodio como escuchado." to "Hazlo desde el detalle de cada episodio."
+    PodcastFilter.ALL -> "No hay episodios en este programa." to "Prueba a actualizar desde el menú."
+}
+
 @Stable
 class PodcastNavigation {
     var tab by mutableStateOf(PodcastTab.FOLLOWING)
+    /** Filtro de la lista única (MMA-054); el aviso de novedades abre con NEW. */
+    var filter by mutableStateOf(PodcastFilter.ALL)
     var showUrl by mutableStateOf<String?>(null)
     var query by mutableStateOf("")
     /** Tema (código T) por el que se filtra Siguiendo; `null` = todos (MMA-046). */
@@ -65,33 +102,59 @@ class PodcastNavigation {
 @Composable
 fun rememberPodcastNavigation(): PodcastNavigation {
     val activity = LocalActivity.current
-    var tab by rememberSaveable { mutableStateOf(if (activity?.intent?.getBooleanExtra("podcast_news", false) == true) PodcastTab.NEWS else PodcastTab.FOLLOWING) }
+    val fromNotice = activity?.intent?.getBooleanExtra("podcast_news", false) == true
+    var tab by rememberSaveable { mutableStateOf(PodcastTab.FOLLOWING) }
+    var filter by rememberSaveable { mutableStateOf(if (fromNotice) PodcastFilter.NEW else PodcastFilter.ALL) }
     var url by rememberSaveable { mutableStateOf<String?>(null) }
-    val nav = remember { PodcastNavigation().apply { this.tab = tab; showUrl = url } }
-    SideEffect { tab = nav.tab; url = nav.showUrl }
+    val nav = remember { PodcastNavigation().apply { this.tab = tab; this.filter = filter; showUrl = url } }
+    SideEffect { tab = nav.tab; filter = nav.filter; url = nav.showUrl }
     return nav
 }
 
 @Composable
 fun PodcastHeader(nav: PodcastNavigation, state: PodcastState, refreshing: Boolean, ready: Boolean, error: String,
-                  onRefresh: () -> Unit, onDismissError: () -> Unit) {
+                  onRefresh: () -> Unit, onDismissError: () -> Unit, onSeen: (String?) -> Unit = {}, now: Long = System.currentTimeMillis()) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.padding(horizontal = 8.dp)) {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup()) {
-            PodcastTab.entries.forEach { item ->
-                Column(Modifier.selectable(nav.tab == item, role = Role.Tab, onClick = { nav.tab = item; nav.showUrl = null; nav.query = ""; nav.topic = null })
-                    .heightIn(min = 48.dp).padding(end = 22.dp), verticalArrangement = Arrangement.Center) {
-                    Text(item.label, color = if (nav.tab == item) colors.primary else colors.onSurfaceVariant,
-                        fontSize = 15.sp, fontWeight = if (nav.tab == item) FontWeight.SemiBold else FontWeight.Normal)
+        // Propuesta del 21 de octubre (MMA-054): los programas son portadas y las antiguas pestañas pasan a ser filtros de una sola lista.
+        if (nav.showUrl == null) {
+            var menu by remember { mutableStateOf(false) }
+            val hasNews = state.shows.any { s -> s.episodes.any { it.isUnseenRecent(now) } }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Tus programas", Modifier.weight(1f).semantics { heading() }, fontFamily = FontFamily.Serif, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Box {
+                    IconButton({ menu = true }, enabled = ready) { HomeIcon(R.drawable.ic_lyrics_more_vert, "Opciones de podcasts") }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text("Actualizar") }, onClick = { menu = false; onRefresh() }, enabled = !refreshing && state.shows.isNotEmpty())
+                        DropdownMenuItem(text = { Text("Marcar novedades como vistas") }, onClick = { menu = false; onSeen(null) }, enabled = hasNews)
+                        DropdownMenuItem(text = { Text("Ajustes de podcasts") }, onClick = { menu = false; nav.settings = true })
+                    }
                 }
             }
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton({ nav.add = true }, enabled = ready, modifier = Modifier.weight(1f)) {
-                HomeIcon(R.drawable.ic_lists_add, null); Text("Añadir podcast", Modifier.padding(start = 6.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(top = 4.dp, bottom = 10.dp)) {
+                items(podcastsByLatest(state.shows, now), key = { it.url }) { show ->
+                    PodcastTile(show, show.episodes.count { it.isUnseenRecent(now) }) { nav.showUrl = show.url; nav.query = "" }
+                }
+                item(key = "add") {
+                    Column(Modifier.width(72.dp).clickable(enabled = ready, role = Role.Button, onClick = { nav.add = true }), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(72.dp).background(colors.surfaceContainerHigh, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                            HomeIcon(R.drawable.ic_lists_add, null, Modifier.size(30.dp), tint = colors.primary)
+                        }
+                        Text("Añadir", Modifier.padding(top = 5.dp), fontSize = 11.sp, color = colors.primary, textAlign = TextAlign.Center)
+                    }
+                }
             }
-            TextButton(onRefresh, enabled = ready && !refreshing && state.shows.isNotEmpty()) { Text("Actualizar") }
-            IconButton({ nav.settings = true }, enabled = ready) { HomeIcon(R.drawable.ic_lyrics_more_vert, "Opciones de podcasts") }
+            val newCount = state.shows.sumOf { s -> s.episodes.count { it.isRecent(now) && it.id !in s.listened } }
+            val inList = nav.tab != PodcastTab.DOWNLOADED
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                TagChip(PodcastFilter.ALL.label, inList && nav.filter == PodcastFilter.ALL, role = Role.Tab,
+                    onClick = { nav.tab = PodcastTab.FOLLOWING; nav.filter = PodcastFilter.ALL })
+                TagChip(PodcastFilter.NEW.label, inList && nav.filter == PodcastFilter.NEW, count = newCount.takeIf { it > 0 }, role = Role.Tab,
+                    onClick = { nav.tab = PodcastTab.FOLLOWING; nav.filter = PodcastFilter.NEW })
+                TagChip(PodcastFilter.UNHEARD.label, inList && nav.filter == PodcastFilter.UNHEARD, role = Role.Tab,
+                    onClick = { nav.tab = PodcastTab.FOLLOWING; nav.filter = PodcastFilter.UNHEARD })
+                TagChip("Descargados", nav.tab == PodcastTab.DOWNLOADED, role = Role.Tab, onClick = { nav.tab = PodcastTab.DOWNLOADED; nav.query = "" })
+            }
         }
         if (!ready || refreshing) {
             LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 6.dp))
@@ -102,7 +165,26 @@ fun PodcastHeader(nav: PodcastNavigation, state: PodcastState, refreshing: Boole
             Text(error, color = colors.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             TextButton(onDismissError) { Text("Entendido") }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(4.dp))
+    }
+}
+
+/** Portada de un programa con el número de episodios nuevos (MMA-054). */
+@Composable
+private fun PodcastTile(show: PodcastShow, newCount: Int, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.width(72.dp).clickable(role = Role.Button, onClickLabel = "Ver episodios de ${show.title}", onClick = onClick)
+        .semantics { if (newCount > 0) stateDescription = "$newCount ${if (newCount == 1) "episodio nuevo" else "episodios nuevos"}" },
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Box {
+            PodcastArtwork(show.image, Modifier.size(72.dp))
+            if (newCount > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp).background(colors.primary, CircleShape)
+                .padding(horizontal = 7.dp, vertical = 2.dp)) {
+                Text("$newCount", color = colors.onPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        Text(show.title, Modifier.padding(top = 5.dp), fontSize = 11.sp, color = colors.onSurfaceVariant, maxLines = 1,
+            overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }
 
@@ -151,55 +233,80 @@ fun LazyListScope.podcastItems(nav: PodcastNavigation, state: PodcastState, prog
                               now: Long = System.currentTimeMillis(),
                               showTags: (PodcastShow) -> Set<String> = { emptySet() }, onEditShowTags: ((PodcastShow) -> Unit)? = null) {
     val selected = state.shows.firstOrNull { it.url == nav.showUrl }
-    val following = nav.tab == PodcastTab.FOLLOWING && selected == null
-    val news = nav.tab == PodcastTab.NEWS && selected == null
-    val recentCount = state.shows.sumOf { show -> show.episodes.count { it.isRecent(now) } }
+    val filter = if (nav.tab == PodcastTab.NEWS) PodcastFilter.NEW else nav.filter
+    val isDownloaded: (PodcastShow, PodcastEpisode) -> Boolean = { s, e ->
+        state.downloads.any { it.showUrl == s.url && it.episodeId == e.id && it.folder == folder.toString() && it.status == "done" }
+    }
     // Etiquetas por programa (MMA-046): los episodios las heredan, así etiquetar un podcast cuesta lo mismo que una canción.
     val topicCounts = state.shows.flatMap { show -> showTags(show).filter { TagVocabulary.byCode(it)?.dimension == TagDimension.TOPIC } }.groupingBy { it }.eachCount()
     val activeTopic = nav.topic?.takeIf { it in topicCounts }
     fun tagLine(show: PodcastShow): String? = TagVocabulary.sorted(showTags(show)).takeIf { it.isNotEmpty() }?.joinToString(" · ") { TagVocabulary.label(it) }
     item(key = "podcast-title") {
-        Column(Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
-            if (selected != null) TextButton({ nav.showUrl = null; nav.query = "" }, contentPadding = PaddingValues(end = 12.dp)) {
-                HomeIcon(R.drawable.ic_lyrics_arrow_back, null); Text("Tus programas", Modifier.padding(start = 8.dp))
-            }
-            Text(selected?.title ?: if (following) "Tus programas" else "Últimos episodios", fontSize = 22.sp,
-                lineHeight = 29.sp, fontWeight = FontWeight.Medium, modifier = Modifier.semantics { heading() })
-            Text(if (following && activeTopic != null) "${state.shows.count { activeTopic in showTags(it) }} de ${state.shows.size} · ${TagVocabulary.label(activeTopic)}"
-                else if (following) "${state.shows.size} ${if (state.shows.size == 1) "podcast" else "podcasts"} · Solo contenido gratuito"
-                else if (news) "$recentCount ${if (recentCount == 1) "episodio" else "episodios"} · Últimos 3 días"
-                else if (selected != null && YouTubePodcasts.isYouTube(selected.url)) "${selected.episodes.size} publicaciones recientes · YouTube"
-                else "${selected?.episodes?.size ?: state.shows.sumOf { it.episodes.size }} episodios en el RSS público" +
-                    (selected?.episodes?.count { it.id in selected.listened }?.takeIf { it > 0 }?.let { " · $it ${if (it == 1) "escuchado" else "escuchados"}" } ?: ""),
-                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp))
-            if (selected != null && selected.checked > 0) Text("Comprobado el ${dateLabel(selected.checked)}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-            if (selected != null && YouTubePodcasts.isYouTube(selected.url)) Text(
-                "YouTube comparte las publicaciones recientes del canal. Se descarga el audio del vídeo público, que puede ser un extracto del programa original.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-            if (selected != null && java.net.URI(selected.url).host.endsWith("ivoox.com")) Text(
-                "Michi consulta la descarga pública de iVoox y comprueba el audio antes de guardarlo. Algunos episodios pueden no estar disponibles completos.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-            if (selected?.error?.isNotBlank() == true) Text(selected.error, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
+        val colors = MaterialTheme.colorScheme
+        Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
             if (selected != null) {
-                tagLine(selected)?.let { Text(it, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp)) }
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-                    if (onEditShowTags != null) TextButton({ onEditShowTags(selected) }) { Text("Etiquetas…") }
-                    val topic = showTags(selected).firstOrNull { TagVocabulary.byCode(it)?.dimension == TagDimension.TOPIC }
-                    if (topic != null && (topicCounts[topic] ?: 0) > 1) TextButton({ nav.showUrl = null; nav.query = ""; nav.topic = topic }) { Text("Programas parecidos") }
-                    TextButton({ nav.remove = selected }) { Text("Dejar de seguir") }
+                // Página de programa (MMA-054): cabecera breve, avisos plegados y menú ⋮ con las acciones del programa.
+                var menu by remember(selected.url) { mutableStateOf(false) }
+                var expanded by remember(selected.url) { mutableStateOf(false) }
+                val listenedCount = selected.episodes.count { it.id in selected.listened }
+                val newCount = selected.episodes.count { it.isRecent(now) && it.id !in selected.listened }
+                val pendingCount = selected.episodes.count { it.id !in selected.listened && isDownloaded(selected, it) }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton({ nav.showUrl = null; nav.query = "" }, contentPadding = PaddingValues(end = 12.dp)) {
+                        HomeIcon(R.drawable.ic_lyrics_arrow_back, null); Text("Podcasts", Modifier.padding(start = 8.dp))
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Box {
+                        IconButton({ menu = true }) { HomeIcon(R.drawable.ic_lyrics_more_vert, "Opciones de ${selected.title}", tint = colors.onSurfaceVariant) }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            if (onEditShowTags != null) DropdownMenuItem(text = { Text("Etiquetas…") }, onClick = { menu = false; onEditShowTags(selected) })
+                            val topic = showTags(selected).firstOrNull { TagVocabulary.byCode(it)?.dimension == TagDimension.TOPIC }
+                            if (topic != null && (topicCounts[topic] ?: 0) > 1) DropdownMenuItem(text = { Text("Programas parecidos") }, onClick = { menu = false; nav.showUrl = null; nav.query = ""; nav.topic = topic })
+                            if (selected.episodes.any { it.isUnseenRecent(now) }) DropdownMenuItem(text = { Text("Marcar novedades como vistas") }, onClick = { menu = false; onSeen(selected.url) })
+                            DropdownMenuItem(text = { Text("Dejar de seguir", color = colors.error) }, onClick = { menu = false; nav.remove = selected })
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                    PodcastArtwork(selected.image, Modifier.size(96.dp))
+                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                        Text(selected.title, Modifier.semantics { heading() }, fontFamily = FontFamily.Serif, fontSize = 20.sp, lineHeight = 26.sp,
+                            fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        Text(listOfNotNull(selected.author.ifBlank { null },
+                            if (YouTubePodcasts.isYouTube(selected.url)) "${selected.episodes.size} publicaciones" else "${selected.episodes.size} episodios",
+                            listenedCount.takeIf { it > 0 }?.let { "$it ${if (it == 1) "escuchado" else "escuchados"}" }).joinToString(" · "),
+                            Modifier.padding(top = 4.dp), color = colors.onSurfaceVariant, fontSize = 13.sp)
+                    }
+                }
+                if (selected.error.isNotBlank()) Text(selected.error, color = colors.error, modifier = Modifier.padding(top = 8.dp))
+                val notes = listOfNotNull(
+                    "Comprobado el ${dateLabel(selected.checked)}.".takeIf { selected.checked > 0 },
+                    "YouTube comparte las publicaciones recientes del canal. Se descarga el audio del vídeo público, que puede ser un extracto del programa original.".takeIf { YouTubePodcasts.isYouTube(selected.url) },
+                    "Michi consulta la descarga pública de iVoox y comprueba el audio antes de guardarlo. Algunos episodios pueden no estar disponibles completos.".takeIf { java.net.URI(selected.url).host.orEmpty().endsWith("ivoox.com") },
+                )
+                if (notes.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Bottom) {
+                    Text(notes.joinToString(" "), Modifier.weight(1f), color = colors.onSurfaceVariant, fontSize = 13.sp,
+                        maxLines = if (expanded) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
+                    if (notes.size > 1 || notes.first().length > 60) TextButton({ expanded = !expanded }, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(if (expanded) "menos" else "más") }
+                }
+                tagLine(selected)?.let { Text(it, color = colors.primary, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp)) }
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TagChip(PodcastFilter.ALL.label, filter == PodcastFilter.ALL, role = Role.Tab, onClick = { nav.tab = PodcastTab.FOLLOWING; nav.filter = PodcastFilter.ALL })
+                    TagChip(PodcastFilter.NEW.label, filter == PodcastFilter.NEW, count = newCount.takeIf { it > 0 }, role = Role.Tab, onClick = { nav.tab = PodcastTab.FOLLOWING; nav.filter = PodcastFilter.NEW })
+                    TagChip(PodcastFilter.UNHEARD.label, filter == PodcastFilter.UNHEARD, count = pendingCount.takeIf { it > 0 }, role = Role.Tab, onClick = { nav.tab = PodcastTab.FOLLOWING; nav.filter = PodcastFilter.UNHEARD })
+                    TagChip(PodcastFilter.HEARD.label, filter == PodcastFilter.HEARD, count = listenedCount.takeIf { it > 0 }, role = Role.Tab, onClick = { nav.tab = PodcastTab.FOLLOWING; nav.filter = PodcastFilter.HEARD })
                 }
             }
-            if (!following && (selected?.episodes ?: state.shows.flatMap { it.episodes }).any { it.isUnseenRecent(now) })
-                TextButton({ onSeen(selected?.url) }) { Text("Marcar novedades como vistas") }
-            if (state.shows.isNotEmpty()) TextField(nav.query, { nav.query = it }, Modifier.fillMaxWidth().padding(top = 12.dp),
-                placeholder = { Text(if (following) "Buscar programa" else "Buscar episodio") }, singleLine = true,
+            if (state.shows.isNotEmpty()) TextField(nav.query, { nav.query = it }, Modifier.fillMaxWidth().padding(top = 10.dp),
+                placeholder = { Text(if (selected != null) "Buscar en ${selected.title}" else "Buscar episodio", maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true,
                 leadingIcon = { HomeIcon(R.drawable.ic_home_search, null) }, shape = RoundedCornerShape(16.dp),
-                colors = TextFieldDefaults.colors(focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                colors = TextFieldDefaults.colors(focusedContainerColor = colors.surfaceContainerHigh,
+                    unfocusedContainerColor = colors.surfaceContainerHigh,
                     focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
                 trailingIcon = if (nav.query.isNotEmpty()) { { IconButton({ nav.query = "" }) { HomeIcon(R.drawable.ic_home_close, "Borrar búsqueda") } } } else null)
-            if (following && topicCounts.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 4.dp).horizontalScroll(rememberScrollState()),
+            if (selected == null && topicCounts.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 6.dp).horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Tema", color = colors.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(end = 4.dp))
                 TagVocabulary.sorted(topicCounts.keys).forEach { code ->
                     TagChip(TagVocabulary.label(code), activeTopic == code, count = if (activeTopic == code) null else topicCounts[code],
                         onClick = { nav.topic = if (activeTopic == code) null else code })
@@ -210,52 +317,27 @@ fun LazyListScope.podcastItems(nav: PodcastNavigation, state: PodcastState, prog
     if (state.shows.isEmpty()) item(key = "podcast-empty") {
         Column(Modifier.padding(horizontal = 8.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Sigue tus podcasts favoritos", style = MaterialTheme.typography.titleLarge)
-            Text("Añade su RSS o canal de YouTube para consultar los episodios y descargar su audio.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Escribe el nombre de un programa o pega su enlace. Seguirlo no descarga sus audios.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             TextButton({ nav.add = true }) { Text("Añadir podcast") }
         }
     }
-    val wanted = searchable(nav.query)
-    if (following) {
-        val shows = podcastsByLatest(state.shows, now).filter { searchable("${it.title} ${it.author}").contains(wanted) }
-            .filter { activeTopic == null || activeTopic in showTags(it) }
-        if (shows.isEmpty() && state.shows.isNotEmpty()) item { EmptyFilter { nav.query = ""; nav.topic = null } }
-        items(shows, key = { "show:${it.url}" }) { show ->
-            Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Ver episodios de ${show.title}") {
-                nav.showUrl = show.url; nav.query = ""
-            }.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                PodcastArtwork(show.image, Modifier.size(72.dp))
-                Column(Modifier.weight(1f).padding(start = 14.dp, end = 8.dp)) {
-                    Text(show.title, fontSize = 16.sp, lineHeight = 22.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
-                    val new = show.episodes.count { it.isUnseenRecent(now) }
-                    Text(if (new > 0) "$new ${if (new == 1) "episodio nuevo" else "episodios nuevos"}" else "${show.episodes.size} episodios",
-                        color = if (new > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp))
-                    if (show.error.isNotBlank()) Text("No se pudo actualizar", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
-                    else show.episodes.filter { it.published in 1..now }.maxByOrNull { it.published }?.let { Text("Último · ${dateLabel(it.published)}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
-                    tagLine(show)?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                }
-                HomeIcon(R.drawable.ic_lists_chevron_right, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            HorizontalDivider(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = .25f))
-        }
-    } else {
-        val entries = (selected?.let { listOf(it) } ?: state.shows).flatMap { s -> s.episodes.map { s to it } }
-            .filter { (_, e) -> !news || e.isRecent(now) }
-            .filter { (s, e) -> searchable("${s.title} ${e.title}").contains(wanted) }.sortedByDescending { it.second.published }
-        if (entries.isEmpty() && state.shows.isNotEmpty()) item {
-            if (news && wanted.isBlank()) Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("No hay episodios publicados en los últimos 3 días.")
-                Text("Puedes consultar los anteriores en Siguiendo.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else EmptyFilter { nav.query = "" }
-        }
-        items(entries, key = { "episode:${it.first.url}:${it.second.id}" }) { (show, episode) ->
-            val download = state.downloads.firstOrNull { it.showUrl == show.url && it.episodeId == episode.id && it.folder == folder.toString() }
-            PodcastEpisodeRow(show, episode.copy(isNew = episode.isUnseenRecent(now)), download, download?.let { progress[it.key] },
-                listened = episode.id in show.listened,
-                onDetails = { nav.detail = show to episode },
-                onDownload = { onDownload(show, episode) }, onCancel = { download?.let { onCancel(it.key) } },
-                onDownloaded = { nav.tab = PodcastTab.DOWNLOADED; nav.showUrl = null; nav.query = "" })
-        }
+    val shows = selected?.let { listOf(it) } ?: state.shows.filter { activeTopic == null || activeTopic in showTags(it) }
+    val entries = podcastEntries(shows, filter, nav.query, now, isDownloaded)
+    if (entries.isEmpty() && state.shows.isNotEmpty()) item(key = "podcast-none") {
+        val message = podcastEmptyMessage(filter, nav.query)
+        if (message != null) Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(message.first)
+            Text(message.second, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (filter != PodcastFilter.ALL) TextButton({ nav.filter = PodcastFilter.ALL }) { Text("Ver todos") }
+        } else EmptyFilter { nav.query = ""; nav.topic = null }
+    }
+    items(entries, key = { "episode:${it.first.url}:${it.second.id}" }) { (show, episode) ->
+        val download = state.downloads.firstOrNull { it.showUrl == show.url && it.episodeId == episode.id && it.folder == folder.toString() }
+        PodcastEpisodeRow(show, episode.copy(isNew = episode.isUnseenRecent(now)), download, download?.let { progress[it.key] },
+            listened = episode.id in show.listened, showName = selected == null,
+            onDetails = { nav.detail = show to episode },
+            onDownload = { onDownload(show, episode) }, onCancel = { download?.let { onCancel(it.key) } },
+            onDownloaded = { nav.tab = PodcastTab.DOWNLOADED; nav.showUrl = null; nav.query = "" })
     }
 }
 
@@ -267,21 +349,21 @@ private fun EmptyFilter(clear: () -> Unit) {
 @Composable
 private fun PodcastEpisodeRow(show: PodcastShow, episode: PodcastEpisode, download: PodcastDownload?, progress: Int?,
                               onDetails: () -> Unit, onDownload: () -> Unit, onCancel: () -> Unit, onDownloaded: () -> Unit,
-                              listened: Boolean = false) {
+                              listened: Boolean = false, showName: Boolean = true) {
     val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp)) {
         Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Detalles de ${episode.title}", onClick = onDetails), verticalAlignment = Alignment.CenterVertically) {
-            PodcastArtwork(episode.image.ifBlank { show.image }, Modifier.size(56.dp))
-            Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                Text(show.title, fontSize = 12.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(episode.title, fontSize = 16.sp, lineHeight = 22.sp, maxLines = 3, overflow = TextOverflow.Ellipsis,
-                    fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp),
+            PodcastArtwork(episode.image.ifBlank { show.image }, Modifier.size(48.dp))
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                if (showName) Text(show.title, fontSize = 12.sp, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(episode.title, fontSize = 15.sp, lineHeight = 21.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = if (showName) 3.dp else 0.dp),
                     color = if (listened) colors.onSurfaceVariant else colors.onSurface)
             }
         }
         // Escuchado se muestra en la línea de datos, con el mismo peso que Nuevo; el título pasa a color secundario (MMA-047).
         Text(listOfNotNull(if (listened) "Escuchado" else if (episode.isNew) "Nuevo" else null, dateLabel(episode.published), if (episode.duration > 0) formatTime(episode.duration) else null).joinToString(" · "),
-            fontSize = 12.sp, color = if (episode.isNew && !listened) colors.primary else colors.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
+            fontSize = 12.sp, color = if (episode.isNew && !listened) colors.primary else colors.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
         if (download?.status == "downloading") {
             if (progress != null && progress >= 0) LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
             else LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 10.dp))
