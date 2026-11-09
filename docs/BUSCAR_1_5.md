@@ -30,3 +30,9 @@ Código: `youtube/SearchContent.kt` (interfaz), `youtube/YouTubeDialog.kt` (esta
 ## Enlaces escritos a mano — 1.16.2 (MMA-052)
 
 El teclado del móvil añade un espacio tras «.» y «?» al escribir un enlace, y la búsqueda fallaba con el aviso general. Desde 1.16.2 el campo desactiva la autocorrección, un texto que es claramente un enlace de YouTube se compacta y se completa con `https://` si falta (`normalizeYouTubeInput` en `youtube/YouTubeService.kt`), y un enlace inválido muestra su motivo concreto en lugar del mensaje general. Las búsquedas por nombre conservan sus espacios. Cubierto por `YouTubeInputTest`. No se pudo repetir la prueba en el OPPO tras instalar (la sesión no obtuvo permiso para seguir manejando el móvil); queda cubierto por las pruebas unitarias y pendiente de confirmar a mano.
+
+## Reproducir lo descargado — 1.18.1 (B-019, D-009)
+
+Al guardar un MP3, la acción de su resultado pasa a **Reproducir**, con icono de reproducción y el mensaje «Ya está en tu biblioteca». El archivo no empieza a sonar al acabar la descarga. Al pulsar se pausa el vídeo y se reproduce el documento local exacto guardado, sin abrir otra pantalla ni buscarlo por título. Funciona tanto si se guardó como música como si se eligió Podcasts; en este último caso conserva la posición de escucha.
+
+La asociación entre resultado, carpeta y URI se conserva durante la sesión de Buscar, igual que la consulta. No se ofrece la copia de otra carpeta tras cambiar la carpeta elegida. Si el archivo se ha borrado, el aviso aparece en Buscar y se vuelve a permitir Guardar MP3. Los errores de permiso también se muestran ahí. La fila, los márgenes, Ver vídeo, progreso y navegación conservan el diseño vigente. No se añade reproducción durante la descarga ni restauración de búsquedas tras cerrar el proceso.

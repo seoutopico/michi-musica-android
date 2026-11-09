@@ -26,8 +26,9 @@ data class SearchUiState(
     val video: YouTubeResult? = null, val videoPosition: Double = 0.0, val videoAutoplay: Boolean = false,
     val downloadingId: String? = null, val progress: Int = 0,
     val pendingDownload: YouTubeResult? = null,
-    val savedIds: Set<String> = emptySet(), val rowError: Pair<String, String>? = null,
+    val savedDownloads: Map<String, SavedDownload> = emptyMap(), val rowError: Pair<String, String>? = null,
 ) {
+    val savedIds: Set<String> get() = savedDownloads.keys
     val busy: Boolean get() = searching || downloadingId != null
 }
 
@@ -85,8 +86,10 @@ class YouTubeSearchController(private val context: Context, private val scope: C
         onPreviewStarted()
         ui = ui.copy(video = result, previewId = result.id, videoAutoplay = true, rowError = null)
     }
+    fun savedDownload(id: String): SavedDownload? = ui.savedDownloads[id]?.takeIf { it.folder == folderUri?.toString() }
+    fun forgetDownload(uri: String) { ui = ui.copy(savedDownloads = ui.savedDownloads.filterValues { it.uri != uri }) }
     fun requestDownload(result: YouTubeResult) {
-        if (!ui.busy && result.id !in ui.savedIds) ui = ui.copy(pendingDownload = result)
+        if (!ui.busy && savedDownload(result.id) == null) ui = ui.copy(pendingDownload = result)
     }
     fun cancelDownloadChoice() { ui = ui.copy(pendingDownload = null) }
     fun confirmDownload() {
@@ -97,16 +100,16 @@ class YouTubeSearchController(private val context: Context, private val scope: C
     }
     private fun download(result: YouTubeResult, section: AudioSection) {
         val destination = folderUri ?: return
-        if (ui.busy || result.id in ui.savedIds) return
+        if (ui.busy || savedDownload(result.id) != null) return
         closeVideo()
         ui = ui.copy(downloadingId = result.id, progress = 0, rowError = null)
         scope.launch {
             try {
-                val filename = YouTubeDownloader.downloadMp3(context, destination, result.id, section) { next ->
+                val saved = YouTubeDownloader.downloadMp3(context, destination, result.id, section) { next ->
                     scope.launch { ui = ui.copy(progress = next) }
                 }
-                ui = ui.copy(savedIds = ui.savedIds + result.id)
-                onDownloaded(filename)
+                ui = ui.copy(savedDownloads = ui.savedDownloads + (result.id to saved))
+                onDownloaded(saved.filename)
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { ui = ui.copy(rowError = result.id to "No se ha guardado. Revisa la conexión y el acceso a tu carpeta; vuelve a pulsar Guardar MP3.") }
             finally { ui = ui.copy(downloadingId = null) }
@@ -129,7 +132,8 @@ fun rememberYouTubeSearchController(folderUri: Uri?, onPreviewStarted: () -> Uni
 }
 
 @Composable
-fun YouTubeScreen(controller: YouTubeSearchController, onChooseFolder: () -> Unit) {
+fun YouTubeScreen(controller: YouTubeSearchController, onChooseFolder: () -> Unit,
+                  onPlayDownloaded: (String) -> Unit, playbackReady: Boolean) {
     controller.ui.pendingDownload?.let { result ->
         AlertDialog(onDismissRequest = controller::cancelDownloadChoice,
             title = { Text("Guardar audio") },
@@ -150,8 +154,11 @@ fun YouTubeScreen(controller: YouTubeSearchController, onChooseFolder: () -> Uni
             confirmButton = { TextButton(controller::confirmDownload) { Text("Guardar en ${controller.downloadSection.label}") } },
             dismissButton = { TextButton(controller::cancelDownloadChoice) { Text("Cancelar") } })
     }
-    SearchContent(controller.ui, controller.folderUri != null, controller::editQuery, controller::search,
+    val visibleState = controller.ui.copy(savedDownloads = controller.ui.savedDownloads.filterValues { it.folder == controller.folderUri?.toString() })
+    SearchContent(visibleState, controller.folderUri != null, controller::editQuery, controller::search,
         controller::preview, controller::requestDownload, onChooseFolder,
+        onPlayDownloaded = { result -> controller.savedDownload(result.id)?.let { onPlayDownloaded(it.uri) } },
+        playbackReady = playbackReady,
         videoPlayer = controller.ui.video?.let { result ->
             { YouTubeVideoPlayer(result, controller.ui.videoPosition, controller.ui.videoAutoplay,
                 onPlaying = { controller.videoPlaying(result.id, it) },

@@ -1,0 +1,86 @@
+[
+  {
+    "id": "A-001",
+    "titulo": "No reutilizar el XML de uiautomator si falla el volcado durante la reproducción",
+    "situacion": "Durante la validación de 1.18.1, uiautomator dump indicó «could not get idle state» mientras el contador de reproducción cambiaba. El comando devolvió control, pero el XML conservaba la pantalla anterior y mostraba otra pista, aunque la captura actual y MediaSession confirmaban el audio correcto.",
+    "aprendizaje": "Comprobar el resultado del volcado y no interpretar un XML anterior como evidencia actual. Para audio activo, capturar la pantalla y consultar MediaSession directamente; pausar antes del volcado de controles si es necesario.",
+    "aplica_cuando": "Pruebas Android por ADB con reproductores o interfaces que se actualizan continuamente.",
+    "etiquetas": [
+      "android",
+      "adb",
+      "validación"
+    ],
+    "fecha": "2026-10-22",
+    "backlog": "B-019",
+    "origen": "agente",
+    "estado": "vigente"
+  },
+  {
+    "id": "A-002",
+    "titulo": "Un pódcast que no aparece en Apple puede vivir solo en Spotify y YouTube: comprobar el canal de YouTube antes de ampliar proveedores",
+    "situacion": "Folio de Alighieria (B-021/B-022) no salía en Apple ni en fyyd con ningún término, y su enlace de Spotify solo devolvía programas ajenos. Resultó ser un videopódcast publicado únicamente en Spotify y en el canal de YouTube @FolioEditorial, que Michi ya sigue como pódcast.",
+    "aprendizaje": "Cuando un programa no está en los directorios abiertos, buscar su canal en YouTube (búsqueda pública de YouTube con el nombre del programa y del editor) y comprobar en el feed público de vídeos que contiene los episodios antes de proponer nuevos proveedores o claves de API.",
+    "aplica_cuando": "Diagnósticos del buscador de pódcasts o peticiones de seguir un programa que no aparece.",
+    "etiquetas": [
+      "podcasts",
+      "youtube",
+      "spotify",
+      "diagnóstico"
+    ],
+    "fecha": "2026-10-23",
+    "backlog": "B-022",
+    "origen": "agente",
+    "estado": "vigente"
+  },
+  {
+    "id": "A-003",
+    "titulo": "YouTube publica feeds Atom por lista automática: UULF solo vídeos largos, UUSH solo Shorts",
+    "situacion": "El feed feeds/videos.xml?channel_id= de Folio traía 11 Shorts entre 15 entradas y dejaba fuera un episodio entero. Comprobando listas automáticas se vio que playlist_id=UULF<id sin UC> devuelve solo los vídeos largos con el mismo formato Atom, y UUSH<id> solo los Shorts; una lista inexistente responde 404.",
+    "aprendizaje": "Para seguir un canal de YouTube como pódcast, pedir el feed de la lista UULF en vez del feed del canal. El título de ese feed es «Videos»: el nombre del canal está en author/name. Las páginas de canal cargan desde España sin cookies (redirigen con cbrd=1), pero /shorts/<id> redirige a consent.youtube.com, así que no sirve para detectar Shorts.",
+    "aplica_cuando": "Cualquier lector de canales de YouTube por RSS/Atom que deba separar episodios de clips.",
+    "etiquetas": [
+      "youtube",
+      "podcasts",
+      "atom",
+      "shorts"
+    ],
+    "fecha": "2026-10-23",
+    "backlog": "B-024",
+    "origen": "agente",
+    "estado": "vigente"
+  },
+  {
+    "id": "A-004",
+    "titulo": "Para saber si la publicidad de un pódcast va en el archivo o la inserta el servidor, comparar la duración real con la del RSS; bytes idénticos entre dos descargas no bastan",
+    "situacion": "Aina oía publicidad en los episodios descargados por Michi. Descargando dos veces cada episodio desde el PC: Nadie Sabe Nada (Prisa/Triton) y Días Extraños (iVoox) coinciden al segundo con el RSS y no traen anuncios; Criminopatía (Megaphone/Spotify) y Entiende tu mente (Acast, servidor stitcher2) llegan con 1–1,5 minutos de más y con anuncios. En los cuatro casos las dos descargas dieron el mismo MD5: los servidores de inserción cachean la misma versión para la misma IP, así que la igualdad de bytes no demuestra nada.",
+    "aprendizaje": "Descargar el episodio y comparar su duración con itunes:duration: si sobra un minuto o más, el alojador inserta anuncios (Acast, Megaphone, Omny, Triton); si coincide, los anuncios que se oigan los grabó el productor. En ambos casos la única salida es localizar los bloques dentro del audio (transcripción y clasificación) o saltarlos a mano; no existe una dirección «sin publi». Un salto de cabecera MP3 al inicio («Header missing» en ffmpeg) delata una costura de inserción.",
+    "aplica_cuando": "Quejas de publicidad en descargas de pódcast o en cualquier audio servido por un CDN de audio.",
+    "etiquetas": [
+      "podcasts",
+      "publicidad",
+      "diagnóstico",
+      "audio"
+    ],
+    "fecha": "2026-11-06",
+    "backlog": "B-025",
+    "origen": "agente",
+    "estado": "vigente"
+  },
+  {
+    "id": "A-005",
+    "titulo": "La descarga pública de iVoox (download-url → listen_md) entrega el archivo original sin la publicidad de iVoox; el enclosure del RSS es un adelanto de dos minutos",
+    "situacion": "Comprobado con «Kratom: dos drogas en una hoja» de Días Extraños: el enclosure del RSS redirige a tritondigital.com y mide 2:14 de un episodio de 9:38; la ruta que usa Michi (vcore-web download-url y listen_md) devolvió desde audio.ivoox.com los 9:38 exactos, sin cuepoints ni anuncios, y la transcripción completa no contiene publicidad.",
+    "aprendizaje": "Para iVoox no hace falta ningún filtro de publicidad en Michi: la ruta actual ya es la limpia. La publicidad que Aina oye procede de programas alojados en otros proveedores (Prisa/Triton, Acast, Omny) o de menciones grabadas por el presentador. SponsorBlock no cubre los canales de YouTube en castellano que sigue (0 de 8 vídeos consultados en Folio y Coast to Coast).",
+    "aplica_cuando": "Diagnósticos de publicidad o duración en descargas de pódcast; antes de proponer SponsorBlock para canales pequeños en castellano.",
+    "etiquetas": [
+      "ivoox",
+      "podcasts",
+      "publicidad",
+      "sponsorblock"
+    ],
+    "fecha": "2026-11-06",
+    "backlog": "B-025",
+    "origen": "agente",
+    "estado": "vigente"
+  }
+]

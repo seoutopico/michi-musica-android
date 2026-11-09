@@ -642,6 +642,25 @@ private fun MichiApp(initial: InitialLibrary) {
             },
             onRefresh = { forceFolderRead = true; folderRevision++ },
             onDownloaded = { folderRevision++ },
+            onPlayDownloaded = { id ->
+                val folder = folderUri ?: error("Elige la carpeta donde guardaste el audio.")
+                val player = controller ?: error("El reproductor aún se está preparando. Vuelve a intentarlo.")
+                val found = withContext(Dispatchers.IO) {
+                    PodcastRepository.get(context).decorate(MusicFolderReader.read(context, folder))
+                }
+                check(folderUri == folder && controller === player) { "La carpeta ha cambiado. Vuelve a elegir el audio." }
+                library.clear(); library.addAll(found)
+                val target = found.firstOrNull { it.id == id }
+                    ?: throw java.io.FileNotFoundException("El archivo ya no está en esta carpeta. Vuelve a descargarlo.")
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openAssetFileDescriptor(target.uri, "r")?.use { }
+                        ?: throw java.io.FileNotFoundException("No puedo abrir el audio descargado. Vuelve a descargarlo.")
+                }
+                check(folderUri == folder && controller === player) { "La carpeta ha cambiado. Vuelve a elegir el audio." }
+                pendingResume = null
+                playDownloadedSong(player, target, found, catalog)
+                restoreRevision++
+            },
             onSkinChange = {
                 skinName = if (it == MichiSkin.ROSE) "rose" else "midnight"; preferences.edit { putString(PREF_SKIN, skinName) }
             },
@@ -781,6 +800,7 @@ private fun MichiRoot(
     onChooseFolder: () -> Unit, onChoosePlaylist: () -> Unit, onAllMusic: () -> Unit, onRefresh: () -> Unit,
     onSelectPlaylist: (Uri) -> Unit, onResume: (ResumeListening, Boolean, Boolean) -> Unit,
     onDownloaded: (String) -> Unit, onSkinChange: (MichiSkin) -> Unit,
+    onPlayDownloaded: (suspend (String) -> Unit)? = null,
     loading: Boolean, listsLoading: Boolean, notice: LibraryNotice?, artworkRevision: Int, restoreRevision: Int, onDismissNotice: () -> Unit,
     onDeleteSong: (Song) -> Unit,
     section: AudioSection, onSection: (AudioSection) -> Unit, podcastIds: Set<String>, onClassify: (Song) -> Unit,
@@ -795,6 +815,30 @@ private fun MichiRoot(
     var lyricsOpen by rememberSaveable { mutableStateOf(false) }
     var state by remember { mutableStateOf(PlayerState()) }
     val searchController = rememberYouTubeSearchController(folderUri, { player?.pause() }, onDownloaded)
+    val playbackScope = rememberCoroutineScope()
+    val playbackMessages = remember { SnackbarHostState() }
+    var downloadPlaybackBusy by remember { mutableStateOf(false) }
+    val startDownloadedPlayback by rememberUpdatedState(onPlayDownloaded)
+    val playDownloaded: (String) -> Unit = { id ->
+        if (!downloadPlaybackBusy && player != null && startDownloadedPlayback != null) {
+            downloadPlaybackBusy = true
+            searchController.pausePreview()
+            playbackScope.launch {
+                try {
+                    startDownloadedPlayback?.invoke(id)
+                    state = state.copy(engaged = true)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    if (failure is java.io.FileNotFoundException) searchController.forgetDownload(id)
+                    onDownloaded("")
+                    playbackMessages.showSnackbar(if (failure is java.io.FileNotFoundException) failure.message.orEmpty()
+                        else "No puedo reproducir ese archivo. Comprueba el acceso a tu carpeta y vuelve a intentarlo.")
+                } finally { downloadPlaybackBusy = false }
+            }
+        }
+    }
+    val downloadPlaybackReady = player != null && onPlayDownloaded != null && !downloadPlaybackBusy
     val podcastController = rememberPodcastController()
     val podcastState by podcastController.repository.state.collectAsState()
     val onPodcastDownloaded by rememberUpdatedState(onDownloaded)
@@ -849,6 +893,7 @@ private fun MichiRoot(
     if (folderUri == null) { OnboardingScreen(onChooseFolder); return }
     Scaffold(
         modifier = Modifier.imePadding(),
+        snackbarHost = { SnackbarHost(playbackMessages) },
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             Column(Modifier.fillMaxWidth()) {
@@ -880,8 +925,8 @@ private fun MichiRoot(
                 else -> when (destination) {
                     Destination.MUSIC -> LibraryScreen(songs, state, player, skin, if (section == AudioSection.PODCASTS) null else playlistName, resume, { state = state.copy(engaged = true) }, onChooseFolder, onRefresh, onSkinChange,
                         loading, notice, artworkRevision, onAllMusic, onDismissNotice, onDeleteSong, section, onSection, onClassify, playlistUri,
-                        podcastController, folderUri, tags = if (section == AudioSection.MUSIC) libraryTags else LibraryTags(tagsOf = libraryTags.tagsOf, onTags = libraryTags.onTags))
-                    Destination.SEARCH -> YouTubeScreen(searchController, onChooseFolder)
+                        podcastController, folderUri, onPlayDownloaded = playDownloaded, downloadPlaybackReady = downloadPlaybackReady, tags = if (section == AudioSection.MUSIC) libraryTags else LibraryTags(tagsOf = libraryTags.tagsOf, onTags = libraryTags.onTags))
+                    Destination.SEARCH -> YouTubeScreen(searchController, onChooseFolder, playDownloaded, downloadPlaybackReady)
                     Destination.PLAYLISTS -> PlaylistsScreen(
                         library.count { it.id !in podcastIds }, savedPlaylists, playlistUri,
                         onAllMusic = { onAllMusic(); destination = Destination.MUSIC },
@@ -935,6 +980,7 @@ private fun LibraryScreen(
     section: AudioSection = AudioSection.MUSIC, onSection: (AudioSection) -> Unit = {},
     onClassify: (Song) -> Unit = {}, playlistUri: Uri? = null,
     podcastController: PodcastController? = null, podcastFolder: Uri? = null,
+    onPlayDownloaded: ((String) -> Unit)? = null, downloadPlaybackReady: Boolean = true,
     tags: LibraryTags = LibraryTags(),
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -981,7 +1027,8 @@ private fun LibraryScreen(
         podcastContent = if (podcastController != null && podcastFolder != null && podcastNav.tab != PodcastTab.DOWNLOADED) {
             { podcastItems(podcastNav, podcastState, downloadProgress, podcastFolder,
                 { show, episode -> podcastController.download(show, episode, podcastFolder) }, podcastController::cancel, podcastController::seen, now = podcastNow,
-                showTags = { tags.showTagsOf(it.url) }, onEditShowTags = tags.onEditShowTags?.let { act -> { show -> act(show.url, show.title) } }) }
+                showTags = { tags.showTagsOf(it.url) }, onEditShowTags = tags.onEditShowTags?.let { act -> { show -> act(show.url, show.title) } },
+                onPlayDownloaded = onPlayDownloaded, playbackReady = downloadPlaybackReady) }
         } else null,
         podcastDownloads = if (podcastController != null && podcastFolder != null) {
             { podcastTransfers(podcastState, downloadProgress, podcastFolder, podcastController::retry, podcastController::cancel) }
@@ -1064,6 +1111,21 @@ internal fun resumePosition(positionMs: Long, durationMs: Long): Long = when {
 internal fun restoreQueueReady(sourceMatches: Boolean, requestedIds: List<String>, playerIds: List<String>): Boolean =
     sourceMatches && requestedIds.isNotEmpty() && requestedIds == playerIds
 internal fun canSynchronizeLibrary(loaded: Boolean, loading: Boolean, sourceMatches: Boolean): Boolean = loaded && !loading && sourceMatches
+/** Uses the same local service and separate music/podcast queues as the library. */
+internal fun playDownloadedSong(player: Player, target: Song, library: List<Song>, catalog: AudioCatalog) {
+    val podcast = catalog.isPodcast(target.id)
+    val queue = library.filter { catalog.isPodcast(it.id) == podcast }
+    val index = queue.indexOfFirst { it.id == target.id }
+    require(index >= 0) { "El archivo ya no está en la biblioteca." }
+    val position = if (podcast) episodeResumePosition(
+        if (player.currentMediaItem?.mediaId == target.id) player.currentPosition else catalog.position(target.id), target.durationMs
+    ) else 0L
+    if (podcast) { player.shuffleModeEnabled = false; player.repeatMode = Player.REPEAT_MODE_OFF }
+    player.setMediaItems(queue.map { it.asMediaItem(if (podcast) "Podcasts" else "Música") }, index, position)
+    player.prepare()
+    player.play()
+}
+
 private fun Song.asMediaItem(sourceName: String = "Música", playlistUri: Uri? = null) = MediaItem.Builder().setMediaId(id).setUri(uri)
     .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist(artist).setAlbumTitle(album)
         .setExtras(Bundle().apply { putLong("duration_ms", durationMs); putString("source_name", sourceName); putString("playlist_uri", playlistUri?.toString()) }).build()).build()

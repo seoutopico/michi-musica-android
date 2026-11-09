@@ -58,5 +58,75 @@
     "estado": "vigente",
     "fecha": "2026-10-21",
     "backlog": null
+  },
+  {
+    "id": "D-007",
+    "titulo": "Podcasts se escuchan descargados: sin streaming, sin aviso de datos móviles y sin descarga automática",
+    "contexto": "El plan MMA-047 proponía streaming con descarga opcional (B-002), avisar antes de descargar con datos móviles (B-007) y descargar automáticamente el último episodio de cada programa (B-008).",
+    "decision": "Aina descarta las tres el 21 de octubre de 2026: «la gracia es poder descargar el podcast», el aviso de datos móviles le da igual y no quiere descarga automática porque no es fiel a todos los capítulos y quiere elegir cuáles bajar. La descarga manual por episodio sigue siendo la forma de escuchar podcasts en Michi; el botón único de la fila (B-017) debe diseñarse sobre la descarga, no sobre el streaming.",
+    "alternativas": "Streaming con descarga opcional (descartado); descarga automática por programa con wifi (descartado).",
+    "estado": "vigente",
+    "fecha": "2026-10-21",
+    "backlog": "B-002"
+  },
+  {
+    "id": "D-008",
+    "titulo": "Mantener los kits compartidos de memorias y Git en Michi Android",
+    "contexto": "Aina pide actualizar el kit de memorias e instalar el kit de Git el 22 de octubre de 2026. El repositorio ya dispone de Git y memorias 1.0.0.",
+    "decision": "Aplicar memorias 1.1.0 y git 1.0.0 desde el repositorio compartido ../kits. Incorporar aprendizajes y su plantilla, actualizar el bloque de reglas y ambos revisores conservando las memorias y los cambios existentes. Mantener los hooks actuales y core.hooksPath=.githooks.",
+    "alternativas": "Reinicializar Git no procede: ya existe. Los kits agentes, arranque y paralelo quedan fuera de esta petición.",
+    "estado": "vigente",
+    "fecha": "2026-10-22",
+    "backlog": "B-018"
+  },
+  {
+    "id": "D-009",
+    "titulo": "Reproducir manualmente desde la descarga terminada",
+    "contexto": "Aina pide poder reproducir una canción o un podcast tras descargarlo y responde «vale» a la propuesta de mostrar Reproducir en el mismo sitio.",
+    "decision": "Al terminar una descarga, mostrar Reproducir en su fila de Buscar o Podcasts y reproducir el archivo local al pulsar. Conservar la descarga manual, la navegación y los componentes actuales; no iniciar audio automáticamente.",
+    "alternativas": "Reproducción automática al terminar: no elegida. Navegar a otra lista para buscar lo descargado: no resuelve la petición.",
+    "estado": "vigente",
+    "fecha": "2026-10-22",
+    "backlog": "B-019"
+  },
+  {
+    "id": "D-010",
+    "titulo": "Añadir ocupa el primer puesto en Tus programas",
+    "contexto": "Al estar al final de la fila, Añadir queda cada vez más lejos cuando se siguen más podcasts. Aina solicita moverlo al principio.",
+    "decision": "Mostrar Añadir como primer elemento de la fila horizontal de Tus programas, antes de cualquier portada. Mantener el acceso existente y el orden por publicación de los programas a continuación.",
+    "alternativas": "Mantener Añadir al final: dificulta su acceso al crecer la lista.",
+    "estado": "vigente",
+    "fecha": "2026-10-22",
+    "backlog": "B-020"
+  },
+  {
+    "id": "D-011",
+    "titulo": "Canales de YouTube: se sigue la lista automática de vídeos largos, no el feed del canal",
+    "contexto": "El feed Atom del canal mezcla vídeos largos y Shorts. En canales que publican clips, los Shorts aparecían como episodios y desplazaban a los programas enteros fuera de las 15 entradas que YouTube devuelve. Aina pide que solo aparezcan los episodios enteros porque afecta a varios canales.",
+    "decision": "Leer el feed Atom público de la lista automática UULF del canal (playlist_id=UULF + identificador sin UC), que YouTube limita a vídeos largos. Si YouTube no la sirve, volver al feed del canal y excluir los títulos con #Shorts. Sin cuentas, claves ni llamadas adicionales por vídeo.",
+    "alternativas": "Filtrar por duración consultando cada vídeo: una petición por vídeo y la duración no distingue un clip horizontal de un episodio corto. Leer la pestaña Vídeos del canal: HTML de casi 1 MB sin fechas exactas y con estructura cambiante. Filtrar solo por #Shorts en el título: no resuelve que los Shorts desplacen episodios del feed.",
+    "estado": "vigente",
+    "fecha": "2026-10-23",
+    "backlog": "B-024"
+  },
+  {
+    "id": "D-012",
+    "titulo": "La publicidad de los pódcast se pasa a mano con un botón «+5 s»; sin detección por IA",
+    "contexto": "El diagnóstico B-025 mostró que la publicidad va dentro del archivo (cosida por Megaphone o Acast, o grabada por el productor) y se propusieron B-026 (transcribir con OpenAI y saltar bloques) y B-027 (botones −15 s / +30 s y saltar el inicio por programa).",
+    "decision": "Aina, 6 de noviembre de 2026: «no compliquemos, pone un avanzar +05 y listo, ya le iré dando». Ahora suena muestra un botón «+5 s» junto a Siguiente cuando suena un pódcast; avanza cinco segundos por pulsación y no pasa del final. No se transcribe, no se envía audio a ningún servicio y el archivo no se toca. Si más adelante quiere otro salto, se cambia la constante FORWARD_STEP_MS.",
+    "alternativas": "Detección con transcripción e IA en la nube (descartada: coste y audio fuera del móvil); IA dentro del móvil (descartada: lenta); botones −15 s / +30 s y salto del inicio por programa (descartados: más de lo pedido).",
+    "estado": "vigente",
+    "fecha": "2026-11-06",
+    "backlog": "B-028"
+  },
+  {
+    "id": "D-013",
+    "titulo": "Pódcast en Ahora suena: Atrás 5 · Reproducir · Adelante 5 con los iconos Material, sin Anterior ni Siguiente",
+    "contexto": "El botón «+5 s» de 1.18.4 (círculo con texto) le pareció «terrible» a Aina y pidió ver cómo lo resuelven otros programas. La maqueta docs/mockups/podcasts/propuesta-avanzar-2026-11-06.html mostró Apple Podcasts, Spotify y Pocket Casts y tres filas posibles: A sin Anterior/Siguiente, B con cinco controles y C solo adelante.",
+    "decision": "Aina elige la A el 6 de noviembre de 2026. Con un pódcast sonando, la fila de controles es Atrás 5 · Reproducir/Pausa · Adelante 5 con los iconos Material replay_5 y forward_5 en la variante rellena de la app; Anterior y Siguiente quedan en el gesto de la carátula y en la notificación. Con música la fila no cambia. El salto es de 5 s en ambos sentidos (PODCAST_SKIP_MS); cambiarlo exige cambiar también los iconos (Material tiene 5, 10 y 30). Sustituye la disposición de D-012, que mantiene vigente el resto (sin IA, sin tocar el archivo).",
+    "alternativas": "B, cinco controles como Pocket Casts (descartada: más cargada); C, solo adelante (descartada: asimétrica); 10 o 30 segundos (no elegidos; Aina pidió 5).",
+    "estado": "vigente",
+    "fecha": "2026-11-06",
+    "backlog": "B-029"
   }
 ]

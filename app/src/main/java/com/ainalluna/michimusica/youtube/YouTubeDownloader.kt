@@ -22,6 +22,8 @@ internal fun availableMp3Name(filename: String, exists: (String) -> Boolean): St
     error("Ya hay demasiados archivos con ese nombre.")
 }
 
+data class SavedDownload(val folder: String, val uri: String, val filename: String)
+
 object YouTubeDownloader {
     suspend fun downloadMp3(
         context: Context,
@@ -29,7 +31,7 @@ object YouTubeDownloader {
         videoId: String,
         section: AudioSection = AudioSection.MUSIC,
         onProgress: (Int) -> Unit,
-    ): String = withContext(Dispatchers.IO) {
+    ): SavedDownload = withContext(Dispatchers.IO) {
         require(Regex("^[A-Za-z0-9_-]{11}$").matches(videoId)) { "El vídeo seleccionado no es válido." }
         val source = "https://www.youtube.com/watch?v=$videoId"
         val work = File(context.cacheDir, "michi-download-${UUID.randomUUID()}")
@@ -66,7 +68,7 @@ object YouTubeDownloader {
             throw failure
         }
         AudioCatalog(context).classify(target.uri.toString(), section)
-        target.name ?: safeName
+        SavedDownload(folderUri.toString(), target.uri.toString(), target.name ?: safeName)
         } finally { work.deleteRecursively() } // Private UUID directory owned by this operation.
     }
 }

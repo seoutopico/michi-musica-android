@@ -11,6 +11,7 @@ import org.xml.sax.helpers.DefaultHandler
 internal object YouTubePodcasts {
     private val channelId = Regex("UC[A-Za-z0-9_-]{22}")
     private val videoId = Regex("[A-Za-z0-9_-]{11}")
+    private val shortsTag = Regex("#shorts?\\b", RegexOption.IGNORE_CASE)
     private const val ATOM = "http://www.w3.org/2005/Atom"
     private const val YT = "http://www.youtube.com/xml/schemas/2015"
     private const val MEDIA = "http://search.yahoo.com/mrss/"
@@ -22,6 +23,18 @@ internal object YouTubePodcasts {
     fun channelUrl(id: String): String {
         require(channelId.matches(id)) { "El identificador del canal de YouTube no es válido." }
         return "https://www.youtube.com/channel/$id"
+    }
+
+    /** Feed Atom de todas las publicaciones del canal: mezcla vídeos largos y Shorts. */
+    fun channelFeedUrl(id: String): String {
+        require(channelId.matches(id)) { "El identificador del canal de YouTube no es válido." }
+        return "https://www.youtube.com/feeds/videos.xml?channel_id=$id"
+    }
+
+    /** Feed Atom de la lista automática «Videos» del canal (UULF…): solo vídeos largos, sin Shorts ni clips verticales (B-024). */
+    fun videosFeedUrl(id: String): String {
+        require(channelId.matches(id)) { "El identificador del canal de YouTube no es válido." }
+        return "https://www.youtube.com/feeds/videos.xml?playlist_id=UULF" + id.removePrefix("UC")
     }
 
     fun normalize(raw: String): String {
@@ -53,10 +66,13 @@ internal object YouTubePodcasts {
         return channelUrl(id)
     }
 
-    fun feed(raw: String): PodcastShow {
-        val url = resolve(raw) { PodcastNetwork.bytes(it, PodcastFeed.MAX_BYTES) }
+    fun feed(raw: String, fetch: (String) -> ByteArray = { PodcastNetwork.bytes(it, PodcastFeed.MAX_BYTES) }): PodcastShow {
+        val url = resolve(raw, fetch)
         val id = URI(url).path.substringAfterLast('/')
-        return parse(PodcastNetwork.bytes("https://www.youtube.com/feeds/videos.xml?channel_id=$id", PodcastFeed.MAX_BYTES), url)
+        // Los Shorts del feed del canal se colaban como episodios y desplazaban a los programas enteros fuera de las 15 entradas.
+        // Se lee la lista de vídeos largos; si YouTube no la sirve, se vuelve al feed del canal y se filtran los #Shorts por título.
+        val bytes = try { fetch(videosFeedUrl(id)) } catch (interrupted: InterruptedException) { throw interrupted } catch (_: Exception) { fetch(channelFeedUrl(id)) }
+        return parse(bytes, url)
     }
 
     fun parse(bytes: ByteArray, source: String): PodcastShow {
@@ -70,7 +86,7 @@ internal object YouTubePodcasts {
         val stack = mutableListOf<Pair<String, String>>()
         val texts = mutableListOf<StringBuilder>()
         var fields: MutableMap<String, String>? = null
-        var title = ""; var author = ""; var feedChannel = ""; var excluded = 0; var count = 0
+        var title = ""; var author = ""; var feedChannel = ""; var excluded = 0; var count = 0; var playlist = false
         val handler = object : DefaultHandler() {
             override fun resolveEntity(publicId: String?, systemId: String?): InputSource = error("Entidades externas no admitidas.")
             override fun startElement(uri: String, local: String, qName: String, attrs: Attributes) {
@@ -99,7 +115,7 @@ internal object YouTubePodcasts {
                         val t = plainPodcastText(item["title"].orEmpty()).take(500)
                         val d = plainPodcastText(item["description"].orEmpty()).take(4000)
                         val id = item["videoId"].orEmpty()
-                        if (restrictedPodcast(t, d)) excluded++
+                        if (restrictedPodcast(t, d) || shortsTag.containsMatchIn(t)) excluded++
                         else if (t.isNotBlank() && videoId.matches(id) && item["channelId"] == expectedChannel) {
                             episodes.add(PodcastEpisode(podcastId("youtube:$id"), t, d, "https://www.youtube.com/watch?v=$id",
                                 "audio/mpeg", podcastDate(item["published"].orEmpty()), 0, item["image"].orEmpty()))
@@ -110,6 +126,7 @@ internal object YouTubePodcasts {
                     if (uri == ATOM && local == "title" && stack.size == 1) title = plainPodcastText(value).take(500)
                     if (uri == ATOM && local == "name" && parent == (ATOM to "author")) author = plainPodcastText(value).take(500)
                     if (uri == YT && local == "channelId" && stack.size == 1) feedChannel = value
+                    if (uri == YT && local == "playlistId" && stack.size == 1) playlist = true
                 }
             }
         }
@@ -118,9 +135,11 @@ internal object YouTubePodcasts {
             setFeature("http://xml.org/sax/features/external-general-entities", false)
             setFeature("http://xml.org/sax/features/external-parameter-entities", false)
         }.newSAXParser().parse(ByteArrayInputStream(bytes), handler)
-        require(title.isNotBlank() && feedChannel in setOf(expectedChannel, expectedChannel.removePrefix("UC"))) { "La respuesta no corresponde al canal solicitado." }
+        // El feed de la lista se titula «Videos»; el nombre del programa es el autor (el canal).
+        val name = (if (playlist && author.isNotBlank()) author else title).trim()
+        require(name.isNotBlank() && feedChannel in setOf(expectedChannel, expectedChannel.removePrefix("UC"))) { "La respuesta no corresponde al canal solicitado." }
         val sorted = episodes.distinctBy { it.id }.sortedByDescending { it.published }
-        return PodcastShow(url, title, author, sorted.firstOrNull()?.image.orEmpty(), sorted, excluded = excluded)
+        return PodcastShow(url, name, author.trim(), sorted.firstOrNull()?.image.orEmpty(), sorted, excluded = excluded)
     }
 }
 

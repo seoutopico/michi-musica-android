@@ -48,3 +48,9 @@ Al añadir elementos a esta pantalla, no condicionar la presencia de una fila a 
 - **Dormir** (temporizador) como cuarto elemento de la fila de modos, en música y podcasts (`SleepTimerMode` en `ui/PodcastTimerControl.kt`). Inactivo: «Dormir» («Temporizador» no cabía en un cuarto de fila, aviso de Aina); activo: cuenta atrás o «Al final», en el acento del tema. La hoja y sus etiquetas se adaptan a música («Pausar la música», «Fin de la canción»). La fila de modos no cambia de altura al activarlo. La reserva de altura de la carátula es la misma (440 dp) para música y podcasts.
 
 Pendiente de observar en dispositivo (MMA-049). Previews del reproductor sin revisar tras este cambio.
+
+## Atrás 5 y Adelante 5 en pódcast — 1.18.5 (B-028, B-029, D-012, D-013)
+
+- Con un pódcast sonando, la fila de controles es Atrás 5 · Reproducir/Pausa · Adelante 5, como Apple Podcasts y Spotify (opción A de `mockups/podcasts/propuesta-avanzar-2026-11-06.html`, elegida por Aina). Iconos Material `replay_5` y `forward_5` rellenos (`ic_player_replay_5`, `ic_player_forward_5`), 38 dp dentro de botones de 56 dp, etiquetas accesibles «Atrás 5 segundos» y «Adelante 5 segundos»; se desactivan sin duración conocida. Anterior y Siguiente quedan en el gesto de la carátula y en la notificación.
+- Cada pulsación aplica `onSeek(skipSeekPosition(posición mostrada, duración, ±PODCAST_SKIP_MS))`: 5 000 ms, sin bajar de 0 ni pasar del final. Es el recurso contra la publicidad grabada en los episodios; Aina descartó la detección automática (`mockups/podcasts/propuesta-publi-2026-11-06.html`). El «+5 s» de texto de 1.18.4 duró una versión: le pareció «terrible».
+- Con música la pantalla no cambia. Pruebas en `PlayerSeekTest` (ambos sentidos, topes, duración desconocida).

@@ -9,6 +9,17 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/scripts/conciliar.py\" stop",
+            "timeout": 30
+          }
+        ]
+      }
     ]
   }
 }

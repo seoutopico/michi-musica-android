@@ -139,15 +139,21 @@ fun PlayerHome(song: Song, playing: Boolean, position: Long, duration: Long,
                 }
                 Text(if (duration > 0) "−${formatTime((duration - shownPosition).coerceAtLeast(0))}" else "—", fontSize = 12.sp, color = colors.onSurfaceVariant)
             }
+            // Pódcast: Atrás 5 · Reproducir · Adelante 5, como Apple Podcasts y Spotify (Aina elige la opción A, B-029, D-013).
+            // Anterior y Siguiente quedan en el gesto de la carátula y en la notificación. Con música la fila no cambia.
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onPrevious, Modifier.size(56.dp), enabled = ready && canPrevious) {
+                if (podcast) IconButton({ onSeek(skipSeekPosition(shownPosition, duration, -PODCAST_SKIP_MS)) }, Modifier.size(56.dp), enabled = ready && duration > 0) {
+                    HomeIcon(R.drawable.ic_player_replay_5, "Atrás 5 segundos", Modifier.size(38.dp))
+                } else IconButton(onPrevious, Modifier.size(56.dp), enabled = ready && canPrevious) {
                     HomeIcon(R.drawable.ic_player_skip_previous, "Anterior", Modifier.size(38.dp))
                 }
                 Button(onToggle, Modifier.size(76.dp), enabled = ready, shape = CircleShape, contentPadding = PaddingValues(0.dp)) {
                     HomeIcon(if (playing) R.drawable.ic_home_pause else R.drawable.ic_home_play_arrow,
                         if (playing) "Pausar" else "Reproducir", Modifier.size(40.dp), colors.onPrimary)
                 }
-                IconButton(onNext, Modifier.size(56.dp), enabled = ready && canNext) {
+                if (podcast) IconButton({ onSeek(skipSeekPosition(shownPosition, duration, PODCAST_SKIP_MS)) }, Modifier.size(56.dp), enabled = ready && duration > 0) {
+                    HomeIcon(R.drawable.ic_player_forward_5, "Adelante 5 segundos", Modifier.size(38.dp))
+                } else IconButton(onNext, Modifier.size(56.dp), enabled = ready && canNext) {
                     HomeIcon(R.drawable.ic_home_skip_next, "Siguiente", Modifier.size(38.dp))
                 }
             }
@@ -232,6 +238,15 @@ internal fun swipeTrackAction(totalDragPx: Float, thresholdPx: Float, canPreviou
     totalDragPx <= -thresholdPx && canNext -> 1
     totalDragPx >= thresholdPx && canPrevious -> -1
     else -> 0
+}
+
+/** Salto de los botones Atrás y Adelante de los pódcast (B-029). Si Aina quiere otro, cambiar aquí y los iconos replay/forward. */
+internal const val PODCAST_SKIP_MS = 5_000L
+
+/** Posición tras un salto: nunca antes de 0 ni después del final; sin duración conocida, solo se limita por abajo. */
+internal fun skipSeekPosition(position: Long, duration: Long, deltaMs: Long): Long {
+    val target = (position.coerceAtLeast(0) + deltaMs).coerceAtLeast(0)
+    return if (duration > 0) target.coerceAtMost(duration) else target
 }
 
 internal fun playerSeekPosition(fraction: Float, duration: Long): Long =

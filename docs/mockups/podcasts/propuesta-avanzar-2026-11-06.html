@@ -1,0 +1,149 @@
+<title>Avanzar en pódcast</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,500;0,700;1,500&family=Roboto:wght@400;500;700&display=swap">
+<style>
+  /* Maquetas de la fila de controles de Ahora suena con iconos Material reales (los mismos que la app). Medianoche, como la app. */
+  :root {
+    --bg: #FBF8FC; --fg: #1C1724; --muted: #5E5468; --line: #E3DAE8; --panel: #F3EEF6; --accent: #D14C7E; --warn: #B4571B;
+    --m-bg: #090A1B; --m-fg: #F8F5FA; --m-muted: #BEB0C2; --m-accent: #FF88AC; --m-surface: #1B1A33; --m-line: #2E2C4A; --m-dim: #8B7F93;
+    --serif: "Noto Serif", Georgia, "Times New Roman", serif; --sans: Roboto, "Segoe UI", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #141122; --fg: #F3EEF6; --muted: #B9ADC2; --line: #2B2640; --panel: #1C1830; --accent: #FF88AC; --warn: #F0A063; color-scheme: dark } }
+  :root[data-theme="dark"] { --bg: #141122; --fg: #F3EEF6; --muted: #B9ADC2; --line: #2B2640; --panel: #1C1830; --accent: #FF88AC; --warn: #F0A063; color-scheme: dark }
+  body { background: var(--bg); color: var(--fg); font-family: var(--sans); line-height: 1.5; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 48px; }
+  main { max-width: 1180px; margin: 0 auto; }
+  h1 { font-family: var(--serif); font-weight: 700; font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 0 0 8px; text-wrap: balance; }
+  h2 { font-family: var(--serif); font-weight: 500; font-size: 24px; margin: 44px 0 12px; text-wrap: balance; }
+  p, li { max-width: 68ch; }
+  .lead { color: var(--muted); font-size: 17px; margin: 0 0 20px; }
+  .eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+  .ic { fill: currentColor; display: block; }
+  .c { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; color: var(--m-fg); flex: none; }
+  .c.sm { width: 44px; height: 44px; color: var(--m-muted); }
+  .c.main { width: 76px; height: 76px; background: var(--m-accent); color: #2B0C1A; }
+  .c.main.small { width: 56px; height: 56px; }
+  .c.ring { border: 1.5px solid var(--m-dim); color: var(--m-muted); font-size: 14px; font-weight: 600; }
+  /* referencias */
+  .refs { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 8px; }
+  .ref { background: var(--m-bg); color: var(--m-fg); border-radius: 14px; padding: 14px 14px 12px; display: grid; gap: 6px; justify-items: center; }
+  .ref .refrow { display: flex; gap: 18px; align-items: center; justify-content: center; }
+  .ref b { font-size: 14px; margin-top: 4px; }
+  .ref span { font-size: 12px; color: var(--m-muted); text-align: center; }
+  /* móviles */
+  .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px; margin-top: 16px; align-items: start; }
+  .screen { display: grid; gap: 10px; justify-items: center; }
+  .screen > .label { text-align: center; }
+  .screen .label b { display: block; font-size: 15px; }
+  .screen.rec .label b::after { content: " · recomendada"; color: var(--accent); }
+  .screen .label span { color: var(--muted); font-size: 13px; }
+  .phone { width: 360px; max-width: 100%; height: 760px; background: var(--m-bg); color: var(--m-fg); border-radius: 36px; border: 6px solid #2A2740; box-shadow: 0 18px 40px rgba(20, 10, 40, .25); overflow: hidden; position: relative; font-family: var(--sans); }
+  .phone * { box-sizing: border-box; }
+  .status { height: 28px; display: flex; justify-content: space-between; padding: 6px 22px 0; font-size: 12px; color: var(--m-muted); }
+  .content { position: absolute; inset: 28px 0 66px 0; padding: 0 24px; overflow: hidden; }
+  .player-head { display: flex; justify-content: space-between; align-items: center; height: 56px; }
+  .player-head .h { font-family: var(--serif); font-weight: 700; font-size: 21px; }
+  .player-head .s { font-size: 12px; color: var(--m-muted); margin-top: 2px; }
+  .chev, .dots { width: 30px; text-align: center; font-size: 22px; color: var(--m-fg); }
+  .art { width: 180px; height: 180px; margin: 10px auto 14px; border-radius: 10px; background: linear-gradient(160deg, #3A2A3C, #0E0B14); display: grid; place-items: center; text-align: center; font-family: var(--serif); font-weight: 700; font-size: 18px; letter-spacing: .06em; color: #EDE6EA; }
+  .song { font-family: var(--serif); font-size: 24px; line-height: 30px; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .artist { font-size: 15px; color: var(--m-muted); margin-top: 6px; }
+  .slider { position: relative; height: 4px; background: var(--m-line); border-radius: 2px; margin: 22px 0 8px; }
+  .slider .done { position: absolute; left: 0; top: 0; bottom: 0; background: var(--m-accent); border-radius: 2px; }
+  .slider .knob { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; background: var(--m-accent); transform: translate(-50%, -50%); }
+  .times { display: flex; justify-content: space-between; font-size: 12px; color: var(--m-muted); font-variant-numeric: tabular-nums; }
+  .controls { display: flex; justify-content: space-evenly; align-items: center; margin: 14px 0 10px; }
+  .modes { display: flex; justify-content: space-between; font-size: 12px; color: var(--m-muted); margin-top: 14px; padding: 0 6px; }
+  .modes span::before { content: ""; display: block; width: 24px; height: 24px; border-radius: 6px; background: currentColor; opacity: .45; margin: 0 auto 6px; }
+  .nav { position: absolute; left: 0; right: 0; bottom: 0; height: 66px; border-top: 1px solid var(--m-line); display: flex; justify-content: space-around; align-items: center; font-size: 12px; color: var(--m-muted); background: var(--m-bg); }
+  .nav span.on { color: var(--m-accent); }
+  .nav span::before { content: ""; display: block; width: 22px; height: 22px; border-radius: 6px; background: currentColor; opacity: .55; margin: 0 auto 4px; }
+  /* tamaños */
+  .sizes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 8px; }
+  .size { background: var(--m-bg); color: var(--m-fg); border-radius: 14px; padding: 14px; display: grid; justify-items: center; gap: 4px; }
+  .size b { font-family: var(--serif); font-size: 20px; }
+  .size span { font-size: 12px; color: var(--m-muted); text-align: center; }
+  .decision { display: grid; gap: 10px; margin-top: 8px; }
+  .decision div { padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+  .decision b { display: block; margin-bottom: 2px; }
+  footer { margin-top: 44px; font-size: 13px; color: var(--muted); }
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="forward_5" viewBox="0 0 24 24"><path d="M18,13c0,3.31-2.69,6-6,6s-6-2.69-6-6s2.69-6,6-6v4l5-5l-5-5v4c-4.42,0-8,3.58-8,8c0,4.42,3.58,8,8,8c4.42,0,8-3.58,8-8 H18z"/><path d="M12.03,15.38c-0.44,0-0.58-0.31-0.6-0.56h-0.84c0.03,0.85,0.79,1.25,1.44,1.25c0.93,0,1.44-0.63,1.44-1.43 c0-1.33-0.97-1.44-1.3-1.44c-0.2,0-0.43,0.05-0.64,0.16l0.11-0.92h1.7v-0.71h-2.39l-0.25,2.17l0.67,0.17 c0.13-0.13,0.28-0.23,0.57-0.23c0.4,0,0.69,0.23,0.69,0.75C12.62,14.64,12.65,15.38,12.03,15.38z"/></symbol><symbol id="replay_5" viewBox="0 0 24 24"><path d="M12,5V1L7,6l5,5V7c3.31,0,6,2.69,6,6s-2.69,6-6,6s-6-2.69-6-6H4c0,4.42,3.58,8,8,8s8-3.58,8-8S16.42,5,12,5z"/><path d="M10.69,13.9l0.25-2.17h2.39v0.71h-1.7l-0.11,0.92c0.03-0.02,0.07-0.03,0.11-0.05s0.09-0.04,0.15-0.05 s0.12-0.03,0.18-0.04s0.13-0.02,0.2-0.02c0.21,0,0.39,0.03,0.55,0.1s0.3,0.16,0.41,0.28s0.2,0.27,0.25,0.45s0.09,0.38,0.09,0.6 c0,0.19-0.03,0.37-0.09,0.54s-0.15,0.32-0.27,0.45s-0.27,0.24-0.45,0.31s-0.39,0.12-0.64,0.12c-0.18,0-0.36-0.03-0.53-0.08 s-0.32-0.14-0.46-0.24s-0.24-0.24-0.32-0.39s-0.13-0.33-0.13-0.53h0.84c0.02,0.18,0.08,0.32,0.19,0.41s0.25,0.15,0.42,0.15 c0.11,0,0.2-0.02,0.27-0.06s0.14-0.1,0.18-0.17s0.08-0.15,0.11-0.25s0.03-0.2,0.03-0.31s-0.01-0.21-0.04-0.31 s-0.07-0.17-0.13-0.24s-0.13-0.12-0.21-0.15s-0.19-0.05-0.3-0.05c-0.08,0-0.15,0.01-0.2,0.02s-0.11,0.03-0.15,0.05 s-0.08,0.05-0.12,0.07s-0.07,0.06-0.1,0.09L10.69,13.9z"/></symbol><symbol id="forward_10" viewBox="0 0 24 24"><path d="M18,13c0,3.31-2.69,6-6,6s-6-2.69-6-6s2.69-6,6-6v4l5-5l-5-5v4c-4.42,0-8,3.58-8,8c0,4.42,3.58,8,8,8s8-3.58,8-8H18z"/><path d="M12.25,13.44v0.74c0,1.9,1.31,1.82,1.44,1.82c0.14,0,1.44,0.09,1.44-1.82v-0.74c0-1.9-1.31-1.82-1.44-1.82 C13.55,11.62,12.25,11.53,12.25,13.44z M14.29,13.32v0.97c0,0.77-0.21,1.03-0.59,1.03c-0.38,0-0.6-0.26-0.6-1.03v-0.97 c0-0.75,0.22-1.01,0.59-1.01C14.07,12.3,14.29,12.57,14.29,13.32z"/></symbol><symbol id="replay_10" viewBox="0 0 24 24"><path d="M11.99,5V1l-5,5l5,5V7c3.31,0,6,2.69,6,6s-2.69,6-6,6s-6-2.69-6-6h-2c0,4.42,3.58,8,8,8s8-3.58,8-8S16.41,5,11.99,5z"/><path d="M10.89,16h-0.85v-3.26l-1.01,0.31v-0.69l1.77-0.63h0.09V16z"/><path d="M15.17,14.24c0,0.32-0.03,0.6-0.1,0.82s-0.17,0.42-0.29,0.57s-0.28,0.26-0.45,0.33s-0.37,0.1-0.59,0.1 s-0.41-0.03-0.59-0.1s-0.33-0.18-0.46-0.33s-0.23-0.34-0.3-0.57s-0.11-0.5-0.11-0.82V13.5c0-0.32,0.03-0.6,0.1-0.82 s0.17-0.42,0.29-0.57s0.28-0.26,0.45-0.33s0.37-0.1,0.59-0.1s0.41,0.03,0.59,0.1c0.18,0.07,0.33,0.18,0.46,0.33 s0.23,0.34,0.3,0.57s0.11,0.5,0.11,0.82V14.24z M14.32,13.38c0-0.19-0.01-0.35-0.04-0.48s-0.07-0.23-0.12-0.31 s-0.11-0.14-0.19-0.17s-0.16-0.05-0.25-0.05s-0.18,0.02-0.25,0.05s-0.14,0.09-0.19,0.17s-0.09,0.18-0.12,0.31 s-0.04,0.29-0.04,0.48v0.97c0,0.19,0.01,0.35,0.04,0.48s0.07,0.24,0.12,0.32s0.11,0.14,0.19,0.17s0.16,0.05,0.25,0.05 s0.18-0.02,0.25-0.05s0.14-0.09,0.19-0.17s0.09-0.19,0.11-0.32s0.04-0.29,0.04-0.48V13.38z"/></symbol><symbol id="forward_30" viewBox="0 0 24 24"><path d="M18,13c0,3.31-2.69,6-6,6s-6-2.69-6-6s2.69-6,6-6v4l5-5l-5-5v4c-4.42,0-8,3.58-8,8c0,4.42,3.58,8,8,8s8-3.58,8-8H18z"/><path d="M10.06,15.38c-0.29,0-0.62-0.17-0.62-0.54H8.59c0,0.97,0.9,1.23,1.45,1.23c0.87,0,1.51-0.46,1.51-1.25 c0-0.66-0.45-0.9-0.71-1c0.11-0.05,0.65-0.32,0.65-0.92c0-0.21-0.05-1.22-1.44-1.22c-0.62,0-1.4,0.35-1.4,1.16h0.85 c0-0.34,0.31-0.48,0.57-0.48c0.59,0,0.58,0.5,0.58,0.54c0,0.52-0.41,0.59-0.63,0.59H9.56v0.66h0.45c0.65,0,0.7,0.42,0.7,0.64 C10.71,15.11,10.5,15.38,10.06,15.38z"/><path d="M13.85,11.68c-0.14,0-1.44-0.08-1.44,1.82v0.74c0,1.9,1.31,1.82,1.44,1.82c0.14,0,1.44,0.09,1.44-1.82V13.5 C15.3,11.59,13.99,11.68,13.85,11.68z M14.45,14.35c0,0.77-0.21,1.03-0.59,1.03c-0.38,0-0.6-0.26-0.6-1.03v-0.97 c0-0.75,0.22-1.01,0.59-1.01c0.38,0,0.6,0.26,0.6,1.01V14.35z"/></symbol><symbol id="replay_30" viewBox="0 0 24 24"><path d="M12,5V1L7,6l5,5V7c3.31,0,6,2.69,6,6s-2.69,6-6,6s-6-2.69-6-6H4c0,4.42,3.58,8,8,8s8-3.58,8-8S16.42,5,12,5z"/><path d="M9.56,13.49h0.45c0.21,0,0.37-0.05,0.48-0.16s0.16-0.25,0.16-0.43c0-0.08-0.01-0.15-0.04-0.22s-0.06-0.12-0.11-0.17 s-0.11-0.09-0.18-0.11s-0.16-0.04-0.25-0.04c-0.08,0-0.15,0.01-0.22,0.03s-0.13,0.05-0.18,0.1s-0.09,0.09-0.12,0.15 s-0.05,0.13-0.05,0.2H8.65c0-0.18,0.04-0.34,0.11-0.48s0.17-0.27,0.3-0.37s0.27-0.18,0.44-0.23s0.35-0.08,0.54-0.08 c0.21,0,0.41,0.03,0.59,0.08s0.33,0.13,0.46,0.23s0.23,0.23,0.3,0.38s0.11,0.33,0.11,0.53c0,0.09-0.01,0.18-0.04,0.27 s-0.07,0.17-0.13,0.25s-0.12,0.15-0.2,0.22s-0.17,0.12-0.28,0.17c0.24,0.09,0.42,0.21,0.54,0.39s0.18,0.38,0.18,0.61 c0,0.2-0.04,0.38-0.12,0.53s-0.18,0.29-0.32,0.39s-0.29,0.19-0.48,0.24s-0.38,0.08-0.6,0.08c-0.18,0-0.36-0.02-0.53-0.07 s-0.33-0.12-0.46-0.23s-0.25-0.23-0.33-0.38s-0.12-0.34-0.12-0.55h0.85c0,0.08,0.02,0.15,0.05,0.22s0.07,0.12,0.13,0.17 s0.12,0.09,0.2,0.11s0.16,0.04,0.25,0.04c0.1,0,0.19-0.01,0.27-0.04s0.15-0.07,0.2-0.12s0.1-0.11,0.13-0.18s0.04-0.15,0.04-0.24 c0-0.11-0.02-0.21-0.05-0.29s-0.08-0.15-0.14-0.2s-0.13-0.09-0.22-0.11s-0.18-0.04-0.29-0.04H9.56V13.49z"/><path d="M15.3,14.24c0,0.32-0.03,0.6-0.1,0.82s-0.17,0.42-0.29,0.57s-0.28,0.26-0.45,0.33s-0.37,0.1-0.59,0.1 s-0.41-0.03-0.59-0.1s-0.33-0.18-0.46-0.33s-0.23-0.34-0.3-0.57s-0.11-0.5-0.11-0.82V13.5c0-0.32,0.03-0.6,0.1-0.82 s0.17-0.42,0.29-0.57s0.28-0.26,0.45-0.33s0.37-0.1,0.59-0.1s0.41,0.03,0.59,0.1s0.33,0.18,0.46,0.33s0.23,0.34,0.3,0.57 s0.11,0.5,0.11,0.82V14.24z M14.45,13.38c0-0.19-0.01-0.35-0.04-0.48c-0.03-0.13-0.07-0.23-0.12-0.31s-0.11-0.14-0.19-0.17 s-0.16-0.05-0.25-0.05s-0.18,0.02-0.25,0.05s-0.14,0.09-0.19,0.17s-0.09,0.18-0.12,0.31s-0.04,0.29-0.04,0.48v0.97 c0,0.19,0.01,0.35,0.04,0.48s0.07,0.24,0.12,0.32s0.11,0.14,0.19,0.17s0.16,0.05,0.25,0.05s0.18-0.02,0.25-0.05 s0.14-0.09,0.19-0.17s0.09-0.19,0.11-0.32c0.03-0.13,0.04-0.29,0.04-0.48V13.38z"/></symbol><symbol id="skip_previous" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></symbol><symbol id="skip_next" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></symbol><symbol id="play_arrow" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol><symbol id="pause" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></symbol></svg>
+<main>
+  <p class="eyebrow">Michi Música · Android · 6 de noviembre de 2026</p>
+  <h1>Avanzar en pódcast</h1>
+  <p class="lead">El botón «+5 s» de 1.18.4 es un círculo con texto que no se parece a nada de la pantalla. Todos los reproductores de pódcast usan el mismo dibujo: una flecha circular con el número de segundos dentro, a los lados de Reproducir. Material lo tiene ya hecho, en el mismo estilo que los iconos de Michi.</p>
+
+  <h2>Así lo hacen otros</h2>
+  <div class="refs"><div class="ref"><div class="refrow"><span class="c"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2.2c0-.45-.54-.67-.85-.35L7.35 5.65c-.2.2-.2.51 0 .71l3.8 3.79c.31.31.85.09.85-.35V7c3.86 0 7 3.14 7 7s-3.14 7-7 7-7-3.14-7-7c0-.55-.45-1-1-1s-1 .45-1 1a9 9 0 1 0 9-9z" transform=""/><text x="12" y="16.6" text-anchor="middle" font-size="7.5" font-weight="700" font-family="Roboto, sans-serif" fill="currentColor" stroke="none">15</text></svg></span><span class="c main small"><svg class="ic " width="30" height="30" aria-hidden="true"><use href="#play_arrow"/></svg></span><span class="c"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2.2c0-.45-.54-.67-.85-.35L7.35 5.65c-.2.2-.2.51 0 .71l3.8 3.79c.31.31.85.09.85-.35V7c3.86 0 7 3.14 7 7s-3.14 7-7 7-7-3.14-7-7c0-.55-.45-1-1-1s-1 .45-1 1a9 9 0 1 0 9-9z" transform="translate(24 0) scale(-1 1)"/><text x="12" y="16.6" text-anchor="middle" font-size="7.5" font-weight="700" font-family="Roboto, sans-serif" fill="currentColor" stroke="none">30</text></svg></span></div><b>Apple Podcasts</b><span>Atrás 15 · adelante 30. Sin Anterior ni Siguiente.</span></div><div class="ref"><div class="refrow"><span class="c"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2.2c0-.45-.54-.67-.85-.35L7.35 5.65c-.2.2-.2.51 0 .71l3.8 3.79c.31.31.85.09.85-.35V7c3.86 0 7 3.14 7 7s-3.14 7-7 7-7-3.14-7-7c0-.55-.45-1-1-1s-1 .45-1 1a9 9 0 1 0 9-9z" transform=""/><text x="12" y="16.6" text-anchor="middle" font-size="7.5" font-weight="700" font-family="Roboto, sans-serif" fill="currentColor" stroke="none">15</text></svg></span><span class="c main small"><svg class="ic " width="30" height="30" aria-hidden="true"><use href="#play_arrow"/></svg></span><span class="c"><svg class="ic" width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2.2c0-.45-.54-.67-.85-.35L7.35 5.65c-.2.2-.2.51 0 .71l3.8 3.79c.31.31.85.09.85-.35V7c3.86 0 7 3.14 7 7s-3.14 7-7 7-7-3.14-7-7c0-.55-.45-1-1-1s-1 .45-1 1a9 9 0 1 0 9-9z" transform="translate(24 0) scale(-1 1)"/><text x="12" y="16.6" text-anchor="middle" font-size="7.5" font-weight="700" font-family="Roboto, sans-serif" fill="currentColor" stroke="none">15</text></svg></span></div><b>Spotify</b><span>Atrás 15 · adelante 15, a los lados de Reproducir.</span></div><div class="ref"><div class="refrow"><span class="c"><svg class="ic " width="34" height="34" aria-hidden="true"><use href="#replay_10"/></svg></span><span class="c main small"><svg class="ic " width="30" height="30" aria-hidden="true"><use href="#play_arrow"/></svg></span><span class="c"><svg class="ic " width="34" height="34" aria-hidden="true"><use href="#forward_30"/></svg></span></div><b>Pocket Casts</b><span>Atrás 10 · adelante 30 (se cambia en ajustes).</span></div><div class="ref"><div class="refrow"><span class="c"><svg class="ic " width="34" height="34" aria-hidden="true"><use href="#replay_10"/></svg></span><span class="c main small"><svg class="ic " width="30" height="30" aria-hidden="true"><use href="#play_arrow"/></svg></span><span class="c"><svg class="ic " width="34" height="34" aria-hidden="true"><use href="#forward_30"/></svg></span></div><b>Google Podcasts (ya cerrado)</b><span>Atrás 10 · adelante 30. El mismo icono de Material que usa Michi.</span></div></div>
+
+  <h2>Tres formas de ponerlo en Michi</h2>
+  <div class="screens">
+    
+    <div class="screen rec">
+      <div class="label"><b>A · Como Apple y Spotify</b><span>Atrás 5 · Reproducir · Adelante 5. Anterior y Siguiente se quedan en el gesto de la carátula y en la notificación.</span></div>
+      <div class="phone">
+        <div class="status"><span>13:06</span><span>5G · 63 %</span></div>
+        <div class="content">
+          <div class="player-head"><span class="chev">⌄</span><div style="text-align:center"><div class="h">Ahora suena</div><div class="s">Podcasts</div></div><span class="dots">⋮</span></div>
+          <div class="art">TERRORES<br>NOCTURNOS</div>
+          <div class="song">03X08 TRC | 3 versiones y un solo testigo: el novi…</div>
+          <div class="artist">Terrores Nocturnos</div>
+          <div class="slider"><span class="done" style="width:71%"></span><span class="knob" style="left:71%"></span></div>
+          <div class="times"><span>36:05</span><span>−14:36</span></div>
+          <div class="controls"><span class="c"><svg class="ic " width="38" height="38" aria-hidden="true"><use href="#replay_5"/></svg></span><span class="c main"><svg class="ic " width="40" height="40" aria-hidden="true"><use href="#play_arrow"/></svg></span><span class="c"><svg class="ic " width="38" height="38" aria-hidden="true"><use href="#forward_5"/></svg></span></div>
+          <div class="modes"><span>Azar</span><span>Repetir</span><span>Letra</span><span>Dormir</span></div>
+        </div>
+        <div class="nav"><span class="on">Biblioteca</span><span>Buscar</span><span>Listas</span></div>
+      </div>
+    </div>
+    
+    <div class="screen">
+      <div class="label"><b>B · Como Pocket Casts</b><span>Anterior · Atrás 5 · Reproducir · Adelante 5 · Siguiente. Cinco controles, los de los extremos más pequeños.</span></div>
+      <div class="phone">
+        <div class="status"><span>13:06</span><span>5G · 63 %</span></div>
+        <div class="content">
+          <div class="player-head"><span class="chev">⌄</span><div style="text-align:center"><div class="h">Ahora suena</div><div class="s">Podcasts</div></div><span class="dots">⋮</span></div>
+          <div class="art">TERRORES<br>NOCTURNOS</div>
+          <div class="song">03X08 TRC | 3 versiones y un solo testigo: el novi…</div>
+          <div class="artist">Terrores Nocturnos</div>
+          <div class="slider"><span class="done" style="width:71%"></span><span class="knob" style="left:71%"></span></div>
+          <div class="times"><span>36:05</span><span>−14:36</span></div>
+          <div class="controls"><span class="c sm"><svg class="ic " width="30" height="30" aria-hidden="true"><use href="#skip_previous"/></svg></span><span class="c"><svg class="ic " width="34" height="34" aria-hidden="true"><use href="#replay_5"/></svg></span><span class="c main"><svg class="ic " width="40" height="40" aria-hidden="true"><use href="#play_arrow"/></svg></span><span class="c"><svg class="ic " width="34" height="34" aria-hidden="true"><use href="#forward_5"/></svg></span><span class="c sm"><svg class="ic " width="30" height="30" aria-hidden="true"><use href="#skip_next"/></svg></span></div>
+          <div class="modes"><span>Azar</span><span>Repetir</span><span>Letra</span><span>Dormir</span></div>
+        </div>
+        <div class="nav"><span class="on">Biblioteca</span><span>Buscar</span><span>Listas</span></div>
+      </div>
+    </div>
+    
+    <div class="screen">
+      <div class="label"><b>C · Solo adelante</b><span>Anterior · Reproducir · Adelante 5. Es lo que pediste, con el icono bueno; la fila queda asimétrica.</span></div>
+      <div class="phone">
+        <div class="status"><span>13:06</span><span>5G · 63 %</span></div>
+        <div class="content">
+          <div class="player-head"><span class="chev">⌄</span><div style="text-align:center"><div class="h">Ahora suena</div><div class="s">Podcasts</div></div><span class="dots">⋮</span></div>
+          <div class="art">TERRORES<br>NOCTURNOS</div>
+          <div class="song">03X08 TRC | 3 versiones y un solo testigo: el novi…</div>
+          <div class="artist">Terrores Nocturnos</div>
+          <div class="slider"><span class="done" style="width:71%"></span><span class="knob" style="left:71%"></span></div>
+          <div class="times"><span>36:05</span><span>−14:36</span></div>
+          <div class="controls"><span class="c"><svg class="ic " width="38" height="38" aria-hidden="true"><use href="#skip_previous"/></svg></span><span class="c main"><svg class="ic " width="40" height="40" aria-hidden="true"><use href="#play_arrow"/></svg></span><span class="c"><svg class="ic " width="38" height="38" aria-hidden="true"><use href="#forward_5"/></svg></span></div>
+          <div class="modes"><span>Azar</span><span>Repetir</span><span>Letra</span><span>Dormir</span></div>
+        </div>
+        <div class="nav"><span class="on">Biblioteca</span><span>Buscar</span><span>Listas</span></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Cuántos segundos</h2>
+  <p>El número va dentro del icono, así que se ve de un vistazo. Material trae 5, 10 y 30.</p>
+  <div class="sizes"><div class="size"><span class="c"><svg class="ic " width="38" height="38" aria-hidden="true"><use href="#forward_5"/></svg></span><b>5 s</b><span>lo que pediste; una cuña de 45 s son 9 toques</span></div><div class="size"><span class="c"><svg class="ic " width="38" height="38" aria-hidden="true"><use href="#forward_10"/></svg></span><b>10 s</b><span>el habitual para atrás</span></div><div class="size"><span class="c"><svg class="ic " width="38" height="38" aria-hidden="true"><use href="#forward_30"/></svg></span><b>30 s</b><span>el habitual para adelante; una cuña, 1 o 2 toques</span></div></div>
+
+  <h2>Decisiones para Aina</h2>
+  <div class="decision">
+    <div><b>¿A, B o C?</b>Recomendación: A. Es lo que ya conoces de otras apps, queda simétrica y los pódcast suenan de uno en uno, así que Anterior y Siguiente apenas se usan ahí. Con música la fila sigue como hoy.</div>
+    <div><b>¿También atrás?</b>Recomendación: sí. Si te pasas de la publi, un toque atrás; es lo que hace todo el mundo.</div>
+    <div><b>¿5, 10 o 30?</b>Pediste 5. Si quieres pasar una cuña con uno o dos toques, 30 adelante y 10 atrás es lo habitual. Se cambia en una línea, también después.</div>
+  </div>
+
+  <footer>Maquetas en CSS a escala 1:1 (360 dp). Iconos Material (Apache 2.0) en su variante rellena, la misma que usan Anterior, Reproducir y Siguiente en la app. Los controles de las apps de referencia están redibujados con esos iconos; sus colores y tipografías no se copian.</footer>
+</main>

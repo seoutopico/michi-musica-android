@@ -17,6 +17,27 @@ class YouTubePodcastsTest {
     private fun feed(entries: String) = """<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/">
         <yt:channelId>${channel.removePrefix("UC")}</yt:channelId><title>Charlas</title><author><name>Autor</name></author>$entries</feed>"""
     private fun parse(xml: String) = YouTubePodcasts.parse(xml.toByteArray(), url)
+    /** Feed de la lista automática UULF: se titula «Videos», lleva `yt:playlistId` y el canal completo con UC. */
+    private fun playlistFeed(entries: String) = """<feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/">
+        <id>yt:playlist:UULF${channel.removePrefix("UC")}</id><yt:playlistId>UULF${channel.removePrefix("UC")}</yt:playlistId><yt:channelId>$channel</yt:channelId>
+        <title>Videos</title><author><name>Charlas </name><uri>$url</uri></author>$entries</feed>"""
+
+    @Test fun followsLongVideosListAndFallsBackToChannelFeed() {
+        val requested = mutableListOf<String>()
+        val show = YouTubePodcasts.feed("$url/videos") { requested += it; playlistFeed(entry()).toByteArray() }
+        assertEquals(listOf("https://www.youtube.com/feeds/videos.xml?playlist_id=UULF${channel.removePrefix("UC")}"), requested)
+        assertEquals("Charlas", show.title); assertEquals("Charlas", show.author); assertEquals(1, show.episodes.size)
+        requested.clear()
+        val fallback = YouTubePodcasts.feed(url) { requested += it; if (it.contains("playlist_id")) error("404") else feed(entry() + entry("aaaaaaaaaaa", "Un clip #Shorts")).toByteArray() }
+        assertEquals(listOf("https://www.youtube.com/feeds/videos.xml?playlist_id=UULF${channel.removePrefix("UC")}", "https://www.youtube.com/feeds/videos.xml?channel_id=$channel"), requested)
+        assertEquals(listOf("Una charla"), fallback.episodes.map { it.title }); assertEquals(1, fallback.excluded)
+        assertTrue(runCatching { YouTubePodcasts.feed(url) { throw InterruptedException() } }.exceptionOrNull() is InterruptedException)
+    }
+
+    @Test fun shortsTagsAreExcludedWhateverTheCase() {
+        val show = parse(feed(entry() + entry("aaaaaaaaaaa", "Lo mejor #shorts") + entry("bbbbbbbbbbb", "Resumen #SHORT") + entry("ccccccccccc", "Shorts de cine")))
+        assertEquals(listOf("Shorts de cine", "Una charla"), show.episodes.map { it.title }.sorted()); assertEquals(2, show.excluded)
+    }
 
     @Test fun resolvesHandleAndTabsToSameChannelWithoutFollowingVideoLinks() {
         for (suffix in listOf("", "/videos", "/podcasts", "/streams", "/shorts", "/featured")) {

@@ -1,0 +1,14 @@
+{
+  "memorias": {
+    "version": "1.1.0",
+    "aplicado": "2026-10-22"
+  },
+  "git": {
+    "version": "1.0.0",
+    "aplicado": "2026-10-22"
+  },
+  "piezas": {
+    "version": "1.0.0",
+    "aplicado": "2026-10-23"
+  }
+}

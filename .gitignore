@@ -17,3 +17,4 @@ dist/
 release.properties
 signing.properties
 __pycache__/
+*.tmp

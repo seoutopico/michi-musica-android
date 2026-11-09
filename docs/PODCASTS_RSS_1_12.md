@@ -92,3 +92,15 @@ Sustituye el recorrido de la sección descrito arriba (Siguiendo · Novedades ·
 - Filas: portada 48 dp, título en dos líneas, línea de datos (Nuevo/Escuchado · fecha · duración) y la acción de descarga. El paso 3 de la propuesta (botón único de reproducir) llegará con el streaming.
 
 Código: `PodcastHeader`, `PodcastTile`, `podcastEntries`, `podcastEmptyMessage` y `PodcastFilter` en `podcasts/PodcastHome.kt`; `hideChrome` en `ui/LibraryHome.kt`. Propuesta de referencia: `mockups/podcasts/propuesta-podcasts-2026-10-21.html`. Comprobado en el OPPO el 21 de octubre en Medianoche al 100 %.
+
+## Reproducir desde el episodio descargado — 1.18.1 (B-019, D-009)
+
+El estado descargado de cada fila ofrece **Reproducir** en el mismo lugar que ocupaba Descargar. Al pulsar se reproduce ese archivo local y se conserva la página del programa o la lista que se estaba consultando. Al terminar la descarga no comienza a sonar por sí solo. Si ya se había empezado el episodio, se retoma su posición; si estaba finalizado, empieza desde cero. Sigue usando el servicio y los controles del sistema.
+
+Un episodio reclasificado como música mantiene «Guardado en Música» y también permite reproducirlo, usando su clasificación actual. Las descargas en cola, progreso, cancelación y reintento mantienen su comportamiento. Esto resuelve la acción posterior a la descarga; no implementa el rediseño completo del botón redondo propuesto en B-017, que sigue propuesto. La referencia anterior al streaming como dependencia es histórica: D-007 lo descartó.
+
+## Añadir al principio — 1.18.2 (B-020, D-010)
+
+Por petición de Aina, **Añadir es siempre el primer elemento de Tus programas**, antes de las portadas; sustituye su posición al final descrita en 1.18.0. Los programas mantienen el orden por última publicación. Conserva el diseño y abre el mismo diálogo Añadir podcast.
+
+Comprobado en OPPO con varios programas seguidos: visible al entrar, diálogo accesible, icono y etiqueta completos en Medianoche al 100 % y 130 %. Escala original restaurada. Test/lint/assembleDebug correctos e instalación con datos conservados.

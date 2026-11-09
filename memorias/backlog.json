@@ -13,13 +13,13 @@
   {
     "id": "B-002",
     "titulo": "Escuchar podcasts en streaming con descarga opcional",
-    "descripcion": "Reproducir el enlace público del episodio sin descargarlo; la descarga pasa a ser opcional desde el menú de la fila. Es lo que más cambia el uso diario y lo que permite el botón único de reproducir de la propuesta visual. Paso 3 del plan de podcasts (MMA-047).",
+    "descripcion": "Reproducir el enlace público del episodio sin descargarlo; la descarga pasa a ser opcional desde el menú de la fila. Es lo que más cambia el uso diario y lo que permite el botón único de reproducir de la propuesta visual. Paso 3 del plan de podcasts (MMA-047). Descartada por Aina el 21 de octubre de 2026 (D-007): «la gracia es poder descargar el podcast»; la descarga sigue siendo la forma de escuchar.",
     "tipo": "propuesta",
-    "estado": "propuesto",
+    "estado": "descartado",
     "prioridad": "alta",
     "origen": "agente",
     "creado": "2026-10-21",
-    "decision": null
+    "decision": "D-007"
   },
   {
     "id": "B-003",
@@ -68,24 +68,24 @@
   {
     "id": "B-007",
     "titulo": "Aviso antes de descargar con datos móviles y recordar la preferencia",
-    "descripcion": "Paso 4 del plan de podcasts. Evitar descargas grandes sin wifi sin que la persona lo sepa; una sola pregunta con «No volver a preguntar».",
+    "descripcion": "Paso 4 del plan de podcasts. Evitar descargas grandes sin wifi sin que la persona lo sepa; una sola pregunta con «No volver a preguntar». Descartada por Aina el 21 de octubre de 2026 (D-007): a Aina le da igual el aviso de datos móviles.",
     "tipo": "propuesta",
-    "estado": "propuesto",
+    "estado": "descartado",
     "prioridad": "media",
     "origen": "agente",
     "creado": "2026-10-21",
-    "decision": null
+    "decision": "D-007"
   },
   {
     "id": "B-008",
     "titulo": "Descarga automática opcional del último episodio de cada programa",
-    "descripcion": "Paso 6 del plan de podcasts (la parte de marcar escuchados ya está hecha en 1.17.2). Ajuste por programa, solo con wifi, y limpieza de los antiguos escuchados.",
+    "descripcion": "Paso 6 del plan de podcasts (la parte de marcar escuchados ya está hecha en 1.17.2). Ajuste por programa, solo con wifi, y limpieza de los antiguos escuchados. Descartada por Aina el 21 de octubre de 2026 (D-007): no es fiel a todos los capítulos y quiere elegir cuáles descargar.",
     "tipo": "propuesta",
-    "estado": "propuesto",
+    "estado": "descartado",
     "prioridad": "baja",
     "origen": "agente",
     "creado": "2026-10-21",
-    "decision": null
+    "decision": "D-007"
   },
   {
     "id": "B-009",
@@ -178,12 +178,144 @@
   {
     "id": "B-017",
     "titulo": "Podcasts: botón único de reproducir en cada fila (paso 3 del rediseño)",
-    "descripcion": "Sustituir la acción de descarga de cada fila por un botón redondo que reproduce (relleno si está descargado, marca si está escuchado) y mover la descarga al menú de la fila. Depende del streaming (B-002). Comprobar también Podcasts en Rosa y al 130 % (B-006).",
+    "descripcion": "Sustituir la acción de descarga de cada fila por un botón redondo único (relleno si está descargado, marca si está escuchado). El streaming (B-002) se descartó el 21 de octubre (D-007), así que ya no depende de él: hay que replantear el botón sobre la descarga (por ejemplo, descargar y reproducir al terminar, o reproducir si ya está descargado). Comprobar también Podcasts en Rosa y al 130 % (B-006).",
     "tipo": "tarea",
     "estado": "propuesto",
     "prioridad": "media",
     "origen": "agente",
     "creado": "2026-10-21",
     "decision": "D-005"
+  },
+  {
+    "id": "B-018",
+    "titulo": "Actualizar el kit de memorias e instalar el kit de Git",
+    "descripcion": "Petición de Aina del 22 de octubre: actualizar memorias desde el kit compartido e instalar git en Michi Android, conservando memorias, configuración y cambios previos; verificar los hooks y las plantillas.",
+    "tipo": "tarea",
+    "estado": "hecho",
+    "prioridad": "media",
+    "origen": "aina",
+    "creado": "2026-10-22",
+    "decision": "D-008"
+  },
+  {
+    "id": "B-019",
+    "titulo": "Reproducir una canción o un podcast desde su descarga",
+    "descripcion": "Aina pide poder reproducir una canción o un podcast al descargarlo. Revisar los flujos de Buscar y Podcasts y permitir pasar de la descarga a la reproducción. Pendiente concretar con Aina si quiere un botón Reproducir al terminar o reproducción automática. Relacionado con B-017, sin aceptar el resto de su rediseño.",
+    "tipo": "tarea",
+    "estado": "hecho",
+    "prioridad": "alta",
+    "origen": "aina",
+    "creado": "2026-10-22",
+    "decision": "D-009"
+  },
+  {
+    "id": "B-020",
+    "titulo": "Poner Añadir primero en la fila de podcasts",
+    "descripcion": "Aina pide que Añadir sea siempre el primer elemento de Tus programas para acceder sin recorrer todos los podcasts seguidos. Conservar el resto del diseño y el orden de los programas.",
+    "tipo": "tarea",
+    "estado": "hecho",
+    "prioridad": "alta",
+    "origen": "aina",
+    "creado": "2026-10-22",
+    "decision": "D-010"
+  },
+  {
+    "id": "B-021",
+    "titulo": "Diagnosticar por qué no aparece un podcast en el buscador",
+    "descripcion": "Aina pide revisar el buscador porque no encuentra un programa cuyo nombre llega como «folio aligeheria c». Revisar el flujo y sus fuentes, confirmar el nombre y contrastar los resultados reales antes de atribuir una causa o proponer cambios.",
+    "tipo": "tarea",
+    "estado": "hecho",
+    "prioridad": "alta",
+    "origen": "aina",
+    "creado": "2026-10-23",
+    "decision": null
+  },
+  {
+    "id": "B-022",
+    "titulo": "Resolver la incorporación de Folio de Alighieria y los límites de búsqueda por Spotify",
+    "descripcion": "Diagnóstico B-021: el enlace público de Spotify identifica Folio de Alighieria, pero Michi solo extrae el título y lo busca en Apple. Las consultas reales Folio, Folio Alighieria y Alighieria no devuelven ese programa; ampliar Folio a 200 resultados en ES y US tampoco lo encuentra. No se ha localizado un RSS verificable. Queda pendiente incorporar este programa; cualquier ampliación de proveedores o cambio del flujo requiere aprobación de Aina. Evidencia y límites en docs/HISTORIAL_CAMBIOS.md, 2026-10-23.",
+    "tipo": "propuesta",
+    "estado": "propuesto",
+    "prioridad": "alta",
+    "origen": "agente",
+    "creado": "2026-10-23",
+    "decision": null
+  },
+  {
+    "id": "B-023",
+    "titulo": "Enlace de Spotify: filtrar por título exacto y avisar cuando el programa solo esté en Spotify o YouTube",
+    "descripcion": "Hoy un enlace de Spotify se convierte en una búsqueda por título en Apple y devuelve programas ajenos con el mismo nombre (12 «Folio» que no son el de Alighieria) como si resolvieran el enlace. Propuesta: leer título y editor del embed público de Spotify, mostrar solo los resultados de Apple con el mismo título y, si no hay ninguno, decir «Este programa solo está en Spotify. Si también se publica en YouTube, pega el enlace de su canal». Sin proveedores nuevos ni claves; Apple sigue siendo el directorio (D-004). Caso que lo motiva: B-022.",
+    "tipo": "propuesta",
+    "estado": "propuesto",
+    "prioridad": "media",
+    "origen": "agente",
+    "creado": "2026-10-23",
+    "decision": null
+  },
+  {
+    "id": "B-024",
+    "titulo": "Canales de YouTube: seguir solo los vídeos largos, sin Shorts ni clips",
+    "descripcion": "Aina pide que al seguir un canal de YouTube como pódcast no aparezcan los clips, solo los episodios enteros, porque no es un único canal con este problema. Comprobado con Folio: de 15 publicaciones del feed del canal, 11 eran Shorts y además desplazaban episodios reales fuera del límite de 15. Solución: leer la lista automática de vídeos largos de YouTube (UULF) en lugar del feed del canal, con el feed del canal como respaldo y los títulos con #Shorts excluidos.",
+    "tipo": "tarea",
+    "estado": "hecho",
+    "prioridad": "alta",
+    "origen": "aina",
+    "creado": "2026-10-23",
+    "decision": "D-011"
+  },
+  {
+    "id": "B-025",
+    "titulo": "Diagnosticar de dónde sale la publicidad de los pódcast descargados",
+    "descripcion": "Aina avisa de que los pódcast que baja Michi traen publicidad, sobre todo los añadidos por nombre (directorio de Apple). Comprobado el 6 de noviembre de 2026 descargando desde el PC por la misma vía que la app: Apple solo da el RSS; el audio lo sirve el alojador del programa. Criminopatía (Megaphone/Spotify) llega con tres bloques de cuñas cosidos por el servidor (inicio 0:00–1:13, mitad 18:36–19:21 y final 45:17–47:13; 3 min 52 s de 47:13) y Entiende tu mente (Acast) con 82 s de más y un anuncio leído por los presentadores. Días Extraños (descarga pública de iVoox) y Nadie Sabe Nada (Prisa) bajan limpios y al segundo del RSS. SponsorBlock no cubre los canales de YouTube seguidos (0 de 8 vídeos). No existe una dirección «sin publi»: hay que localizar los bloques dentro del audio. Evidencia en docs/HISTORIAL_CAMBIOS.md (2026-11-06), propuesta visual en docs/mockups/podcasts/propuesta-publi-2026-11-06.html y clips para escuchar en la carpeta de capturas de Aina (publi-podcasts-2026-11-06).",
+    "tipo": "tarea",
+    "estado": "hecho",
+    "prioridad": "alta",
+    "origen": "aina",
+    "creado": "2026-11-06",
+    "decision": null
+  },
+  {
+    "id": "B-026",
+    "titulo": "Saltar la publicidad de los episodios descargados detectándola con transcripción e IA",
+    "descripcion": "Tras descargar un episodio, Michi lo transcribe y pide al modelo (con la clave de OpenAI que ya guarda Ajustes › Etiquetas e IA) qué bloques son publicidad; guarda los intervalos junto a la descarga y, al reproducir, Ahora suena los salta solos y los muestra en gris sobre la barra, con una ficha «Publi saltada · N bloques · M min» y la opción de oírlos. El archivo no se recorta. Coste orientativo: 0,20–0,35 € por hora de episodio (transcripción) más céntimos de clasificación; el audio del episodio viaja a OpenAI, lo que exige revisar el principio de privacidad (B-012). Alternativa futura: transcripción en el propio móvil (whisper.cpp), gratis y privada pero lenta y con peor castellano. Validación previa en el PC con el episodio 166 de Criminopatía: tres bloques localizados por transcripción y versión sin publi generada para escucharla; ver la propuesta visual. Requiere decisión de Aina. Descartada por Aina el 6 de noviembre de 2026 (D-012): «no compliquemos», solo quiere un botón de avanzar +5 s e ir pulsándolo.",
+    "tipo": "propuesta",
+    "estado": "descartado",
+    "prioridad": "alta",
+    "origen": "agente",
+    "creado": "2026-11-06",
+    "decision": "D-012"
+  },
+  {
+    "id": "B-027",
+    "titulo": "Saltar publicidad a mano: botones de avance en Ahora suena y saltar el inicio por programa",
+    "descripcion": "Sin IA ni coste: botones «−15 s» y «+30 s» en Ahora suena para pódcast (ya funcionan en los controles del sistema) y un ajuste por programa «Saltar los primeros N segundos». No encuentra la publicidad por sí mismo; la hace más llevadera. Compatible con B-026 y útil mientras esa no exista o para programas sin IA activada. Descartada por Aina el 6 de noviembre de 2026 (D-012): «no compliquemos», solo quiere un botón de avanzar +5 s e ir pulsándolo.",
+    "tipo": "propuesta",
+    "estado": "descartado",
+    "prioridad": "media",
+    "origen": "agente",
+    "creado": "2026-11-06",
+    "decision": "D-012"
+  },
+  {
+    "id": "B-028",
+    "titulo": "Botón «+5 s» en Ahora suena para pasar la publicidad de los pódcast a mano",
+    "descripcion": "Aina, ante la propuesta de detectar la publicidad (B-026/B-027), responde «no compliquemos: pon un avanzar +05 y listo, ya le iré dando». Un botón redondo «+5 s» junto a Siguiente, solo cuando suena un pódcast, que avanza cinco segundos sin pasar del final. Sin IA, sin detección y sin cambios en el archivo. Versión 1.18.4 (41).",
+    "tipo": "tarea",
+    "estado": "hecho",
+    "prioridad": "alta",
+    "origen": "aina",
+    "creado": "2026-11-06",
+    "decision": "D-012"
+  },
+  {
+    "id": "B-029",
+    "titulo": "Rehacer el botón de avanzar de los pódcast con el icono estándar y la fila de controles de otros reproductores",
+    "descripcion": "Aina ve el botón «+5 s» de 1.18.4 (círculo con texto) y lo rechaza: «estéticamente, ¿cómo lo resuelven otros programas? Porque es terrible». Propuesta visual con los iconos Material forward_5/replay_5 (variante rellena, la misma que Anterior y Siguiente) y tres filas: A como Apple y Spotify (atrás · reproducir · adelante, sin Anterior/Siguiente en pódcast), B como Pocket Casts (cinco controles) y C solo adelante. Pendientes de Aina: A/B/C, si también atrás y cuántos segundos (5, 10 o 30). Maqueta: docs/mockups/podcasts/propuesta-avanzar-2026-11-06.html. Aina elige la A («La a»). Hecho en 1.18.5 (42): iconos ic_player_replay_5 e ic_player_forward_5, fila Atrás 5 · Reproducir · Adelante 5 solo con pódcast, función skipSeekPosition.",
+    "tipo": "tarea",
+    "estado": "hecho",
+    "prioridad": "alta",
+    "origen": "aina",
+    "creado": "2026-11-06",
+    "decision": "D-013"
   }
 ]

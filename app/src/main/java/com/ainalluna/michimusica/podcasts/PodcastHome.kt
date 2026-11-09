@@ -133,9 +133,6 @@ fun PodcastHeader(nav: PodcastNavigation, state: PodcastState, refreshing: Boole
                 }
             }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(top = 4.dp, bottom = 10.dp)) {
-                items(podcastsByLatest(state.shows, now), key = { it.url }) { show ->
-                    PodcastTile(show, show.episodes.count { it.isUnseenRecent(now) }) { nav.showUrl = show.url; nav.query = "" }
-                }
                 item(key = "add") {
                     Column(Modifier.width(72.dp).clickable(enabled = ready, role = Role.Button, onClick = { nav.add = true }), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.size(72.dp).background(colors.surfaceContainerHigh, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
@@ -143,6 +140,9 @@ fun PodcastHeader(nav: PodcastNavigation, state: PodcastState, refreshing: Boole
                         }
                         Text("Añadir", Modifier.padding(top = 5.dp), fontSize = 11.sp, color = colors.primary, textAlign = TextAlign.Center)
                     }
+                }
+                items(podcastsByLatest(state.shows, now), key = { it.url }) { show ->
+                    PodcastTile(show, show.episodes.count { it.isUnseenRecent(now) }) { nav.showUrl = show.url; nav.query = "" }
                 }
             }
             val newCount = state.shows.sumOf { s -> s.episodes.count { it.isRecent(now) && it.id !in s.listened } }
@@ -235,7 +235,8 @@ fun LazyListScope.podcastTransfers(state: PodcastState, progress: Map<String, In
 fun LazyListScope.podcastItems(nav: PodcastNavigation, state: PodcastState, progress: Map<String, Int>, folder: Uri,
                               onDownload: (PodcastShow, PodcastEpisode) -> Unit, onCancel: (String) -> Unit, onSeen: (String?) -> Unit,
                               now: Long = System.currentTimeMillis(),
-                              showTags: (PodcastShow) -> Set<String> = { emptySet() }, onEditShowTags: ((PodcastShow) -> Unit)? = null) {
+                              showTags: (PodcastShow) -> Set<String> = { emptySet() }, onEditShowTags: ((PodcastShow) -> Unit)? = null,
+                              onPlayDownloaded: ((String) -> Unit)? = null, playbackReady: Boolean = true) {
     val selected = state.shows.firstOrNull { it.url == nav.showUrl }
     val filter = if (nav.tab == PodcastTab.NEWS) PodcastFilter.NEW else nav.filter
     val isDownloaded: (PodcastShow, PodcastEpisode) -> Boolean = { s, e ->
@@ -285,7 +286,7 @@ fun LazyListScope.podcastItems(nav: PodcastNavigation, state: PodcastState, prog
                 if (selected.error.isNotBlank()) Text(selected.error, color = colors.error, modifier = Modifier.padding(top = 8.dp))
                 val notes = listOfNotNull(
                     "Comprobado el ${dateLabel(selected.checked)}.".takeIf { selected.checked > 0 },
-                    "YouTube comparte las publicaciones recientes del canal. Se descarga el audio del vídeo público, que puede ser un extracto del programa original.".takeIf { YouTubePodcasts.isYouTube(selected.url) },
+                    "YouTube comparte los vídeos recientes del canal, sin Shorts ni clips verticales. Se descarga el audio del vídeo público, que puede ser un extracto del programa original.".takeIf { YouTubePodcasts.isYouTube(selected.url) },
                     "Michi consulta la descarga pública de iVoox y comprueba el audio antes de guardarlo. Algunos episodios pueden no estar disponibles completos.".takeIf { java.net.URI(selected.url).host.orEmpty().endsWith("ivoox.com") },
                 )
                 if (notes.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Bottom) {
@@ -341,7 +342,8 @@ fun LazyListScope.podcastItems(nav: PodcastNavigation, state: PodcastState, prog
             listened = episode.id in show.listened, showName = selected == null,
             onDetails = { nav.detail = show to episode },
             onDownload = { onDownload(show, episode) }, onCancel = { download?.let { onCancel(it.key) } },
-            onDownloaded = { nav.tab = PodcastTab.DOWNLOADED; nav.showUrl = null; nav.query = "" })
+            onDownloaded = { download?.uri?.let { onPlayDownloaded?.invoke(it) } },
+            playbackReady = playbackReady && onPlayDownloaded != null && !download?.uri.isNullOrBlank())
     }
 }
 
@@ -353,7 +355,7 @@ private fun EmptyFilter(clear: () -> Unit) {
 @Composable
 private fun PodcastEpisodeRow(show: PodcastShow, episode: PodcastEpisode, download: PodcastDownload?, progress: Int?,
                               onDetails: () -> Unit, onDownload: () -> Unit, onCancel: () -> Unit, onDownloaded: () -> Unit,
-                              listened: Boolean = false, showName: Boolean = true) {
+                              listened: Boolean = false, showName: Boolean = true, playbackReady: Boolean = true) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp)) {
         Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Detalles de ${episode.title}", onClick = onDetails), verticalAlignment = Alignment.CenterVertically) {
@@ -372,12 +374,12 @@ private fun PodcastEpisodeRow(show: PodcastShow, episode: PodcastEpisode, downlo
             if (progress != null && progress >= 0) LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
             else LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 10.dp))
         }
+        if (download?.status == "music") Text("Guardado en Música", fontSize = 13.sp, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
         if (download?.error?.isNotBlank() == true) Text(download.error, fontSize = 13.sp, color = colors.error, modifier = Modifier.padding(top = 8.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             when (download?.status) {
-                "done" -> TextButton(onDownloaded) { HomeIcon(R.drawable.ic_search_check, null); Text("Descargado", Modifier.padding(start = 8.dp)) }
+                "done", "music" -> TextButton(onDownloaded, enabled = playbackReady) { HomeIcon(R.drawable.ic_home_play_arrow, null); Text("Reproducir", Modifier.padding(start = 8.dp)) }
                 "unavailable" -> TextButton(onDownload) { Text("Reintentar") }
-                "music" -> Text("Guardado en Música", color = colors.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(vertical = 14.dp))
                 "queued", "downloading" -> {
                     Text(if (download.status == "queued") "En cola" else if (progress != null && progress >= 0) "$progress %" else "Descargando…", fontSize = 13.sp, color = colors.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterVertically))
                     TextButton(onCancel) { Text("Cancelar") }

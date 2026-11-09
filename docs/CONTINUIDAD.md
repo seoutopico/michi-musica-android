@@ -4,9 +4,23 @@ Actualizado: 2026-10-21. Punto de entrada para continuar sin depender del histor
 
 **Ubicación (desde el 21 de octubre de 2026):** este repositorio vive en `Repositorios/michi_android/`, al mismo nivel que `reporductor_musica/` (la app de Windows, que solo lo usa como referencia de solo lectura). Antes estaba dentro de aquella como `_michi_musica_android_build/`; esa ruta ya no contiene el código. Abrir las sesiones de IA en la nueva carpeta. Tardis lo lista como la iniciativa «michi-android» y vigila `memorias/`.
 
+## Publicidad en pódcast: Atrás 5 · Adelante 5 — 1.18.5 (6 de noviembre)
+
+Aina avisó de que los pódcast descargados traen publicidad. Diagnóstico B-025: va dentro del archivo (Megaphone y Acast la cosen al servir; otros productores la graban); iVoox y Prisa bajan limpios; no hay dirección alternativa. Se propuso detectarla con transcripción e IA (B-026) o botones de salto (B-027); Aina descartó ambas: «no compliquemos, pone un avanzar +05 y listo» (D-012). Hecho B-028 (1.18.4, botón «+5 s» de texto) y, al rechazarlo Aina por estética, B-029 (1.18.5, D-013): con pódcast la fila es Atrás 5 · Reproducir · Adelante 5 con los iconos Material `replay_5`/`forward_5`, sin Anterior ni Siguiente; `skipSeekPosition` en `ui/PlayerHome.kt`. Comprobada por Aina en el OPPO el 9 de noviembre. No retomar la detección automática sin que Aina lo pida; la propuesta visual queda en `mockups/podcasts/propuesta-publi-2026-11-06.html` como referencia descartada. Estado de verificación e instalación en el historial.
+
+## Añadir primero en Podcasts — 1.18.2 (22 de octubre)
+
+B-020 completada y D-010 vigente: Añadir es el primer elemento de Tus programas; después siguen los programas en su orden por última publicación. Esta indicación sustituye la posición final descrita en 1.18.0. Versión 1.18.2 (39) instalada conservando datos; test/lint/assembleDebug correctos. Verificado en OPPO al 100 % y 130 % y comprobada la apertura del diálogo; tamaño habitual restaurado.
+
+## Reproducir desde la descarga — 1.18.1 (22 de octubre)
+
+B-019 completada y D-009 aprobada: al terminar una descarga, Buscar y las filas de Podcasts ofrecen **Reproducir** en el mismo lugar. Solo suena al pulsar; se abre el archivo local exacto y los podcasts retoman su posición. `SavedDownload` conserva carpeta, URI y nombre durante la sesión de Buscar; `MichiRoot` conecta ambas pantallas con la lectura de la carpeta y `playDownloadedSong`, sin cambiar la navegación. No sustituir por streaming ni autoplay.
+
+1.18.1 (38) instalada en OPPO con `-r`. Test/lint/assembleDebug correctos: 178 debug, 165 release y 165 validation; lint sin errores. Descargas reales y reproducción verificadas para canción y podcast, incluida una copia de título duplicado y reanudación. Revisión visual Medianoche 100 % y Podcasts Rosa 130 %; todos los archivos de prueba retirados. Detalle y límites en el historial. B-017 sigue propuesto (rediseño completo del botón), B-006 no se cierra por esta revisión parcial. La memoria A-001 explica cómo evitar evidencias obsoletas de uiautomator durante audio activo.
+
 ## Podcasts fácil de navegar (1.18.0, 21 de octubre) y memoria de ideas
 
-Aina aprueba la propuesta visual y se implementan sus pasos 1 y 2: cabecera compacta, portadas con contador de nuevos y «Añadir», lista única de episodios con chips Todos · Nuevos · Sin escuchar · Descargados, página de programa breve con menú ⋮. «Sin escuchar» son los descargados pendientes (aclaración de Aina). Comprobado en el OPPO en Medianoche al 100 %; falta Rosa, 130 %, aviso de novedades y menú ⋮ en dispositivo. El paso 3 (botón único de reproducir) espera al streaming. Detalle en [Podcasts RSS 1.12](PODCASTS_RSS_1_12.md), sección 1.18.0.
+Aina aprueba la propuesta visual y se implementan sus pasos 1 y 2: cabecera compacta, portadas con contador de nuevos y «Añadir», lista única de episodios con chips Todos · Nuevos · Sin escuchar · Descargados, página de programa breve con menú ⋮. «Sin escuchar» son los descargados pendientes (aclaración de Aina). Comprobado en el OPPO en Medianoche al 100 %; falta Rosa, 130 %, aviso de novedades y menú ⋮ en dispositivo. El paso 3 (botón único de reproducir) ya no espera al streaming: Aina lo descartó el 21 de octubre junto con el aviso de datos móviles y la descarga automática (D-007, ver más abajo); el botón debe replantearse sobre la descarga. Detalle en [Podcasts RSS 1.12](PODCASTS_RSS_1_12.md), sección 1.18.0.
 
 Desde esta versión existen `memorias/backlog.json` y `memorias/decisiones.json` (plantillas de Tardis): leerlos al empezar y actualizarlos al terminar cada tarea, como pide `AGENTS.md`; un hook `SessionStart` en `.claude/settings.json` imprime su resumen.
 
@@ -16,7 +30,7 @@ Hecho: Marcar escuchado en el detalle del episodio (comprobado en el OPPO) y avi
 
 ## Podcasts por nombre o enlace (1.17.1, 21 de octubre) y resto del plan MMA-047
 
-**Hecho el 21 de octubre (1.17.1, 35):** pasos 1 y 2 de la lista siguiente, descritos en [Podcasts RSS 1.12](PODCASTS_RSS_1_12.md), sección 1.17.1. Comprobada en el OPPO: buscar «Nadie sabe nada», seguir el primer resultado (quedó seguido) y pegar la página de iVoox de Días Extraños (responde «Ya sigues este podcast»). Sin ver en pantalla: Apple, Spotify, RSS anunciado y texto sin resultados. Siguiente paso del plan: el 3 (streaming con descarga opcional).
+**Hecho el 21 de octubre (1.17.1, 35):** pasos 1 y 2 de la lista siguiente, descritos en [Podcasts RSS 1.12](PODCASTS_RSS_1_12.md), sección 1.17.1. Comprobada en el OPPO: buscar «Nadie sabe nada», seguir el primer resultado (quedó seguido) y pegar la página de iVoox de Días Extraños (responde «Ya sigues este podcast»). Sin ver en pantalla: Apple, Spotify, RSS anunciado y texto sin resultados. Los pasos 3, 4 y la descarga automática del 6 quedaron descartados el 21 de octubre (D-007): Aina quiere descargar los episodios que elija («la gracia es poder descargar el podcast»), el aviso de datos móviles le da igual y no quiere descarga automática porque no sigue todos los capítulos. Quedan el paso 5 (B-009) y el botón único de la fila (B-017) replanteado sobre la descarga.
 
 Aina cierra el 20 de octubre pidiendo que quede documentada la recomendación de podcasts para retomarla mañana. Estado: la sección Podcasts funciona, pero exige pegar la dirección exacta del RSS; los enlaces normales (página de iVoox, Apple Podcasts, Spotify) se rechazan y eso es lo que hace que «el sistema de podcasts no funciona» para una persona no técnica.
 
@@ -24,10 +38,10 @@ Recomendación, por orden, para implementar en una sesión dedicada (no mezclar 
 
 1. **Buscar por nombre dentro de Michi** con el directorio público de Apple Podcasts (`https://itunes.apple.com/search?media=podcast&term=<texto>`), que devuelve `feedUrl` sin cuenta ni clave. Añadir un campo «Nombre del programa o enlace» en Podcasts → Seguir, con resultados (nombre, autor, imagen) y botón Seguir que use el flujo RSS actual (`podcasts/PodcastFeed.kt`, `PodcastRepository`). Mantener el diseño de filas abiertas de la ficha [Podcasts RSS 1.12](PODCASTS_RSS_1_12.md).
 2. **Aceptar enlaces de página** y deducir el RSS: Apple Podcasts (`podcasts.apple.com/.../id<N>` → `itunes.apple.com/lookup?id=<N>`), iVoox (página del programa → su `feed` público; comprobar con Días Extraños, cuyo RSS ya se usa) y, si es posible, Spotify solo por nombre (no expone RSS).
-3. **Escuchar en streaming** con descarga opcional; hoy solo hay descarga.
-4. **Avisar antes de descargar con datos móviles** y recordar la preferencia.
+3. ~~Escuchar en streaming con descarga opcional~~ Descartado por Aina (D-007): la descarga es la gracia.
+4. ~~Avisar antes de descargar con datos móviles~~ Descartado por Aina (D-007).
 5. Leer la subcarpeta `podcast` de la carpeta de música o mover esos audios a la raíz.
-6. Marcar escuchados y descarga automática opcional del último episodio.
+6. Marcar escuchados (hecho en 1.17.2); ~~descarga automática opcional del último episodio~~ descartada por Aina (D-007): quiere elegir qué capítulos bajar.
 
 Además, pendiente del 20 de octubre: restaurar en el OPPO los 11 programas del Pixel (catálogo fusionado preparado en el área temporal de aquella sesión; si no se conserva, volver a fusionar desde `tmp/ivoox-device-review/podcasts-after.bin`). Requiere Michi cerrada y permiso de Aina para escribir en los datos de la app.
 

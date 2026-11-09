@@ -1,0 +1,323 @@
+<title>Podcasts sin publi</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,500;0,700;1,500&family=Roboto:wght@400;500;700&display=swap">
+<style>
+  /* Página de propuesta: evidencia real arriba (línea de tiempo del episodio), maquetas de móvil en Medianoche como la app, opciones y decisiones abajo. Misma paleta y tipografía que la propuesta de Podcasts del 21 de octubre. */
+  :root {
+    --bg: #FBF8FC; --fg: #1C1724; --muted: #5E5468; --line: #E3DAE8; --panel: #F3EEF6; --accent: #D14C7E;
+    --ok: #2E7D5B; --warn: #B4571B; --ad: #E08A3C; --ad-soft: #F6E3D1;
+    --m-bg: #090A1B; --m-fg: #F8F5FA; --m-muted: #BEB0C2; --m-accent: #FF88AC; --m-surface: #1B1A33; --m-line: #2E2C4A; --m-dim: #8B7F93; --m-ad: #6B6480;
+    --serif: "Noto Serif", Georgia, "Times New Roman", serif; --sans: Roboto, "Segoe UI", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #141122; --fg: #F3EEF6; --muted: #B9ADC2; --line: #2B2640; --panel: #1C1830; --accent: #FF88AC; --ok: #6FCF9A; --warn: #F0A063; --ad: #F0A063; --ad-soft: #3A2A1E; color-scheme: dark } }
+  :root[data-theme="dark"] { --bg: #141122; --fg: #F3EEF6; --muted: #B9ADC2; --line: #2B2640; --panel: #1C1830; --accent: #FF88AC; --ok: #6FCF9A; --warn: #F0A063; --ad: #F0A063; --ad-soft: #3A2A1E; color-scheme: dark }
+  body { background: var(--bg); color: var(--fg); font-family: var(--sans); line-height: 1.5; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 48px; }
+  main { max-width: 1180px; margin: 0 auto; }
+  h1 { font-family: var(--serif); font-weight: 700; font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 0 0 8px; text-wrap: balance; }
+  h2 { font-family: var(--serif); font-weight: 500; font-size: 24px; margin: 48px 0 12px; text-wrap: balance; }
+  h3 { font-size: 15px; margin: 0 0 8px; }
+  p, li { max-width: 68ch; }
+  .lead { color: var(--muted); font-size: 17px; margin: 0 0 24px; }
+  .eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 24px 0 8px; }
+  .fact { background: var(--panel); border-radius: 12px; padding: 14px 16px; }
+  .fact b { display: block; font-family: var(--serif); font-size: 26px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .fact span { color: var(--muted); font-size: 13px; }
+
+  /* Línea de tiempo del episodio real */
+  .timeline { position: relative; height: 34px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); margin: 14px 0 4px; overflow: hidden; }
+  .timeline .ad { position: absolute; top: 0; bottom: 0; background: var(--ad); }
+  .timeline .ad::after { content: attr(data-n); position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 12px; font-weight: 700; color: #2B1A0C; }
+  .ticks { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; margin-bottom: 18px; }
+  .legend { display: flex; gap: 18px; font-size: 13px; color: var(--muted); margin: 4px 0 10px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+  .quotes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 8px; }
+  .quote { border-left: 4px solid var(--ad); background: var(--ad-soft); border-radius: 0 10px 10px 0; padding: 10px 14px; min-width: 0; }
+  .quote .when { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; margin-bottom: 4px; }
+  .quote .when b { color: var(--fg); }
+  .quote p { margin: 0; font-size: 14px; line-height: 1.45; font-style: italic; font-family: var(--serif); }
+  .clean { border-left: 4px solid var(--ok); background: var(--panel); border-radius: 0 10px 10px 0; padding: 10px 14px; margin-top: 14px; font-size: 14px; }
+  .clean b { display: block; margin-bottom: 2px; }
+
+  /* Maquetas de móvil */
+  .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px; margin-top: 20px; align-items: start; }
+  .screen { display: grid; gap: 10px; justify-items: center; }
+  .screen > .label { text-align: center; }
+  .screen .label b { display: block; font-size: 15px; }
+  .screen .label span { color: var(--muted); font-size: 13px; }
+  .phone { width: 360px; max-width: 100%; height: 780px; background: var(--m-bg); color: var(--m-fg); border-radius: 36px; border: 6px solid #2A2740; box-shadow: 0 18px 40px rgba(20, 10, 40, .25); overflow: hidden; position: relative; font-family: var(--sans); }
+  .phone * { box-sizing: border-box; }
+  .status { height: 28px; display: flex; justify-content: space-between; padding: 6px 22px 0; font-size: 12px; color: var(--m-muted); }
+  .content { position: absolute; inset: 28px 0 136px 0; overflow: hidden; padding: 0 20px; }
+  .content.full { inset: 28px 0 0 0; padding: 0 24px; }
+  .brand { display: flex; justify-content: space-between; align-items: center; height: 44px; }
+  .brand .cat { font-family: var(--serif); color: var(--m-accent); font-size: 22px; letter-spacing: .01em; }
+  .brand .gear { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--m-dim); }
+  .title { font-family: var(--serif); font-weight: 700; font-size: 36px; line-height: 1.1; margin: 8px 0 14px; }
+  .title.small { font-size: 24px; margin: 2px 0 8px; }
+  .tabs { display: flex; border-bottom: 1px solid var(--m-line); margin-bottom: 14px; }
+  .tabs span { flex: 1; text-align: center; padding: 10px 0 8px; font-size: 17px; color: var(--m-muted); }
+  .tabs span.on { color: var(--m-accent); border-bottom: 2px solid var(--m-accent); }
+  .tabs.compact span { font-size: 15px; padding: 6px 0; }
+  .row { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--m-line); }
+  .row.dim .t { color: var(--m-muted); }
+  .cover { width: 48px; height: 48px; border-radius: 6px; flex: none; display: grid; place-items: center; font-family: var(--serif); font-weight: 700; font-size: 13px; color: #fff; letter-spacing: .02em; }
+  .cover.big { width: 72px; height: 72px; border-radius: 8px; font-size: 16px; }
+  .cover.art { width: 100%; height: auto; aspect-ratio: 1; max-width: 100%; border-radius: 18px; font-size: 44px; margin: 6px 0 18px; }
+  .c-dex { background: linear-gradient(135deg, #1D2E6B, #E0742B); }
+  .c-nsn { background: linear-gradient(135deg, #B52B2B, #3A0D0D); }
+  .c-cri { background: linear-gradient(135deg, #F2F2F2, #8A8A8A); color: #222 !important; }
+  .c-add { background: var(--m-surface); border: 1.5px dashed var(--m-dim); color: var(--m-accent) !important; font-size: 26px; font-weight: 400; }
+  .row .txt { flex: 1; min-width: 0; }
+  .row .show { font-size: 11px; color: var(--m-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .t { font-size: 15px; line-height: 1.3; font-weight: 500; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .row .m { font-size: 12px; color: var(--m-muted); margin-top: 3px; }
+  .row .m .new { color: var(--m-accent); }
+  .row .m .ad { color: var(--m-fg); }
+  .bar { height: 3px; background: var(--m-line); border-radius: 2px; margin-top: 6px; overflow: hidden; position: relative; }
+  .bar i { display: block; height: 100%; width: 38%; background: var(--m-accent); }
+  .bar b { position: absolute; top: 0; bottom: 0; background: var(--m-ad); }
+  .btn { width: 40px; height: 40px; border-radius: 50%; flex: none; display: grid; place-items: center; border: 1.5px solid var(--m-accent); color: var(--m-accent); font-size: 14px; }
+  .btn.fill { background: var(--m-accent); color: #2B0C1A; border-color: var(--m-accent); }
+  .btn.done { border-color: var(--m-dim); color: var(--m-dim); }
+  .btn.wait { border-color: var(--m-dim); color: var(--m-muted); font-size: 11px; }
+  .carousel { display: flex; gap: 12px; overflow: hidden; margin: 6px 0 12px; }
+  .tile { display: grid; gap: 5px; justify-items: center; width: 72px; }
+  .tile small { font-size: 11px; color: var(--m-muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 72px; }
+  .tile .wrap { position: relative; }
+  .badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--m-accent); color: #2B0C1A; font-size: 12px; font-weight: 700; display: grid; place-items: center; padding: 0 6px; }
+  .chips { display: flex; gap: 8px; overflow: hidden; margin: 4px 0 6px; }
+  .chip { font-size: 13px; padding: 6px 12px; border-radius: 16px; border: 1px solid var(--m-line); color: var(--m-muted); white-space: nowrap; }
+  .chip.on { background: var(--m-accent); color: #2B0C1A; border-color: var(--m-accent); font-weight: 500; }
+  .section { display: flex; justify-content: space-between; align-items: baseline; margin: 10px 0 2px; }
+  .section b { font-family: var(--serif); font-size: 18px; font-weight: 700; }
+  .section span { font-size: 13px; color: var(--m-accent); }
+  .mini { position: absolute; left: 14px; right: 14px; bottom: 74px; height: 62px; border-radius: 14px; background: var(--m-surface); border: 1px solid var(--m-line); display: flex; gap: 10px; align-items: center; padding: 0 10px; }
+  .mini .cover { width: 40px; height: 40px; }
+  .mini .txt { flex: 1; min-width: 0; }
+  .mini .t { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini .m { font-size: 11px; color: var(--m-muted); }
+  .mini .play { width: 0; height: 0; border-left: 14px solid var(--m-fg); border-top: 8px solid transparent; border-bottom: 8px solid transparent; margin-right: 10px; }
+  .nav { position: absolute; left: 0; right: 0; bottom: 0; height: 66px; border-top: 1px solid var(--m-line); display: flex; justify-content: space-around; align-items: center; font-size: 12px; color: var(--m-muted); background: var(--m-bg); }
+  .nav span.on { color: var(--m-accent); }
+  .nav span::before { content: ""; display: block; width: 22px; height: 22px; border-radius: 6px; background: currentColor; opacity: .55; margin: 0 auto 4px; }
+  .fade { position: absolute; left: 0; right: 0; bottom: 136px; height: 48px; background: linear-gradient(transparent, var(--m-bg)); pointer-events: none; }
+
+  /* Ahora suena */
+  .player-head { display: flex; justify-content: space-between; align-items: center; height: 56px; }
+  .player-head .h { font-family: var(--serif); font-weight: 700; font-size: 21px; }
+  .player-head .s { font-size: 12px; color: var(--m-muted); margin-top: 3px; }
+  .player-head .ico { width: 24px; height: 24px; border: 2px solid var(--m-muted); border-radius: 6px; }
+  .song { font-family: var(--serif); font-size: 27px; line-height: 33px; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .artist { font-size: 15px; color: var(--m-muted); margin-top: 6px; }
+  .slider { position: relative; height: 4px; background: var(--m-line); border-radius: 2px; margin: 26px 0 8px; }
+  .slider .ad { position: absolute; top: -2px; bottom: -2px; background: var(--m-ad); border-radius: 2px; }
+  .slider .done { position: absolute; left: 0; top: 0; bottom: 0; background: var(--m-accent); border-radius: 2px; }
+  .slider .knob { position: absolute; top: 50%; width: 18px; height: 18px; border-radius: 50%; background: var(--m-accent); transform: translate(-50%, -50%); box-shadow: 0 0 0 4px rgba(255, 136, 172, .18); }
+  .times { display: flex; justify-content: space-between; font-size: 12px; color: var(--m-muted); font-variant-numeric: tabular-nums; }
+  .times .mid { color: var(--m-fg); }
+  .controls { display: flex; justify-content: center; align-items: center; gap: 22px; margin: 20px 0 10px; }
+  .controls .c { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; color: var(--m-fg); font-size: 22px; }
+  .controls .c.small { font-size: 12px; color: var(--m-muted); width: 48px; }
+  .controls .c.main { width: 72px; height: 72px; background: var(--m-accent); color: #2B0C1A; font-size: 28px; }
+  .pillrow { display: flex; justify-content: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 7px 12px; border-radius: 16px; border: 1px solid var(--m-line); color: var(--m-muted); }
+  .pill.ad { border-color: var(--m-ad); color: var(--m-fg); background: var(--m-surface); }
+  .pill.ad i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--m-ad); }
+  .pill.link { color: var(--m-accent); border-color: transparent; }
+  .foot { display: flex; justify-content: space-around; color: var(--m-muted); font-size: 12px; position: absolute; left: 0; right: 0; bottom: 18px; }
+  .foot span::before { content: ""; display: block; width: 22px; height: 22px; border-radius: 6px; background: currentColor; opacity: .5; margin: 0 auto 5px; }
+  .toast { position: absolute; left: 24px; right: 24px; bottom: 96px; background: var(--m-surface); border: 1px solid var(--m-ad); border-radius: 12px; padding: 10px 14px; font-size: 14px; display: flex; justify-content: space-between; align-items: center; }
+  .toast span { color: var(--m-accent); font-weight: 500; }
+
+  /* Hoja del programa */
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--m-surface); border-radius: 24px 24px 0 0; padding: 14px 22px 22px; border-top: 1px solid var(--m-line); }
+  .sheet .grab { width: 36px; height: 4px; border-radius: 2px; background: var(--m-dim); margin: 0 auto 14px; }
+  .sheet .h { font-family: var(--serif); font-size: 20px; font-weight: 700; margin-bottom: 2px; }
+  .sheet .d { font-size: 13px; color: var(--m-muted); line-height: 1.45; margin-bottom: 12px; }
+  .opt { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--m-line); }
+  .opt .l { font-size: 15px; }
+  .opt .l small { display: block; font-size: 12px; color: var(--m-muted); margin-top: 2px; }
+  .sw { width: 46px; height: 26px; border-radius: 13px; background: var(--m-line); position: relative; flex: none; }
+  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--m-dim); }
+  .sw.on { background: var(--m-accent); }
+  .sw.on::after { left: 23px; background: #2B0C1A; }
+  .scrim { position: absolute; inset: 0; background: rgba(5, 5, 20, .55); }
+
+  /* Comparativa y decisiones */
+  .compare { overflow-x: auto; margin-top: 10px; }
+  table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 500; color: var(--muted); font-size: 13px; }
+  thead th { font-family: var(--serif); font-size: 16px; font-weight: 700; color: var(--fg); }
+  thead th.rec { color: var(--accent); }
+  td.good { color: var(--ok); font-weight: 500; }
+  td.bad { color: var(--warn); }
+  .steps ol { margin: 6px 0 0; padding-left: 20px; }
+  .steps li { margin-bottom: 8px; }
+  .keep { background: var(--panel); border-radius: 12px; padding: 14px 18px; margin-top: 24px; }
+  .keep ul { margin: 6px 0 0; padding-left: 20px; }
+  .decision { display: grid; gap: 10px; margin-top: 8px; }
+  .decision div { padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+  .decision b { display: block; margin-bottom: 2px; }
+  footer { margin-top: 48px; font-size: 13px; color: var(--muted); }
+  @media (max-width: 420px) { .phone { height: 720px; } }
+</style>
+
+<main>
+  <p class="eyebrow">Michi Música · Android · 6 de noviembre de 2026</p>
+  <h1>Podcasts sin publi</h1>
+  <p class="lead">La publicidad que oyes no la añade Michi: viene dentro del archivo del episodio. Unas veces la graba el productor; otras la cose el alojador (Megaphone, Acast) en el momento de servir la descarga. Apple solo da la dirección del RSS. No hay una dirección «limpia» que bajar. La propuesta: Michi encuentra los bloques después de descargar y los salta al reproducir, sin tocar el archivo.</p>
+
+  <div class="facts">
+    <div class="fact"><b>3</b><span>bloques de publicidad en un episodio real de Criminopatía (47 min), encontrados por transcripción: inicio, mitad y final</span></div>
+    <div class="fact"><b>3 min 52 s</b><span>de publicidad en ese episodio; es lo que te ahorrarías al escucharlo</span></div>
+    <div class="fact"><b>0</b><span>anuncios en Días Extraños (iVoox) y en Nadie Sabe Nada (Prisa): esos programas ya bajan limpios</span></div>
+    <div class="fact"><b>0 de 8</b><span>vídeos de tus canales de YouTube con marcas en SponsorBlock: la comunidad no cubre canales en castellano pequeños</span></div>
+  </div>
+
+  <h2>Lo que hay dentro del archivo</h2>
+  <p>Episodio <i>Criminopatía 166 · Keli Lane, todas sus mentiras (parte 2)</i>, descargado desde el PC exactamente como lo hace Michi, desde el RSS que da Apple. El archivo lo sirve Megaphone (Spotify) y trae cosidas cuñas de Miu Miu, Yoigo, Cupra y YSL. Los bloques naranjas son lo que la transcripción identifica como anuncios; el de la mitad corta a la presentadora a media frase.</p>
+  <div class="timeline" role="img" aria-label="Línea de tiempo del episodio con los bloques de publicidad"><span class="ad" data-n="1" style="left:0%;width:2.6%"></span><span class="ad" data-n="2" style="left:39.4%;width:1.6%"></span><span class="ad" data-n="3" style="left:95.9%;width:4.1%"></span></div>
+  <div class="ticks"><span>0:00</span><span>11:48</span><span>23:37</span><span>35:25</span><span>47:13</span></div>
+  <div class="legend"><span><i style="background:var(--ad)"></i>Publicidad</span><span><i style="background:var(--panel);border:1px solid var(--line)"></i>Programa</span></div>
+  <div class="quotes"><div class="quote"><div class="when"><b>Bloque 1 · 0:00 – 1:13</b> · 73 s · antes de que empiece el programa</div><p>«Miu Miu y el nuevo Miu Miu Intense, las fragancias de Miu Miu.» «Vente a Yoigo y llévate una Smart TV de Xiaomi con una fibra buenísima, todo por 24,95.» «Descubre el nuevo Cupra Raval 100 % eléctrico. Haz clic en el banner para saber más.»</p></div><div class="quote"><div class="when"><b>Bloque 2 · 18:36 – 19:21</b> · 45 s · en mitad de una frase</div><p>«…es la protagonista de todas las portadas.» Y entra: «Durante mucho tiempo pensé que ser libre era tenerlo todo bajo control. Quiero sentirme viva, libre. YSL Beauty.» «Oye, ¿es aquí lo de la oferta flash con la Smart TV de Xiaomi?» Y vuelve: «El juicio empieza el 9 de agosto de 2010».</p></div><div class="quote"><div class="when"><b>Bloque 3 · 45:17 – 47:13</b> · 116 s · después de la despedida</div><p>«…hasta la semana que viene, criminópatas.» Y otra vez Miu Miu, Yoigo y Cupra, hasta el final del archivo.</p></div></div>
+  <div class="clean"><b>Días Extraños (iVoox) y Nadie Sabe Nada (Prisa): sin publicidad</b>El RSS de iVoox solo da un adelanto de 2 min; Michi ya pide la descarga completa (9:38 exactos, transcripción sin anuncios). Nadie Sabe Nada baja los 53:29 justos y hasta el corte de publicidad de la radio viene quitado. Ahí no hay nada que arreglar.</div><div class="clean" style="border-left-color:var(--ad)"><b>El otro tipo: publicidad grabada por el productor</b>En <i>Entiende tu mente</i> (Acast) el propio programa lee un anuncio de Amazon Music en 0:52 – 1:18, dentro de la grabación. Ningún servidor lo distingue del programa; solo se detecta escuchando (transcribiendo).</div>
+
+  <h2>Cómo se vería</h2>
+  <div class="screens">
+
+    <!-- AHORA SUENA -->
+    <div class="screen">
+      <div class="label"><b>Ahora suena</b><span>Los bloques en gris sobre la barra; el salto es automático</span></div>
+      <div class="phone">
+        <div class="status"><span>9:26</span><span>5G · 65 %</span></div>
+        <div class="content full">
+          <div class="player-head"><span class="ico"></span><div style="text-align:center"><div class="h">Ahora suena</div><div class="s">Podcasts · Criminopatía</div></div><span class="ico" style="border-radius:50%"></span></div>
+          <div class="cover art c-cri">CRI</div>
+          <div class="song">166. Keli Lane, todas sus mentiras · Parte 2</div>
+          <div class="artist">Criminopatía · 3 nov</div>
+          <div class="slider"><span class="ad" style="left:0%;width:2.6%"></span><span class="ad" style="left:39.4%;width:1.6%"></span><span class="ad" style="left:95.9%;width:4.1%"></span><span class="done" style="width:39.6%"></span><span class="knob" style="left:39.6%"></span></div>
+          <div class="times"><span>18:41</span><span class="mid">sin publi: 43:21</span><span>−28:32</span></div>
+          <div class="controls"><span class="c small">−15 s</span><span class="c">⏮</span><span class="c main">❚❚</span><span class="c">⏭</span><span class="c small">+30 s</span></div>
+          <div class="pillrow"><span class="pill ad"><i></i>Publi saltada · 3 bloques · 3:52</span><span class="pill link">Oír la publi</span></div>
+          <div class="toast">Saltando publicidad · 0:40<span>Oír</span></div>
+          <div class="foot"><span>Letra</span><span>Dormir</span><span>Lista</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PODCASTS: ESTADOS DE LA FILA -->
+    <div class="screen">
+      <div class="label"><b>Pestaña Podcasts</b><span>Después de descargar, Michi busca la publi en segundo plano</span></div>
+      <div class="phone">
+        <div class="status"><span>9:26</span><span>5G · 65 %</span></div>
+        <div class="content">
+          <div class="brand"><span class="cat">michi</span><span class="gear"></span></div>
+          <div class="title small">Biblioteca</div>
+          <div class="tabs compact"><span>Música</span><span class="on">Podcasts</span></div>
+          <div class="section"><b>Tus programas</b><span>Ver todos</span></div>
+          <div class="carousel">
+            <div class="tile"><div class="wrap"><span class="cover big c-add">+</span></div><small>Añadir</small></div>
+            <div class="tile"><div class="wrap"><span class="cover big c-cri">CRI</span><span class="badge">1</span></div><small>Criminopatía</small></div>
+            <div class="tile"><div class="wrap"><span class="cover big c-dex">DEX</span><span class="badge">2</span></div><small>Días Extraños</small></div>
+            <div class="tile"><div class="wrap"><span class="cover big c-nsn">NSN</span></div><small>Nadie Sabe Nada</small></div>
+          </div>
+          <div class="chips"><span class="chip">Todos</span><span class="chip">Nuevos · 3</span><span class="chip on">Sin escuchar</span><span class="chip">Descargados</span></div>
+          <div class="row">
+            <span class="cover c-cri">CRI</span>
+            <div class="txt"><div class="show">Criminopatía</div><div class="t">166. Keli Lane, todas sus mentiras · Parte 2</div><div class="m">3 nov · 47 min · <span class="ad">publi: 3 bloques · 3:52</span></div><div class="bar"><b style="left:0%;width:2.6%"></b><b style="left:39.4%;width:1.6%"></b><b style="left:95.9%;width:4.1%"></b><i style="width:39.6%"></i></div></div>
+            <span class="btn fill">▶</span>
+          </div>
+          <div class="row">
+            <span class="cover c-cri">CRI</span>
+            <div class="txt"><div class="show">Criminopatía</div><div class="t">167. Club de fans: vuestras preguntas</div><div class="m"><span class="new">Nuevo</span> · 6 nov · 38 min · buscando publi…</div><div class="bar"><i style="width:60%;background:var(--m-dim)"></i></div></div>
+            <span class="btn wait">60 %</span>
+          </div>
+          <div class="row">
+            <span class="cover c-dex">DEX</span>
+            <div class="txt"><div class="show">Días Extraños</div><div class="t">Kratom: dos drogas en una hoja</div><div class="m">20 oct · 10 min · sin publi</div></div>
+            <span class="btn fill">▶</span>
+          </div>
+          <div class="row dim">
+            <span class="cover c-nsn">NSN</span>
+            <div class="txt"><div class="show">Nadie Sabe Nada</div><div class="t">14x09 · El burro no aburre</div><div class="m">Escuchado · 27 oct · 53 min · sin publi</div></div>
+            <span class="btn done">✓</span>
+          </div>
+        </div>
+        <div class="fade"></div>
+        <div class="mini"><span class="cover c-cri">CRI</span><div class="txt"><div class="t">166. Keli Lane, todas sus mentiras…</div><div class="m">En pausa · 18:41</div></div><span class="play"></span></div>
+        <div class="nav"><span class="on">Biblioteca</span><span>Buscar</span><span>Listas</span></div>
+      </div>
+    </div>
+
+    <!-- AJUSTE POR PROGRAMA -->
+    <div class="screen">
+      <div class="label"><b>Menú ⋮ del programa</b><span>Se activa por programa, con tu clave de OpenAI ya guardada</span></div>
+      <div class="phone">
+        <div class="status"><span>9:26</span><span>5G · 65 %</span></div>
+        <div class="content">
+          <div class="brand"><span class="cat">michi</span><span class="gear"></span></div>
+          <div class="title small">Biblioteca</div>
+          <div class="tabs compact"><span>Música</span><span class="on">Podcasts</span></div>
+          <div class="section"><b>Criminopatía</b><span>Siguiendo ✓</span></div>
+          <div class="row"><span class="cover c-cri">CRI</span><div class="txt"><div class="t">166. Keli Lane, todas sus mentiras · Parte 2</div><div class="m">3 nov · 47 min</div></div><span class="btn fill">▶</span></div>
+          <div class="row"><span class="cover c-cri">CRI</span><div class="txt"><div class="t">165. Keli Lane, todas sus mentiras · Parte 1</div><div class="m">27 oct · 51 min</div></div><span class="btn">▶</span></div>
+        </div>
+        <div class="scrim"></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <div class="h">Saltar publicidad</div>
+          <div class="d">Después de descargar un episodio, Michi lo transcribe con tu clave de OpenAI y marca los anuncios. El archivo no cambia; al reproducir, se saltan. Cuesta unos 0,30 € por hora de episodio y el audio se envía a OpenAI.</div>
+          <div class="opt"><div class="l">Saltar publi en este programa<small>Criminopatía · tarda 1–2 min por episodio</small></div><span class="sw on"></span></div>
+          <div class="opt"><div class="l">Solo con wifi<small>La transcripción sube el audio</small></div><span class="sw on"></span></div>
+          <div class="opt"><div class="l">Marcar la publi de los ya descargados<small>4 episodios · unos 1,20 €</small></div><span class="pill" style="border-color:var(--m-accent);color:var(--m-accent)">Marcar</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Cómo funciona</h2>
+  <div class="steps">
+    <ol>
+      <li><b>Descarga como hoy.</b> El episodio se guarda entero en tu carpeta; nada cambia en el archivo.</li>
+      <li><b>Transcripción.</b> Michi envía el audio a OpenAI (la misma clave que ya usas para etiquetas) y recibe el texto con tiempos. Un episodio de una hora tarda 1–2 minutos en segundo plano y cuesta 0,20–0,35 €.</li>
+      <li><b>El modelo marca los anuncios.</b> Con la transcripción, un modelo barato señala los bloques de publicidad (cuñas, menciones del presentador, autopromoción). Son céntimos.</li>
+      <li><b>Salto al reproducir.</b> Ahora suena pinta los bloques en gris y los salta; un aviso breve deja oírlos si quieres. La posición guardada y Dormir siguen funcionando igual.</li>
+    </ol>
+  </div>
+
+  <h2>Tres caminos</h2>
+  <div class="compare">
+    <table>
+      <thead><tr><th></th><th class="rec">IA con tu clave (recomendada)</th><th>IA dentro del móvil</th><th>A mano</th></tr></thead>
+      <tbody>
+        <tr><th>Encuentra la publi sola</th><td class="good">Sí, con tiempos exactos</td><td class="good">Sí, algo peor en castellano</td><td class="bad">No: tú la saltas</td></tr>
+        <tr><th>Qué se añade</th><td>Transcripción + clasificación con OpenAI</td><td>Motor Whisper en la app (75–150 MB) y el mismo clasificador</td><td>Botones −15 s / +30 s y «saltar los primeros N segundos» por programa</td></tr>
+        <tr><th>Coste por hora de episodio</th><td>0,20–0,35 €</td><td class="good">0 €</td><td class="good">0 €</td></tr>
+        <tr><th>Tiempo por episodio</th><td class="good">1–2 min en segundo plano</td><td class="bad">20–60 min de procesador y batería</td><td class="good">Ninguno</td></tr>
+        <tr><th>Privacidad</th><td class="bad">El audio del episodio sale del móvil (hay que actualizar PRIVACY y el principio de AGENTS, B-012)</td><td class="good">Todo en el móvil</td><td class="good">Todo en el móvil</td></tr>
+        <tr><th>Cuándo</th><td>Primera entrega</td><td>Después, como alternativa sin coste</td><td>Puede ir ya, con o sin lo demás</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="keep">
+    <h3>Qué no cambia</h3>
+    <ul>
+      <li>Descargar sigue siendo la forma de escuchar (D-007); el archivo guardado es el episodio completo y fiel.</li>
+      <li>iVoox, Prisa y YouTube siguen igual: ya bajan limpios; en YouTube solo cambiaría que también se buscarían menciones de patrocinio.</li>
+      <li>Paleta Medianoche/Rosa, Ahora suena, Dormir y la navegación de Podcasts aprobada.</li>
+      <li>Sin cuentas nuevas: la clave de OpenAI es la que ya guardas cifrada en Ajustes › Etiquetas e IA.</li>
+    </ul>
+  </div>
+
+  <h2>Decisiones para Aina</h2>
+  <div class="decision">
+    <div><b>¿Saltar o recortar?</b>Recomendación: saltar. El archivo queda intacto, se puede oír la publi si un «anuncio» era en realidad programa, y se puede corregir sin volver a descargar. Recortar ahorra espacio pero es irreversible.</div>
+    <div><b>¿Vale enviar el audio a OpenAI?</b>Es la única forma rápida hoy. Si prefieres que nada salga del móvil, el camino es la IA dentro del móvil: gratis, pero lenta y con más fallos en castellano.</div>
+    <div><b>¿Por programa o para todos?</b>Recomendación: por programa, desde el menú ⋮, porque Días Extraños no lo necesita y cada episodio cuesta dinero.</div>
+  </div>
+
+  <footer>Maquetas en CSS a escala 1:1 (360 dp). Portadas de ejemplo; en la app se usan las reales. Los tiempos y textos de la publicidad proceden de la transcripción real del episodio 166 de Criminopatía hecha en el PC el 6 de noviembre de 2026 con Whisper (modelo small); pueden variar unos segundos. Los clips de esos bloques y una versión sin publi del episodio están en tu carpeta de capturas, en publi-podcasts-2026-11-06. Los costes son los precios públicos de OpenAI a esa fecha.</footer>
+</main>

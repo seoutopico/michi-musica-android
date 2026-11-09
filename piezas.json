@@ -1,0 +1,386 @@
+{
+  "version": 1,
+  "problema": "Escuchar música y podcasts locales en Android con letras, listas y descargas, sin cuentas ni servidor propio.",
+  "piezas": [
+    {
+      "id": "reproduccion-local-segundo-plano",
+      "nombre": "Reproductor de audio local en segundo plano",
+      "problema": "Reproducir los audios de una carpeta del móvil y que sigan sonando con la app cerrada y desde los controles del sistema.",
+      "que_hace": "La persona elige una carpeta con el selector de Android y la app enumera sus audios directos (MP3, WAV, OGG, M4A, AAC, FLAC, OPUS) con sus metadatos y carátula incrustada. Un servicio con ExoPlayer y MediaSession mantiene la reproducción cuando la actividad muere, publica la notificación multimedia, responde a auriculares y Bluetooth y recuerda la última canción y posición. No lee subcarpetas, no indexa con MediaStore ni modifica los archivos.",
+      "tipo": "servicio",
+      "rutas": [
+        "app/src/main/java/com/ainalluna/michimusica/playback/PlaybackService.kt",
+        "app/src/main/java/com/ainalluna/michimusica/playback/NextTrack.kt",
+        "app/src/main/java/com/ainalluna/michimusica/library/MusicFolderReader.kt",
+        "app/src/main/java/com/ainalluna/michimusica/library/Song.kt",
+        "app/src/main/java/com/ainalluna/michimusica/ui/SongArtwork.kt",
+        "docs/ARQUITECTURA.md"
+      ],
+      "entradas": "URI de carpeta concedida por Storage Access Framework con permiso persistente",
+      "salidas": "Lista de canciones con metadatos y una cola de Media3 que suena en segundo plano con controles del sistema",
+      "dependencias": [
+        "AndroidX Media3 (exoplayer y session)",
+        "Permiso FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "Permiso WAKE_LOCK",
+        "Android 8.0 (API 26) o superior"
+      ],
+      "reutilizacion": "copiar",
+      "estado": "vigente",
+      "etiquetas": [
+        "android",
+        "audio",
+        "reproductor",
+        "segundo-plano",
+        "biblioteca-local"
+      ],
+      "notas": "El manifiesto declara <queries> para NotificationListenerService: sin eso Media3 oculta launchers como Niagara y rechaza sus órdenes. La vista Azar no repite pistas hasta cerrar la ronda."
+    },
+    {
+      "id": "letras-sincronizadas",
+      "nombre": "Letras sincronizadas con búsqueda y guardado local",
+      "problema": "Mostrar la letra de una canción local siguiendo el verso que suena, y tenerla disponible sin conexión.",
+      "que_hace": "Busca la letra en LRCLIB por título y artista, enseña una vista previa antes de guardar y la escribe como .lrc o .txt en una subcarpeta de la carpeta de música. Un parser propio interpreta las marcas de tiempo, el lector resalta el verso actual y permite tocarlo para saltar a ese momento; la pantalla no se apaga mientras la letra está abierta y suena música. No genera letras ni las escribe dentro del archivo de audio.",
+      "tipo": "interfaz",
+      "rutas": [
+        "app/src/main/java/com/ainalluna/michimusica/lyrics/LyricsRepository.kt",
+        "app/src/main/java/com/ainalluna/michimusica/lyrics/LrcParser.kt",
+        "app/src/main/java/com/ainalluna/michimusica/lyrics/LyricsStorage.kt",
+        "app/src/main/java/com/ainalluna/michimusica/lyrics/LyricsFileNames.kt",
+        "app/src/main/java/com/ainalluna/michimusica/lyrics/LyricsHome.kt",
+        "app/src/main/java/com/ainalluna/michimusica/lyrics/LyricsState.kt",
+        "app/src/main/java/com/ainalluna/michimusica/lyrics/LyricsScreenAwake.kt",
+        "docs/LETRAS_1_8.md"
+      ],
+      "entradas": "Título y artista de la canción, posición de reproducción y carpeta autorizada con escritura",
+      "salidas": "Letra sincronizada en pantalla y archivo .lrc o .txt junto a la música",
+      "dependencias": [
+        "API pública de LRCLIB (https://lrclib.net/api/search)",
+        "Permiso INTERNET",
+        "Permiso persistente de lectura y escritura sobre la carpeta elegida"
+      ],
+      "reutilizacion": "copiar",
+      "estado": "vigente",
+      "etiquetas": [
+        "android",
+        "audio",
+        "letra",
+        "sincronizacion",
+        "sin-conexion"
+      ],
+      "notas": "Guardar un .lrc con tipo text/plain hace que Android lo renombre a .lrc.txt; LyricsFileNames recupera esos nombres antiguos. LrcParser y los nombres de archivo no dependen de Android y se prueban con JUnit."
+    },
+    {
+      "id": "listas-markdown",
+      "nombre": "Listas de reproducción en Markdown",
+      "problema": "Guardar y compartir listas de canciones como texto plano que apunte a los audios locales sin duplicarlos.",
+      "que_hace": "Importa un documento Markdown con enlaces, rutas relativas o nombres de archivo y lo convierte en una lista ordenada sin duplicados, normalizando Unicode y acentos para casar con la biblioteca. Escribe las listas creadas en la app con el mismo formato en una carpeta propia, de modo que se editan a mano o desde la app. No copia ni mueve audios.",
+      "tipo": "modelo_datos",
+      "rutas": [
+        "app/src/main/java/com/ainalluna/michimusica/library/MarkdownPlaylist.kt",
+        "app/src/main/java/com/ainalluna/michimusica/lists/PlaylistDocument.kt",
+        "app/src/main/java/com/ainalluna/michimusica/lists/PlaylistStorage.kt",
+        "docs/LISTAS_1_6.md"
+      ],
+      "entradas": "Documento .md y la lista de canciones de la biblioteca",
+      "salidas": "Lista ordenada de canciones resueltas y documentos .md escritos en Michi Listas",
+      "dependencias": [
+        "Permiso persistente de lectura y escritura sobre la carpeta elegida"
+      ],
+      "reutilizacion": "copiar",
+      "estado": "vigente",
+      "etiquetas": [
+        "android",
+        "audio",
+        "lista",
+        "markdown",
+        "formato-texto"
+      ],
+      "notas": "El parser es Kotlin puro y se prueba sin dispositivo. Las etiquetas por canción se indexan con la misma normalización de nombre de archivo."
+    },
+    {
+      "id": "descarga-mp3-youtube",
+      "nombre": "Buscar en YouTube y descargar el audio en MP3",
+      "problema": "Descargar el audio de un vídeo de YouTube como MP3 directamente en el móvil, sin servidor intermedio ni cuenta.",
+      "que_hace": "Acepta texto o un enlace de YouTube, devuelve hasta ocho resultados con título, canal, duración y miniatura y descarga el elegido con yt-dlp y FFmpeg empaquetados en la APK; el MP3 final se copia a la carpeta autorizada sin sobrescribir nombres existentes. Mantiene los extractores de yt-dlp al día una vez al día como máximo. No descarga listas completas ni vídeo.",
+      "tipo": "servicio",
+      "rutas": [
+        "app/src/main/java/com/ainalluna/michimusica/youtube/YouTubeService.kt",
+        "app/src/main/java/com/ainalluna/michimusica/youtube/YouTubeDownloader.kt",
+        "app/src/main/java/com/ainalluna/michimusica/youtube/YouTubeRuntime.kt",
+        "docs/BUSCAR_1_5.md",
+        "docs/licenses/YOUTUBEDL_BUILD_FFMPEG.md",
+        "docs/licenses/YOUTUBEDL_BUILD_PYTHON.md"
+      ],
+      "entradas": "Texto de búsqueda o enlace de YouTube y carpeta de destino autorizada",
+      "salidas": "Resultados de búsqueda y un archivo MP3 en la carpeta elegida",
+      "dependencias": [
+        "io.github.junkfood02.youtubedl-android (library y ffmpeg) 0.18.1",
+        "Permiso INTERNET",
+        "Dispositivo ARM64 (la APK filtra arm64-v8a)"
+      ],
+      "reutilizacion": "copiar",
+      "estado": "vigente",
+      "etiquetas": [
+        "android",
+        "youtube",
+        "audio",
+        "descarga",
+        "yt-dlp"
+      ],
+      "notas": "Python, QuickJS y FFmpeg explican buena parte del tamaño de la APK. El teclado de Android mete espacios al pegar enlaces: normalizar la entrada antes de validarla. Cumplir el límite legal de descargar solo lo que se tiene derecho a conservar."
+    },
+    {
+      "id": "video-youtube-dentro-de-la-app",
+      "nombre": "Reproductor de YouTube embebido",
+      "problema": "Reproducir un vídeo de YouTube dentro de una app Android con controles y pantalla completa sin abrir la app de YouTube.",
+      "que_hace": "Carga el reproductor oficial IFrame en una WebView con HTML local e identidad de la app, escucha un conjunto reducido de eventos de reproducción y posición, pausa la música local al arrancar y se pausa al salir de la pantalla o pasar a segundo plano. Entrega la vista de pantalla completa mediante WebChromeClient sin recrear la actividad al girar. No evita las restricciones de inserción que algunos vídeos imponen.",
+      "tipo": "interfaz",
+      "rutas": [
+        "app/src/main/java/com/ainalluna/michimusica/youtube/YouTubeEmbed.kt",
+        "app/src/main/java/com/ainalluna/michimusica/youtube/YouTubeVideoPlayer.kt",
+        "docs/VIDEO_1_9.md"
+      ],
+      "entradas": "Identificador del vídeo de YouTube",
+      "salidas": "Vídeo reproduciéndose en pantalla con eventos de estado y posición",
+      "dependencias": [
+        "API IFrame de YouTube (https://www.youtube.com/iframe_api)",
+        "Permiso INTERNET",
+        "WebView de Android"
+      ],
+      "reutilizacion": "copiar",
+      "estado": "vigente",
+      "etiquetas": [
+        "android",
+        "youtube",
+        "video",
+        "webview"
+      ],
+      "notas": "La actividad declara configChanges orientation|screenSize para que la pantalla completa no destruya la WebView."
+    },
+    {
+      "id": "podcast-por-nombre-o-enlace",
+      "nombre": "Encontrar el RSS de un podcast desde su nombre o un enlace normal",
+      "problema": "Seguir un podcast escribiendo su nombre o pegando la página de iVoox, Apple Podcasts o Spotify, sin saber cuál es su RSS.",
+      "que_hace": "Convierte lo escrito en un RSS o en una lista de programas: los nombres se buscan en el directorio público de Apple Podcasts, los enlaces de Apple se resuelven por lookup, los de iVoox se traducen a su feed público y cualquier página con RSS anunciado se lee. Toda la red pasa por un cliente que solo admite HTTPS público, rechaza redirecciones a red local y limita la respuesta a 2 MB. Es Kotlin puro y se prueba sin dispositivo. No resuelve programas que solo existen en Spotify.",
+      "tipo": "conector",
+      "rutas": [
+        "app/src/main/java/com/ainalluna/michimusica/podcasts/PodcastDirectory.kt",
+        "app/src/main/java/com/ainalluna/michimusica/podcasts/PodcastNetwork.kt",
+        "app/src/main/java/com/ainalluna/michimusica/tags/MiniJson.kt"
+      ],
+      "entradas": "Texto libre: nombre del programa, URL de página o URL de RSS",
+      "salidas": "URL del RSS o lista de candidatos con nombre, autor e imagen",
+      "dependencias": [
+        "Directorio público de Apple Podcasts (itunes.apple.com/search y /lookup), sin clave",
+        "Permiso INTERNET"
+      ],
+      "reutilizacion": "copiar",
+      "estado": "vigente",
+      "etiquetas": [
+        "android",
+        "podcast",
+        "rss",
+        "busqueda",
+        "ivoox"
+      ],
+      "notas": "Un programa ausente en Apple puede vivir solo en Spotify y YouTube (A-002): comprobar su canal de YouTube antes de darlo por perdido. B-022 y B-023 siguen propuestas para enlaces de Spotify."
+    },
+    {
+      "id": "podcasts-rss-con-descargas",
+      "nombre": "Seguir podcasts por RSS o canal de YouTube y descargar episodios",
+      "problema": "Seguir programas de podcast desde su RSS o un canal de YouTube y bajar los episodios elegidos para escucharlos sin conexión.",
+      "que_hace": "Lee feeds RSS públicos y vídeos largos recientes de canales de YouTube (lista automática UULF, sin Shorts), guarda el catálogo en un almacén propio y refresca novedades con un JobService. Un servicio en primer plano descarga el audio público del episodio elegido con cancelación y reintento, recuerda la posición de cada episodio y permite marcarlos como escuchados. Para YouTube extrae el audio con yt-dlp. No hace streaming, no avisa de datos móviles ni descarga automáticamente (decisión D-007).",
+      "tipo": "pipeline",
+      "rutas": [
+        "app/src/main/java/com/ainalluna/michimusica/podcasts/PodcastFeed.kt",
+        "app/src/main/java/com/ainalluna/michimusica/podcasts/PodcastRepository.kt",
+        "app/src/main/java/com/ainalluna/michimusica/podcasts/PodcastStore.kt",
+        "app/src/main/java/com/ainalluna/michimusica/podcasts/PodcastDownloadService.kt",
+        "app/src/main/java/com/ainalluna/michimusica/podcasts/PodcastRefreshService.kt",
+        "app/src/main/java/com/ainalluna/michimusica/podcasts/YouTubePodcasts.kt",
+        "app/src/main/java/com/ainalluna/michimusica/podcasts/YouTubePodcastAudio.kt",
+        "app/src/main/java/com/ainalluna/michimusica/podcasts/IvooxPodcastAudio.kt",
+        "docs/PODCASTS_RSS_1_12.md",
+        "docs/PODCASTS_YOUTUBE_1_13.md"
+      ],
+      "entradas": "URL de RSS o de canal de YouTube y carpeta de destino autorizada",
+      "salidas": "Catálogo de programas y episodios con estado (nuevo, descargado, escuchado) y audios descargados en la carpeta",
+      "dependencias": [
+        "Permiso INTERNET",
+        "Permiso FOREGROUND_SERVICE_DATA_SYNC",
+        "Permiso POST_NOTIFICATIONS para avisos opcionales",
+        "io.github.junkfood02.youtubedl-android para episodios de YouTube"
+      ],
+      "reutilizacion": "copiar",
+      "estado": "vigente",
+      "etiquetas": [
+        "android",
+        "podcast",
+        "rss",
+        "youtube",
+        "descarga",
+        "sin-conexion"
+      ],
+      "notas": "Algunos RSS de iVoox solo entregan adelantos fuera de su app; YouTube comparte unas 15 publicaciones recientes. Hay scripts de regresión en dispositivo para RSS, iVoox y YouTube (pieza validacion-en-dispositivo)."
+    },
+    {
+      "id": "etiquetas-con-ia-opcional",
+      "nombre": "Etiquetar una biblioteca con vocabulario cerrado y ayuda opcional de OpenAI",
+      "problema": "Clasificar canciones y podcasts por ánimo, energía o momento para filtrar, hacer listas dinámicas y encontrar parecidas, con sugerencias de un modelo si la persona quiere.",
+      "que_hace": "Guarda las etiquetas en un JSON propio fuera del audio (copia privada atómica y copia en la carpeta de música), filtra con reglas OR dentro de cada dimensión y AND entre dimensiones, puntúa parecidas y convierte un filtro en una lista que se actualiza sola. Si la persona guarda su clave de OpenAI, cifrada con el Android Keystore, pide sugerencias en lotes cancelables con un esquema JSON estricto construido desde el vocabulario y las deja sin confirmar hasta que ella las acepte. Nunca trabaja en segundo plano ni envía audio: solo título, artista y álbum.",
+      "tipo": "pipeline",
+      "rutas": [
+        "app/src/main/java/com/ainalluna/michimusica/tags/TagVocabulary.kt",
+        "app/src/main/java/com/ainalluna/michimusica/tags/TagsRepository.kt",
+        "app/src/main/java/com/ainalluna/michimusica/tags/TagsStorage.kt",
+        "app/src/main/java/com/ainalluna/michimusica/tags/TagFilterRules.kt",
+        "app/src/main/java/com/ainalluna/michimusica/tags/SimilarSongs.kt",
+        "app/src/main/java/com/ainalluna/michimusica/tags/TagSource.kt",
+        "app/src/main/java/com/ainalluna/michimusica/tags/ApiKeyStore.kt",
+        "app/src/main/java/com/ainalluna/michimusica/tags/OpenAiChat.kt",
+        "app/src/main/java/com/ainalluna/michimusica/tags/TagSuggester.kt",
+        "app/src/main/java/com/ainalluna/michimusica/tags/PlaylistSuggester.kt",
+        "app/src/main/java/com/ainalluna/michimusica/tags/TagsAiController.kt",
+        "docs/ETIQUETAS_1_17.md"
+      ],
+      "entradas": "Canciones o programas con sus metadatos y, opcionalmente, una clave de OpenAI guardada por la persona",
+      "salidas": "etiquetas.json con las dimensiones por elemento, filtros, listas dinámicas y sugerencias pendientes de confirmar",
+      "dependencias": [
+        "Clave de OpenAI de la persona (opcional, guardada cifrada en el móvil)",
+        "OpenAI Chat Completions con json_schema estricto",
+        "Android Keystore",
+        "Permiso INTERNET"
+      ],
+      "reutilizacion": "copiar",
+      "estado": "vigente",
+      "etiquetas": [
+        "android",
+        "llm",
+        "etiqueta",
+        "clasificacion",
+        "lista",
+        "prompt"
+      ],
+      "notas": "Reglas, puntuación y JSON son Kotlin puro probado con JUnit. gpt-4.1-nano etiquetó mal; se fijó gpt-6-luna con razonamiento bajo. Los modelos de razonamiento rechazan temperature."
+    },
+    {
+      "id": "temporizador-dormir",
+      "nombre": "Modo Dormir que pausa al final o a los N minutos",
+      "problema": "Dormirse con música o un podcast sin dejar el móvil sonando toda la noche.",
+      "que_hace": "Desde el servicio de reproducción programa una pausa al terminar la pista actual o a los 15, 30 o 45 minutos, con contador visible, cambio o cancelación desde una hoja y posición guardada al pausar. Sirve para música y podcasts con la misma lógica. No apaga la pantalla ni baja el volumen progresivamente.",
+      "tipo": "servicio",
+      "rutas": [
+        "app/src/main/java/com/ainalluna/michimusica/playback/PlaybackSleepTimer.kt",
+        "app/src/main/java/com/ainalluna/michimusica/playback/PodcastSleepTimer.kt",
+        "app/src/main/java/com/ainalluna/michimusica/ui/PodcastTimerControl.kt",
+        "docs/TEMPORIZADOR_PODCASTS_1_14.md"
+      ],
+      "entradas": "Modo elegido (fin de pista o minutos) y el reproductor en marcha",
+      "salidas": "Pausa programada con posición guardada y contador para la interfaz",
+      "dependencias": [
+        "AndroidX Media3 (sesión del reproductor)"
+      ],
+      "reutilizacion": "copiar",
+      "estado": "vigente",
+      "etiquetas": [
+        "android",
+        "audio",
+        "temporizador",
+        "podcast"
+      ],
+      "notas": "Hay un script de regresión en dispositivo (scripts/validate_sleep_timer.ps1) que ejecuta la suite nativa y lee su informe."
+    },
+    {
+      "id": "validacion-en-dispositivo",
+      "nombre": "Pruebas de regresión en el móvil real con una variante aislada",
+      "problema": "Probar en un Android real descargas, temporizadores o red sin tocar la app ni los datos de la persona.",
+      "que_hace": "Define una variante de compilación `validation` con su propio applicationId y actividades de regresión que escriben un informe en sus archivos privados; scripts PowerShell instalan la APK por ADB, comprueban que el móvil está desbloqueado, limpian solo ese paquete, lanzan la actividad y leen el informe hasta ver el resultado o el fallo. Nunca borra ni desinstala la app personal.",
+      "tipo": "script",
+      "rutas": [
+        "app/src/validation/java/com/ainalluna/michimusica/validation/PodcastRegressionActivity.kt",
+        "app/src/validation/java/com/ainalluna/michimusica/validation/SleepTimerRegressionActivity.kt",
+        "scripts/validate_podcasts.ps1",
+        "scripts/validate_ivoox_podcasts.ps1",
+        "scripts/validate_youtube_podcasts.ps1",
+        "scripts/validate_sleep_timer.ps1",
+        "docs/VALIDACION_PODCASTS.md"
+      ],
+      "entradas": "APK de la variante validation compilada y un dispositivo conectado y desbloqueado",
+      "salidas": "Informe de texto en tmp/ con cada comprobación y su resultado",
+      "dependencias": [
+        "adb (Android SDK platform-tools)",
+        "Windows PowerShell",
+        "Dispositivo Android autorizado por ADB"
+      ],
+      "reutilizacion": "metodo",
+      "estado": "vigente",
+      "etiquetas": [
+        "android",
+        "windows",
+        "prueba",
+        "adb",
+        "regresion"
+      ],
+      "notas": "No manejar el móvil por ADB mientras la persona lo usa. Si un volcado de uiautomator falla durante la reproducción, no reutilizar el XML (A-001). docs/INSTALACION_ADB.md recoge cómo recuperar un ADB en estado unauthorized."
+    },
+    {
+      "id": "paquete-iconos-niagara",
+      "nombre": "Paquete de iconos para Niagara Launcher",
+      "problema": "Ofrecer iconos alternativos de una app para que Niagara Launcher los aplique sin pasar por la galería.",
+      "que_hace": "Una APK independiente y sin permisos declara un paquete de iconos con appfilter.xml y una actividad selectora que muestra varias variantes; Niagara la reconoce, asocia automáticamente la app objetivo y deja elegir cualquiera de las variantes. Un script regenera los SVG y PNG de las variantes desde un trazado vectorial. No sustituye los iconos de otras apps.",
+      "tipo": "interfaz",
+      "rutas": [
+        "iconpack/build.gradle.kts",
+        "iconpack/src/main/AndroidManifest.xml",
+        "iconpack/src/main/java/com/ainalluna/michiicons/IconActivity.java",
+        "scripts/generate_icons.py",
+        "docs/NIAGARA.md"
+      ],
+      "entradas": "Variantes del icono en PNG y el nombre del paquete de la app objetivo",
+      "salidas": "APK de paquete de iconos instalable que Niagara lista en Paquetes de iconos instalados",
+      "dependencias": [
+        "Android SDK y Gradle",
+        "Pillow para generate_icons.py",
+        "Niagara Launcher instalado"
+      ],
+      "reutilizacion": "copiar",
+      "estado": "vigente",
+      "etiquetas": [
+        "android",
+        "niagara",
+        "icono",
+        "marca",
+        "launcher"
+      ],
+      "notas": "Verificado en Pixel 7. Si Niagara conserva una elección antigua, volver a seleccionar el icono tras actualizar."
+    },
+    {
+      "id": "firma-release-fuera-del-repo",
+      "nombre": "Clave de firma de release guardada fuera del repositorio",
+      "problema": "Firmar APK de publicación en Windows sin que la clave ni la contraseña acaben en el repositorio.",
+      "que_hace": "Un script PowerShell crea una carpeta de credenciales en el perfil de la persona con permisos restringidos a su cuenta, genera un keystore PKCS12 con contraseña aleatoria y escribe el archivo de propiedades que Gradle lee; si ya existe una clave, no la toca. Un fragmento de Gradle aplica esa firma solo cuando la variable de entorno MICHI_SIGNING_PROPERTIES apunta al archivo, de modo que un clon sin secretos compila una release sin firmar. No sube nada a GitHub ni gestiona rotación de claves.",
+      "tipo": "script",
+      "rutas": [
+        "scripts/prepare_signing.ps1",
+        "gradle/release-signing.gradle"
+      ],
+      "entradas": "JAVA_HOME con keytool y la cuenta de Windows de quien firma",
+      "salidas": "release.keystore, release.properties y store-password.txt en %USERPROFILE%/.config/credentials/<app>",
+      "dependencias": [
+        "JAVA_HOME (keytool del JDK)",
+        "Windows PowerShell e icacls",
+        "Variable de entorno MICHI_SIGNING_PROPERTIES al compilar la release firmada"
+      ],
+      "reutilizacion": "copiar",
+      "estado": "vigente",
+      "etiquetas": [
+        "android",
+        "windows",
+        "firma",
+        "publicacion",
+        "credencial"
+      ],
+      "notas": "Una APK firmada con otra clave no actualiza a la instalada: recuperar la clave anterior antes que desinstalar (docs/INSTALACION_ADB.md)."
+    }
+  ]
+}

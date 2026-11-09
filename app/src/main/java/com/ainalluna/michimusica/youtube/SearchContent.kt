@@ -29,7 +29,8 @@ import com.ainalluna.michimusica.ui.HomeIcon
 fun SearchContent(state: SearchUiState, hasFolder: Boolean, onQuery: (String) -> Unit,
                   onSearch: () -> Unit, onPreview: (YouTubeResult) -> Unit,
                   onDownload: (YouTubeResult) -> Unit, onChooseFolder: () -> Unit,
-                  videoPlayer: (@Composable () -> Unit)? = null) {
+                  videoPlayer: (@Composable () -> Unit)? = null,
+                  onPlayDownloaded: (YouTubeResult) -> Unit = {}, playbackReady: Boolean = true) {
     val colors = MaterialTheme.colorScheme
     val focus = LocalFocusManager.current
     val submit = { focus.clearFocus(); onSearch() }
@@ -111,7 +112,8 @@ fun SearchContent(state: SearchUiState, hasFolder: Boolean, onQuery: (String) ->
                     }
                 }
                 items(state.results, key = YouTubeResult::id) { result ->
-                    SearchResultRow(result, state, hasFolder, { focus.clearFocus(); onPreview(result) }, { focus.clearFocus(); onDownload(result) })
+                    SearchResultRow(result, state, hasFolder, { focus.clearFocus(); onPreview(result) }, { focus.clearFocus(); onDownload(result) },
+                        { focus.clearFocus(); onPlayDownloaded(result) }, playbackReady)
                 }
             }
         }
@@ -120,7 +122,8 @@ fun SearchContent(state: SearchUiState, hasFolder: Boolean, onQuery: (String) ->
 }
 
 @Composable
-private fun SearchResultRow(result: YouTubeResult, state: SearchUiState, hasFolder: Boolean, onPreview: () -> Unit, onDownload: () -> Unit) {
+private fun SearchResultRow(result: YouTubeResult, state: SearchUiState, hasFolder: Boolean, onPreview: () -> Unit, onDownload: () -> Unit,
+                            onPlayDownloaded: () -> Unit, playbackReady: Boolean) {
     val colors = MaterialTheme.colorScheme
     val active = state.previewId == result.id
     val downloading = state.downloadingId == result.id
@@ -140,10 +143,10 @@ private fun SearchResultRow(result: YouTubeResult, state: SearchUiState, hasFold
                 HomeIcon(R.drawable.ic_home_play_arrow, null)
                 Text(if (active) "Vídeo abierto" else "Ver vídeo", Modifier.padding(start = 6.dp), fontSize = 14.sp)
             }
-            TextButton(onDownload, enabled = !state.busy && hasFolder && !saved,
+            TextButton(if (saved) onPlayDownloaded else onDownload, enabled = hasFolder && if (saved) playbackReady else !state.busy,
                 modifier = Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 0.dp, vertical = 8.dp)) {
-                HomeIcon(if (saved) R.drawable.ic_search_check else R.drawable.ic_search_download, null)
-                Text(if (saved) "Guardado" else if (downloading) "Guardando…" else "Guardar MP3", Modifier.padding(start = 6.dp), fontSize = 14.sp)
+                HomeIcon(if (saved) R.drawable.ic_home_play_arrow else R.drawable.ic_search_download, null)
+                Text(if (saved) "Reproducir" else if (downloading) "Guardando…" else "Guardar MP3", Modifier.padding(start = 6.dp), fontSize = 14.sp)
             }
         }
         if (downloading) Column(Modifier.padding(bottom = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }) {

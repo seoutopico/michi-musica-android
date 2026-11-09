@@ -30,7 +30,7 @@ internal fun SearchPreview(state: SearchUiState = SearchUiState(), skin: MichiSk
                 SearchContent(ui, true, { ui = ui.copy(query = it) },
                     { ui = ui.copy(submitted = ui.query, results = sampleResults) },
                     { ui = ui.copy(previewId = it.id, previewPlaying = !ui.previewPlaying) },
-                    { ui = ui.copy(savedIds = ui.savedIds + it.id) }, {})
+                    { ui = ui.copy(savedDownloads = ui.savedDownloads + (it.id to SavedDownload("content://preview/folder", "content://preview/${it.id}", "${it.title}.mp3"))) }, {})
             }
         }
     }
