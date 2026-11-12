@@ -46,7 +46,7 @@ El backlog vive en `memorias/backlog.json`. Es la lista de propuestas y tareas p
 
 ## Ciclo de tarea
 
-Toda tarea sigue este ciclo. Sin entrada en el backlog no hay trabajo.
+Toda tarea sigue este ciclo. Sin entrada en el backlog no hay trabajo: si falta, créala tú. No es motivo para parar ni para preguntar.
 
 1. **Al empezar:** lee `memorias/backlog.json` y decide a qué entrada pertenece la petición. Si no pertenece a ninguna, crea la entrada antes de trabajar. Lee también `memorias/aprendizajes.json`: ahí está lo que ya se tropezó o se resolvió en este repo.
 2. **Al terminar, concilia el backlog:** actualiza el estado de la entrada trabajada; repasa si otras quedan resueltas u obsoletas; registra en `memorias/decisiones.json` las decisiones tomadas y enlázalas; si hubo un aprendizaje reutilizable (algo que evitaría repetir un error o una explicación aquí o en otro repo), apúntalo en `memorias/aprendizajes.json`; lanza el subagente `revisor` sobre los archivos tocados.
