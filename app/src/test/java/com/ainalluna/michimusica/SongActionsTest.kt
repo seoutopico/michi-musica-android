@@ -10,14 +10,14 @@ import org.junit.Test
 class SongActionsTest {
     @Test fun labelsNameTheKindOfAudioBeingHandled() {
         assertEquals("Borrar canción", deleteActionLabel(podcast = false))
-        assertEquals("Borrar episodio", deleteActionLabel(podcast = true))
+        assertEquals("Borrar descarga", deleteActionLabel(podcast = true))
         assertEquals("Marcar como podcast", classifyActionLabel(podcast = false))
         assertEquals("Marcar como música", classifyActionLabel(podcast = true))
     }
 
     @Test fun destructiveActionIsAlwaysLastAndOnlyOfferedActionsAppear() {
         assertEquals(listOf("Marcar como podcast", "Borrar canción"), songActionLabels(podcast = false, canClassify = true, canDelete = true))
-        assertEquals(listOf("Borrar episodio"), songActionLabels(podcast = true, canClassify = false, canDelete = true))
+        assertEquals(listOf("Borrar descarga"), songActionLabels(podcast = true, canClassify = false, canDelete = true))
         assertEquals(listOf("Marcar como música"), songActionLabels(podcast = true, canClassify = true, canDelete = false))
         assertTrue(songActionLabels(podcast = false, canClassify = false, canDelete = false).isEmpty())
     }
@@ -25,7 +25,7 @@ class SongActionsTest {
     @Test fun organisingActionsComeFirstAndDeleteStaysLast() {
         assertEquals(listOf("Etiquetas…", "Parecidas a esta", "Añadir a lista…", "Marcar como podcast", "Borrar canción"),
             songActionLabels(podcast = false, canClassify = true, canDelete = true, canTags = true, canSimilar = true, canAddToList = true))
-        assertEquals(listOf("Etiquetas…", "Marcar como música", "Borrar episodio"),
+        assertEquals(listOf("Etiquetas…", "Marcar como música", "Borrar descarga"),
             songActionLabels(podcast = true, canClassify = true, canDelete = true, canTags = true))
     }
 

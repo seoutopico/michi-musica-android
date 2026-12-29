@@ -16,6 +16,10 @@ Fuentes de implementación: [DocumentsContract](https://developer.android.com/re
 
 Aina pide borrar sin salir de la pantalla de la carátula. Se añade un menú ⋮ en la cabecera de Ahora suena con las mismas acciones y etiquetas que el menú de cada fila (`ui/SongActions.kt`), y se reutiliza el mismo diálogo y la misma lógica de borrado. Se descartó un icono de papelera suelto o un cuarto botón junto a Azar · Repetir · Letra: una acción irreversible queda detrás de un menú y una confirmación, lejos de los controles que se tocan sin mirar. Si tras borrar no queda ninguna pista que mostrar, Ahora suena vuelve a la pantalla de origen; si hay siguiente, se muestra en pausa como hasta ahora. Detalle de la pantalla en PLAYER_1_7.md.
 
+### Borrar deslizando, con «Deshacer» — 1.22.0 (B-039, D-019)
+
+Sustituye al diálogo de confirmación descrito arriba. Deslizar la fila a la izquierda, el menú ⋮, la ficha del episodio y el menú de Ahora suena borran al momento y enseñan una barra con «Deshacer» durante 7 segundos. La pista se esconde y sale de la cola enseguida; el archivo se borra cuando la barra se cierra, al borrar otra cosa o al salir de la app. Si Android rechaza el borrado, la fila vuelve y la barra ofrece «Reintentar». Descargados añade «Borrar escuchados». Referencias y motivos en `mockups/borrar/propuesta-borrar-2026-12-29.html`; detalle y verificación en el historial.
+
 ## Podcasts — aprobados por Aina, implementación 1.11.0
 
 Aina escucha podcasts de YouTube y no quiere encontrarlos en la música normal. Una playlist llamada Podcasts no basta: los episodios seguirían apareciendo en la biblioteca completa y en Azar.

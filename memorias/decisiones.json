@@ -45,7 +45,7 @@
     "contexto": "Aina: «lo veo mal, el podcasts es difícil de navegar». En el OPPO no se veía ningún episodio sin desplazar por cinco niveles de cabecera.",
     "decision": "Siguiendo/Novedades/Descargados dejan de ser pestañas: los programas son portadas con contador de nuevos y los episodios de todos los programas van en una lista con chips Nuevos · Sin escuchar · Descargados · Todos. Novedades es el chip Nuevos (abierto por el aviso del sistema). Los escuchados se atenúan, no se ocultan; se marcan desde el detalle, sin gesto nuevo.",
     "alternativas": "Mantener pestañas y solo compactar la cabecera (seguía ocultando la lista); deslizar la fila para marcar escuchado (choca con el gesto de la carátula en Ahora suena).",
-    "estado": "vigente",
+    "estado": "sustituida",
     "fecha": "2026-10-21",
     "backlog": "B-001"
   },
@@ -128,5 +128,65 @@
     "estado": "vigente",
     "fecha": "2026-11-06",
     "backlog": "B-029"
+  },
+  {
+    "id": "D-014",
+    "titulo": "Podcasts: apartados Para escuchar y Novedades, fila con botón único, ficha de episodio y cola",
+    "contexto": "Aina dice el 28 de diciembre de 2026 que la sección de pódcast «no es nada usable». La propuesta B-033 (docs/mockups/podcasts/propuesta-podcasts-2026-12-28.html) le plantea cinco decisiones con sus opciones dibujadas.",
+    "decision": "Aina responde «1.A, 2.A, 3.A, 4.C, 5.A». 1) La pantalla tiene dos apartados fijos, Para escuchar (descargados, el empezado primero) y Novedades, en lugar de una lista con chips; sustituye a D-005. 2) Tocar la fila abre la ficha del episodio; el botón redondo de la fila actúa (descargar, cancelar, reproducir, pausar, escuchado). 3) Al terminar un episodio suena el siguiente de Para escuchar; al acabar el último, se para. 4) Las descargas escuchadas se quedan hasta que Aina las borre una a una: sin borrado automático y sin botón de borrar en bloque. 5) Ahora suena con un pódcast tiene velocidad 1× · 1,2× · 1,5× · 2×; la música no cambia. Siguen vigentes D-007, D-009, D-010 y D-013.",
+    "alternativas": "1.B chips como hasta ahora; 2.B tocar la fila reproduce si está descargado; 3.B parar siempre al terminar; 4.A un toque para borrar los escuchados y 4.B borrado automático al día siguiente (Aina elige dejarlo como está); 5.B sin velocidad.",
+    "estado": "vigente",
+    "fecha": "2026-12-28",
+    "backlog": "B-033"
+  },
+  {
+    "id": "D-015",
+    "titulo": "Cabecera compacta en toda la app, sin el título «Biblioteca»",
+    "contexto": "Aina señala que la pantalla se la come la cabecera también en Música. Medido en su captura: 56 % cabecera, 28 % pie y 17 % lista, con una canción visible de 127. La decisión 6 de la propuesta ofrecía quitar el título, dejarlo pequeño en lugar de «michi» o aplicar el cambio solo en Podcasts.",
+    "decision": "Aina elige «6.A» el 28 de diciembre de 2026: cabecera y pie compactos en Música y Podcasts, sin el título «Biblioteca»; buscar como icono junto a Ajustes; «Canciones · 127 · Azar» en una línea; carátulas de 56 dp; mini reproductor y pestañas más bajos con objetivos táctiles de 48 dp. Revisa el criterio de Portada 1.4 (título serif de 36 sp) para esta pantalla.",
+    "alternativas": "6.B conservar «Biblioteca» pequeño en lugar de «michi»; 6.C compactar solo Podcasts.",
+    "estado": "vigente",
+    "fecha": "2026-12-28",
+    "backlog": "B-034"
+  },
+  {
+    "id": "D-016",
+    "titulo": "Las etiquetas salen de la interfaz y no se sustituyen por otra fila de botones",
+    "contexto": "La portada de Música enseña una fila de chips de etiquetas («Para moverse 82», «Energía alta 64»…) que se corta por la derecha. La primera propuesta del agente para B-035 la cambiaba por otra fila de chips (Todas · Favoritas · Recientes · Más escuchadas) que también se cortaba.",
+    "decision": "Aina, 28 de diciembre de 2026: «yo no quiero las etiquetas, no se ven todas y estorban». Se retira de la vista la fila de etiquetas y sus acciones de menú (Etiquetas, Parecidas, filtro), sin borrar etiquetas.json ni la copia privada. Norma derivada para futuras propuestas: ninguna fila horizontal de botones que se salga de la pantalla; si hay más opciones de las que caben, van en un menú. Qué ocupa su lugar (favoritas, orden, pestaña Listas) queda pendiente de la decisión 7 de la propuesta.",
+    "alternativas": "Mantener las etiquetas con menos chips (no pedido); sustituirlas por chips de listas automáticas (dibujado y retirado por repetir el mismo problema).",
+    "estado": "vigente",
+    "fecha": "2026-12-28",
+    "backlog": "B-035"
+  },
+  {
+    "id": "D-017",
+    "titulo": "Cabecera fija de una línea y volver arriba de un toque",
+    "contexto": "En la 1.20.0 la cabecera compacta de D-015 iba dentro de la lista y desaparecía al desplazar, en Música y en Podcasts. Aina no podía cambiar de sección, buscar ni volver arriba de golpe. La maqueta docs/mockups/cabecera/propuesta-cabecera-2026-12-29.html le planteó tres decisiones con una recomendación en cada una.",
+    "decision": "Aina responde «hazlo» el 29 de diciembre de 2026 sin elegir opción por opción; el agente lo interpreta como aceptar lo recomendado. Barra superior fija de 52 dp en una línea: gato (sin la palabra «michi»), Música / Podcasts, Buscar y Ajustes; el resto baja con la lista. Vuelven al principio el gato, la sección ya elegida y «Biblioteca» en la barra inferior. Agarre de desplazamiento rápido con la inicial en la lista de música. En la página de un programa, barra fija con «Podcasts», el nombre del programa al bajar y el menú ⋮. Completa D-015: la cabecera sigue compacta, pero nunca dentro de la lista.",
+    "alternativas": "B: barra que se esconde al bajar y vuelve al subir. Sin agarre rápido. Conservar «michi» con Música / Podcasts en una segunda línea fija (100 dp). Botón flotante «arriba» (no propuesto: es un recurso de páginas web).",
+    "estado": "vigente",
+    "fecha": "2026-12-29",
+    "backlog": "B-036"
+  },
+  {
+    "id": "D-018",
+    "titulo": "Buscar: campo fijo arriba, filas compactas con botón único y búsquedas recientes",
+    "contexto": "Aina avisó el 29 de diciembre de 2026 de que Buscar tenía demasiado texto y no dejaba ver los resultados: en su OPPO había 370 dp de cabecera y un solo resultado a la vista. La maqueta docs/mockups/buscar/propuesta-buscar-2026-12-29.html le planteó tres decisiones con una recomendación en cada una.",
+    "decision": "Aina responde «hazlo» sin elegir opción por opción; el agente lo interpreta como aceptar lo recomendado. Buscar lleva una barra fija con el gato y el campo «Buscar en YouTube»: sin título, sin la palabra «michi» y sin botón, porque se busca con la tecla del teclado. Cada resultado es una fila de 72 dp con miniatura, duración sobre la miniatura, título, canal y un único botón redondo, el mismo de Podcasts. Tocar la fila abre el vídeo; el botón guarda el MP3 y después reproduce. Al entrar se enseñan las ocho últimas búsquedas, guardadas solo en el móvil y borrables. La pestaña sigue llamándose «Buscar»; cada campo dice dónde busca. Sustituye la cabecera, el botón y las filas de la ficha Buscar 1.5; el vídeo integrado, el diálogo Música / Podcasts y D-009 no cambian.",
+    "alternativas": "Tocar la fila guarda y un botón abre el vídeo. Sin búsquedas recientes (la entrada sería solo el gato y una frase). Llamar «YouTube» a la pestaña para distinguirla de la lupa de Biblioteca.",
+    "estado": "vigente",
+    "fecha": "2026-12-29",
+    "backlog": "B-037"
+  },
+  {
+    "id": "D-019",
+    "titulo": "Borrar deslizando la fila, con «Deshacer» y sin aviso de confirmación",
+    "contexto": "Aina pidió el 29 de diciembre de 2026 rediseñar cómo se borra una canción o un pódcast «de forma sencilla» y ver cómo lo hacen las mejores apps. Borrar una canción eran 3 pasos con un aviso de texto y un episodio desde Podcasts eran 4. La maqueta docs/mockups/borrar/propuesta-borrar-2026-12-29.html le planteó tres decisiones con una recomendación en cada una.",
+    "decision": "Aina responde «hazlo» sin elegir opción por opción; el agente lo interpreta como aceptar lo recomendado. Deslizar la fila a la izquierda borra directamente, en canciones y en episodios descargados. Ningún camino pregunta: el menú ⋮, la ficha del episodio y Ahora suena borran al momento. En lugar del aviso, una barra ofrece «Deshacer» durante 7 segundos; el archivo se borra de verdad cuando la barra se cierra, al borrar otra cosa o al salir de la app. Descargados tiene «Borrar escuchados», que se pulsa a mano y también se puede deshacer. El gesto nunca es el único camino. «Dejar de seguir» conserva su aviso y no hay borrado automático (D-014). Sustituye al diálogo de confirmación de 1.10.1.",
+    "alternativas": "Deslizar solo enseña un botón rojo que hay que tocar, como en iPhone: un toque más y no es lo habitual en Android. Mantener el aviso solo en canciones. Papelera de 30 días dentro de la carpeta: más trabajo y ocupa espacio; no se planteó como decisión. Sin «Borrar escuchados».",
+    "estado": "vigente",
+    "fecha": "2026-12-29",
+    "backlog": "B-039"
   }
 ]

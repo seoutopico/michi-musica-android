@@ -15,6 +15,7 @@ enum class MichiSkin { ROSE, MIDNIGHT }
 
 private val RoseColors = lightColorScheme(
     primary = Color(0xFFCF5F8C),
+    inversePrimary = Color(0xFFFF88AC), // acción de la barra inferior («Deshacer»), sobre fondo oscuro
     onPrimary = Color.White,
     primaryContainer = Color(0xFFF8DDE7),
     onPrimaryContainer = Color(0xFF49334F),
@@ -33,6 +34,7 @@ private val RoseColors = lightColorScheme(
 
 private val MidnightColors = darkColorScheme(
     primary = Color(0xFFFF88AC),
+    inversePrimary = Color(0xFFA12B5B), // acción de la barra inferior («Deshacer»), sobre fondo claro
     onPrimary = Color(0xFF541E2E),
     primaryContainer = Color(0xFF38253D),
     onPrimaryContainer = Color(0xFFFFD9E2),

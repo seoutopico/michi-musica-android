@@ -7,6 +7,13 @@ import androidx.core.content.edit
 import androidx.media3.common.Player
 import com.ainalluna.michimusica.library.AudioCatalog
 import com.ainalluna.michimusica.library.episodeTransitionPosition
+import com.ainalluna.michimusica.podcasts.PodcastRepository
+import com.ainalluna.michimusica.podcasts.finishedEpisode
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.exoplayer.ExoPlayer
@@ -23,6 +30,20 @@ class PlaybackService : MediaSessionService() {
     private val handler = Handler(Looper.getMainLooper())
     private val checkpoint = object : Runnable {
         override fun run() { saveListening(); handler.postDelayed(this, 5_000) }
+    }
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Un episodio que llega al final queda escuchado sin que la persona lo marque (B-033, D-014). */
+    private fun markFinished(mediaId: String?) {
+        val repository = PodcastRepository.get(this)
+        scope.launch {
+            runCatching {
+                repository.load()
+                val episode = finishedEpisode(repository.state.value.downloads, mediaId) ?: return@launch
+                repository.markListened(episode.showUrl, episode.episodeId, true)
+            }
+        }
     }
 
     private fun saveListening() {
@@ -54,10 +75,16 @@ class PlaybackService : MediaSessionService() {
         mediaSession = MediaSession.Builder(this, player).build()
         player.addListener(object : Player.Listener {
             @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+                // La velocidad elegida solo vale para los pódcast; una canción vuelve siempre a 1× (D-014).
+                val id = mediaItem?.mediaId
+                player.setPlaybackSpeed(if (id != null && catalog.isPodcast(id)) catalog.podcastSpeed else 1f)
+            }
             override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
                 val oldId = oldPosition.mediaItem?.mediaId
                 val newId = newPosition.mediaItem?.mediaId
                 if (oldId != null && oldId != newId) catalog.savePosition(oldId, oldPosition.positionMs)
+                if (oldId != newId && reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) markFinished(oldId)
                 // Also resume the item selected after deletion, without overriding explicit seeks.
                 if (oldId != newId && newId != null && catalog.isPodcast(newId) &&
                     (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION || reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_REMOVE)) {
@@ -74,7 +101,7 @@ class PlaybackService : MediaSessionService() {
                 if (!playWhenReady) saveListening()
             }
             override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_ENDED) saveListening()
+                if (playbackState == Player.STATE_ENDED) { saveListening(); markFinished(player.currentMediaItem?.mediaId) }
             }
         })
         sleepTimer = PlaybackSleepTimer(player, catalog::isPodcast, ::saveListening)
@@ -93,6 +120,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         saveListening()
+        scope.cancel()
         sleepTimer?.release(); sleepTimer = null
         catalog.preferences.unregisterOnSharedPreferenceChangeListener(classificationChanged)
         handler.removeCallbacksAndMessages(null)

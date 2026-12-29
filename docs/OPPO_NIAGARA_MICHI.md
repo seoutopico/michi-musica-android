@@ -16,6 +16,10 @@ Completada el 20 de septiembre de 2026 sobre OPPO Find X9 Pro, Niagara 1.16.28. 
 
 No se mide rendimiento en FPS ni se afirma una mejora del motor de animación de ColorOS. No se cambiaron permisos de notificaciones, accesibilidad, ubicación ni políticas de batería. No se compró ninguna suscripción. La revisión corresponde al inicio en vertical; no a todos los estados futuros de notificaciones o widgets.
 
+## Restauración del 23 de noviembre de 2026
+
+El tema Medianoche Textura seguía guardado en Niagara → Temas → Mis temas, y se aplicó desde ahí. No se restauró la copia completa: así se conservan los favoritos actuales. Antes se guardó la configuración del momento en `NiagaraLauncherBackup-2026-11-23-155836.nlb`, también copiada en `tmp/oppo-michi-setup/antes-2026-11-23.nlb`. Michi conserva el icono Medianoche, porque el icono elegido para cada app no forma parte del tema.
+
 ## Copias privadas
 
 En Descargas del OPPO:

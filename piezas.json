@@ -381,6 +381,34 @@
         "credencial"
       ],
       "notas": "Una APK firmada con otra clave no actualiza a la instalada: recuperar la clave anterior antes que desinstalar (docs/INSTALACION_ADB.md)."
+    },
+    {
+      "id": "borrado-con-deshacer",
+      "nombre": "Borrar deslizando la fila, con «Deshacer» en lugar de aviso",
+      "problema": "Dejar borrar un elemento de una lista con un gesto y sin diálogo de confirmación, cuando el borrado real no tiene papelera.",
+      "que_hace": "Un contenedor de Compose desliza cualquier fila hacia la izquierda, enseña el fondo rojo con la papelera, vibra al cruzar un tercio del ancho y expone la misma acción a los lectores de pantalla. Unas reglas puras guardan el puesto de cada elemento retirado para devolverlo con «Deshacer». No incluye la barra inferior ni el borrado del archivo: eso lo hace la pantalla que lo usa (en Michi, requestDeletion, undoDeletion y commitDeletion de MainActivity.kt).",
+      "tipo": "interfaz",
+      "rutas": [
+        "app/src/main/java/com/ainalluna/michimusica/ui/SwipeToDelete.kt",
+        "app/src/main/java/com/ainalluna/michimusica/library/PendingDeletion.kt",
+        "docs/mockups/borrar/propuesta-borrar-2026-12-29.html"
+      ],
+      "entradas": "La fila como contenido, la etiqueta de la acción para lectores de pantalla y la función que borra",
+      "salidas": "Llamada a la función de borrado al soltar la fila pasado un tercio de su ancho; lista de elementos retirados con su puesto",
+      "dependencias": [
+        "Jetpack Compose (foundation y material3)",
+        "Icono ic_home_delete (Material, Apache-2.0)"
+      ],
+      "reutilizacion": "copiar",
+      "estado": "vigente",
+      "etiquetas": [
+        "android",
+        "compose",
+        "interfaz",
+        "borrado",
+        "deshacer"
+      ],
+      "notas": "El gesto no debe ser el único camino: mantener la acción en un menú. Si se empieza a deslizar pegado al borde derecho, Android lo toma como «Atrás». Cuidados del borrado aplazado en memorias/aprendizajes.json, A-008."
     }
   ]
 }

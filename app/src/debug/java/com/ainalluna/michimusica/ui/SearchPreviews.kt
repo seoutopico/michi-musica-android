@@ -37,7 +37,9 @@ internal fun SearchPreview(state: SearchUiState = SearchUiState(), skin: MichiSk
 }
 
 @Preview(name = "01 · Entrada", group = "Buscar real", widthDp = 412, heightDp = 860, showSystemUi = true)
-@Composable private fun SearchEntryPreview() = SearchPreview()
+@Composable private fun SearchEntryPreview() = SearchPreview(SearchUiState(recents = listOf("luz de septiembre", "brisa en directo", "noches de música")))
+@Preview(name = "01b · Primera vez", group = "Buscar real", widthDp = 412, heightDp = 860, showSystemUi = true)
+@Composable private fun SearchFirstPreview() = SearchPreview()
 @Preview(name = "02 · Resultados", group = "Buscar real", widthDp = 412, heightDp = 860, showSystemUi = true)
 @Composable private fun SearchResultsPreview() = SearchPreview(SearchUiState(query = "Luz de septiembre", submitted = "Luz de septiembre", results = sampleResults))
 @Preview(name = "03 · Descarga", group = "Buscar real", widthDp = 412, heightDp = 860, showSystemUi = true)

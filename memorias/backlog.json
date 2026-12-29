@@ -317,5 +317,137 @@
     "origen": "aina",
     "creado": "2026-11-06",
     "decision": "D-013"
+  },
+  {
+    "id": "B-030",
+    "titulo": "Optimizar el código para que se pueda leer y mantener",
+    "descripcion": "Aina comparte el 14 de noviembre un artículo sobre un reproductor escrito con IA que su autor rehízo a la mitad de tamaño, y lo plantea como opción de optimización de código. Medido en Michi: 497 KB de código principal en 8.119 líneas muy densas (hasta 613 caracteres), MichiApp en MainActivity.kt ocupa unas 600 líneas con 73 usos de estado, y ninguna regla pide código legible (.editorconfig sin límite de línea). Propuesta en tres pasos, sin cambiar comportamiento: 1) norma de código en AGENTS.md (líneas de 100 caracteres como máximo, una decisión por línea, funciones cortas con nombre claro, comentario breve del porqué); 2) control automático que falle si el código nuevo no la cumple; 3) dejar legible cada pantalla cuando se toque, empezando por MichiApp junto con B-005, con las pruebas pasando en cada paso. No es una reescritura.",
+    "tipo": "propuesta",
+    "estado": "propuesto",
+    "prioridad": "media",
+    "origen": "agente",
+    "creado": "2026-11-14",
+    "decision": null
+  },
+  {
+    "id": "B-031",
+    "titulo": "Restaurar en el OPPO el tema Niagara Medianoche Textura",
+    "descripcion": "Aina pide el 23 de noviembre restaurar el aspecto del inicio del OPPO creado el 20 de septiembre. Antes se guarda la configuración actual de Niagara (NiagaraLauncherBackup-2026-11-23-155836.nlb en Descargas, copia en tmp/oppo-michi-setup/antes-2026-11-23.nlb). Se aplica desde Mis temas el tema de textura, sin restaurar la copia completa, para conservar los favoritos actuales. Comprobado en captura: fondo de textura, contornos blancos, nombres y favoritos actuales. Michi conserva el icono Medianoche en lugar del gato rosa de septiembre, porque el icono por app no forma parte del tema.",
+    "tipo": "tarea",
+    "estado": "hecho",
+    "prioridad": "media",
+    "origen": "aina",
+    "creado": "2026-11-23",
+    "decision": null
+  },
+  {
+    "id": "B-032",
+    "titulo": "Investigar la sección de pódcast y proponer cómo hacerla usable",
+    "descripcion": "Aina pide el 28 de diciembre revisar cómo funciona y cómo está programada la app, estudiar cómo resuelven los pódcast las mejores apps y lanzarle una propuesta, porque la sección «no es nada usable». Entrega: diagnóstico sobre el código y las capturas reales, comparación con otras apps y propuesta visual en docs/mockups/podcasts/propuesta-podcasts-2026-12-28.html. Solo investigación y propuesta: no cambia código de la app. Lo que Aina apruebe se abrirá como entradas nuevas.",
+    "tipo": "tarea",
+    "estado": "hecho",
+    "prioridad": "alta",
+    "origen": "aina",
+    "creado": "2026-12-28",
+    "decision": null
+  },
+  {
+    "id": "B-033",
+    "titulo": "Pódcast: pantalla «Para escuchar» y «Novedades», fila con botón único, ficha de episodio y cola",
+    "descripcion": "Resultado de B-032. Diagnóstico sobre el código y las capturas: al abrir Podcasts solo asoma medio episodio (la cabecera ocupa unos 440 dp), cada fila mide unos 155 dp, la lista no enseña el progreso, terminar un episodio no lo marca como escuchado, al acabar suena el siguiente archivo por orden alfabético (la cola son todos los audios de pódcast ordenados por título), «Descargados» es otra lista con otras filas y el detalle es un diálogo sin acciones. Propuesta en tres pasos: 1) fila compacta con botón redondo de cinco estados, progreso y «quedan X min», ficha de episodio en hoja inferior y escuchado automático al terminar (absorbe B-017); 2) pantalla con los apartados Para escuchar (descargados, empezado primero) y Novedades (72 horas, sin descargar), cola en ese orden y fin de la lista «Descargados» aparte (sustituiría a D-005); 3) Velocidad, Notas y «Después» en Ahora suena en lugar de Azar, Repetir y Letra, y borrado de las descargas escuchadas (de paso B-005). Respeta D-007, D-009, D-010 y D-013. Aina debe decidir cinco puntos: apartados o chips, qué hace tocar la fila, qué suena al terminar, qué se hace con las descargas escuchadas y si hay velocidad. Maqueta: docs/mockups/podcasts/propuesta-podcasts-2026-12-28.html.",
+    "tipo": "propuesta",
+    "estado": "en_curso",
+    "prioridad": "alta",
+    "origen": "agente",
+    "creado": "2026-12-28",
+    "decision": "D-014"
+  },
+  {
+    "id": "B-034",
+    "titulo": "Repensar la cabecera y el pie comunes: en Música también se ve una sola canción al abrir",
+    "descripcion": "Aina, al ver la propuesta de pódcast el 28 de diciembre: «me pasa con todo, con los podcast y música, quizás eso también hay que repensarlo». Medido en su captura de Música del 22 de octubre (785 dp de alto): la cabecera ocupa el 56 % (marca, título Biblioteca de 36 sp, pestañas, buscador, chips de etiquetas y encabezado Canciones), el pie el 28 % (mini reproductor, pestañas y barra de Android) y la lista el 17 %: una canción de 127. Propuesta dibujada en docs/mockups/podcasts/propuesta-podcasts-2026-12-28.html, apartado «Lo mismo pasa en Música»: quitar el título Biblioteca, buscar como icono junto a Ajustes, «Canciones · 127 · Azar» en una línea, carátulas de 56 dp y mini reproductor y pestañas más bajos con objetivos táctiles de 48 dp. Cambia el diseño aprobado de Portada 1.4 (título serif de 36 sp), así que espera la decisión 6 de Aina (sin título, título pequeño en lugar de «michi», o solo en Podcasts) antes de tocar código.",
+    "tipo": "tarea",
+    "estado": "en_curso",
+    "prioridad": "alta",
+    "origen": "aina",
+    "creado": "2026-12-28",
+    "decision": "D-015"
+  },
+  {
+    "id": "B-035",
+    "titulo": "Decidir qué hacer con Listas y las etiquetas, que Aina no usa",
+    "descripcion": "Aina, el 28 de diciembre: «las listas no las uso, los tags esos, así que puedes quitarlo, o no está bien pensado, no sé». No es una orden firme: pide criterio. Lectura del agente: con 127 canciones las etiquetas apenas filtran (los chips de portada dejan 82 y 64 canciones) y las listas exigen crearlas antes de servir; ambas ocupan sitio fijo (una línea de cabecera y una de las tres pestañas). Propuesta dibujada en docs/mockups/podcasts/propuesta-podcasts-2026-12-28.html, apartado «Y si quitamos Listas y las etiquetas»: ocultar las dos sin borrar código ni archivos (etiquetas.json y Michi Listas se quedan en la carpeta), con un interruptor en Ajustes para recuperarlas, y dar la tercera pestaña a Podcasts (Música · Podcasts · Buscar), lo que elimina la línea Música / Podcasts de la cabecera. Salen de los menús Etiquetas, Parecidas y Añadir a lista, y deja de usarse la clave de OpenAI. Cambia la navegación aprobada (Biblioteca · Buscar · Listas) y deja sin objeto B-003, B-011 y B-012 si se acepta. Espera la decisión 7 de Aina antes de tocar código. Relacionada con B-034.",
+    "tipo": "tarea",
+    "estado": "en_curso",
+    "prioridad": "media",
+    "origen": "aina",
+    "creado": "2026-12-28",
+    "decision": "D-016"
+  },
+  {
+    "id": "B-036",
+    "titulo": "Cabecera fija al desplazar y volver arriba de un toque, en Música y Podcasts",
+    "descripcion": "Aina, el 29 de diciembre de 2026, tras usar la 1.20.0: «cuando hago scroll se va la cabecera y no puedo ir arriba de golpe ni en podcast ni en música […] mi problema era que el reproductor ocupaba mucho pero así no es usable». Causa: la cabecera compacta de B-034 (marca, Buscar, Ajustes y pestañas Música / Podcasts) son elementos de la LazyColumn de ui/LibraryHome.kt y se marchan con la lista; lo mismo «Podcasts» y el menú ⋮ de la página de programa en podcasts/PodcastHome.kt. No hay ningún atajo para volver al principio. Investigación (Apple, Material, Spotify, Nielsen Norman) y maqueta que se desplaza en docs/mockups/cabecera/propuesta-cabecera-2026-12-29.html. Propuesta: opción A, una barra fija de 52 dp en una línea (gato, Música / Podcasts, Buscar, Ajustes) y el resto baja con la lista; volver arriba tocando el gato, la sección ya elegida o «Biblioteca» en la barra inferior; en la página de programa, barra fija con «Podcasts», el nombre del programa al bajar y ⋮. Opción B: la barra se esconde al bajar y vuelve al subir. Espera tres decisiones de Aina antes de tocar código: A o B, agarre de desplazamiento rápido con letra, y retirar la palabra «michi» de la cabecera.",
+    "tipo": "tarea",
+    "estado": "hecho",
+    "prioridad": "alta",
+    "origen": "aina",
+    "creado": "2026-12-29",
+    "decision": "D-017"
+  },
+  {
+    "id": "B-037",
+    "titulo": "Rediseñar la pantalla Buscar: campo fijo arriba y resultados compactos",
+    "descripcion": "Aina, el 29 de diciembre de 2026: la página Buscar «tiene demasiado texto y cuando busco no veo bien las opciones, no tiene sentido a nivel UX/UI»; pide ver cómo lo hacen las apps punteras. Medido en su OPPO con «isla bonita» buscado (1.20.1): 370 dp de marca, título, campo, botón y rótulo «Resultados» antes del primer resultado, y un solo resultado a la vista; cada fila mide 150 dp y 200 dp con una descarga en marcha. Maqueta que se puede tocar en docs/mockups/buscar/propuesta-buscar-2026-12-29.html. Propuesta: barra fija con el gato y el campo «Buscar en YouTube» (sin título, sin «michi», sin botón: se busca con la tecla del teclado); filas de 72 dp con miniatura, duración sobre la miniatura, título, canal y un único botón redondo como el de Podcasts (guardar, progreso, reproducir, reintentar); tocar la fila abre el vídeo; al entrar, las ocho últimas búsquedas guardadas solo en el móvil en lugar del párrafo de bienvenida. Pasa de 1 a 6 resultados visibles. Espera tres decisiones de Aina antes de tocar código: tocar la fila abre el vídeo y el botón guarda (o al revés), búsquedas recientes sí o no, y si el nombre «Buscar» de la pestaña se confunde con la lupa de Biblioteca. No se ha cambiado código de la app. Hecho en 1.21.0 (D-018): Aina respondió «hazlo» y se aplicó lo recomendado en las tres decisiones; pruebas y lint correctos; instalada en el OPPO, sin ver en el dispositivo.",
+    "tipo": "tarea",
+    "estado": "hecho",
+    "prioridad": "alta",
+    "origen": "aina",
+    "creado": "2026-12-29",
+    "decision": "D-018"
+  },
+  {
+    "id": "B-038",
+    "titulo": "Buscar: permitir buscar y ver vídeos mientras se guarda un audio",
+    "descripcion": "Visto al preparar B-037: mientras se guarda un MP3, Buscar bloquea la búsqueda, «Ver vídeo» y el resto de descargas (SearchUiState.busy en youtube/YouTubeDialog.kt), y además cierra el vídeo abierto al empezar a guardar. En el OPPO de Aina el botón «Buscar en YouTube» aparecía apagado por ese motivo. Propuesta: que la descarga no bloquee la búsqueda ni el vídeo, y decidir si se admite una cola de descargas o solo una a la vez con el resto de botones apagados. Requiere revisar que la descarga sobrevive a una búsqueda nueva (hoy los resultados se vacían). No forma parte del rediseño visual de B-037.",
+    "tipo": "propuesta",
+    "estado": "propuesto",
+    "prioridad": "media",
+    "origen": "agente",
+    "creado": "2026-12-29",
+    "decision": null
+  },
+  {
+    "id": "B-039",
+    "titulo": "Rediseñar el borrado de canciones y episodios: deslizar la fila y «Deshacer», sin aviso",
+    "descripcion": "Aina, el 29 de diciembre de 2026: pide rediseñar cómo se borra una canción o un pódcast «de forma sencilla» y ver cómo lo hacen las mejores apps. Hoy (1.21.0) una canción son 3 pasos (⋮, «Borrar canción», aviso con texto) y un episodio desde Podcasts son 4 (ficha, «Borrar descarga» con icono de cerrar, aviso). Referencias consultadas: guías de Apple (sin aviso en acciones frecuentes que se pueden deshacer), Apple Podcasts y Pocket Casts (deslizar la fila), Material (barra con «Deshacer»). Maqueta que se puede tocar en docs/mockups/borrar/propuesta-borrar-2026-12-29.html. Propuesta: deslizar la fila a la izquierda borra; barra inferior «Canción borrada / Descarga borrada · Deshacer» durante 7 segundos y el archivo se borra de verdad al cerrarse la barra o al salir de la app; el menú ⋮, la ficha del episodio y Ahora suena borran igual, sin aviso; icono de papelera en «Borrar descarga»; acción nueva «Borrar escuchados» en Descargados. «Dejar de seguir» y el borrado de listas no cambian. Espera tres decisiones de Aina antes de tocar código: deslizar borra directamente o solo enseña un botón rojo; quitar el aviso en todos los caminos o dejarlo en canciones; «Borrar escuchados» sí o no. No se ha cambiado código de la app. Hecho en 1.22.0 (D-019): Aina respondió «hazlo» y se aplicó lo recomendado en las tres decisiones; pruebas y lint correctos; visto en imágenes de Robolectric; instalada en el OPPO, sin ver en el dispositivo.",
+    "tipo": "tarea",
+    "estado": "hecho",
+    "prioridad": "alta",
+    "origen": "aina",
+    "creado": "2026-12-29",
+    "decision": "D-019"
+  },
+  {
+    "id": "B-040",
+    "titulo": "Guardar el audio de YouTube tal como llega, sin convertirlo a MP3",
+    "descripcion": "Sale de la pregunta de Aina del 29 de diciembre de 2026 sobre cómo medir la calidad de las canciones bajadas. Medido en las 57 canciones descargadas del OPPO: los MP3 declaran entre 159 y 287 kbps, pero 56 tienen 48 kHz de muestreo y en 38 el sonido termina justo en 20 kHz, que es la huella del audio Opus de YouTube (unos 130-160 kbps). La cifra declarada no indica calidad: una canción con 261 kbps solo llega a 15,5 kHz y otra con 165 kbps llega a 20 kHz. Hoy youtube/YouTubeDownloader.kt pide a yt-dlp convertir a MP3 con la calidad máxima: el archivo ocupa cerca del doble y no gana calidad; la segunda compresión solo puede restar. Propuesta: guardar el audio original (Opus o M4A) sin volver a comprimir. La app ya lee esos formatos. Antes de decidir hay que comprobar con audios de prueba: que la carátula y los datos de la canción se siguen viendo en Michi, que la app de Windows y otros reproductores de Aina abren el formato, y qué pasa con las 57 canciones ya descargadas (no se pueden mejorar sin volver a bajarlas). No se ha cambiado código de la app.",
+    "tipo": "propuesta",
+    "estado": "propuesto",
+    "prioridad": "media",
+    "origen": "agente",
+    "creado": "2026-12-29",
+    "decision": null
+  },
+  {
+    "id": "B-041",
+    "titulo": "Igualar el volumen entre canciones",
+    "descripcion": "Sale de la misma medición que B-040. En las 57 canciones descargadas del OPPO el volumen medio va de -5,3 a -28,9 LUFS (mediana -12,9): casi 24 unidades de diferencia, que al oído es unas cinco veces más fuerte entre la más alta (Hijos de Caín) y la más baja (Las chicas son guerreras). Es el defecto que más se nota al escuchar en Azar, más que la pérdida de agudos. Además 29 de las 57 tienen picos por encima de 0 dBFS (hasta +3,3), con riesgo de saturación leve. Propuesta: medir el volumen de cada canción una vez y compensarlo al reproducir, sin modificar el archivo (lo que hacen Spotify, Apple Music y YouTube). Por decidir: a qué nivel se iguala, si se aplica también a los pódcast y si se mide al descargar o al añadir la carpeta. No se ha cambiado código de la app.",
+    "tipo": "propuesta",
+    "estado": "propuesto",
+    "prioridad": "media",
+    "origen": "agente",
+    "creado": "2026-12-29",
+    "decision": null
   }
 ]

@@ -59,7 +59,14 @@ import com.ainalluna.michimusica.library.episodeResumePosition
 import com.ainalluna.michimusica.library.Song
 import com.ainalluna.michimusica.library.deleteSongFile
 import com.ainalluna.michimusica.library.removedSongIndices
-import com.ainalluna.michimusica.ui.SongDeletionDialog
+import com.ainalluna.michimusica.library.PendingDeletion
+import com.ainalluna.michimusica.library.QueuedSong
+import com.ainalluna.michimusica.library.DeletionFailure
+import com.ainalluna.michimusica.library.UNDO_DELETION_MILLIS
+import com.ainalluna.michimusica.library.removedWithIndices
+import com.ainalluna.michimusica.library.restoreRemoved
+import com.ainalluna.michimusica.library.deletionMessage
+import com.ainalluna.michimusica.library.deletionFailureMessage
 import com.ainalluna.michimusica.ui.LibraryTags
 import com.ainalluna.michimusica.ui.closeNowPlayingAfterSongVanished
 import com.ainalluna.michimusica.tags.SimilarSongs
@@ -265,9 +272,11 @@ private fun MichiApp(initial: InitialLibrary) {
     var notice by remember { mutableStateOf<LibraryNotice?>(null) }
     var controller by remember { mutableStateOf<MediaController?>(null) }
     val deletionScope = rememberCoroutineScope()
-    var songToDelete by remember { mutableStateOf<Song?>(null) }
-    var deletingSong by remember { mutableStateOf(false) }
-    var deletionError by remember { mutableStateOf<String?>(null) }
+    // Borrado con «Deshacer» (B-039, D-019): las pistas se esconden al momento y el archivo se borra al cerrarse la barra.
+    var pendingDeletion by remember { mutableStateOf<PendingDeletion?>(null) }
+    var deletionFailure by remember { mutableStateOf<DeletionFailure?>(null) }
+    var hiddenIds by remember { mutableStateOf(emptySet<String>()) }
+    var deletionToken by remember { mutableIntStateOf(0) }
 
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) runCatching {
@@ -303,11 +312,13 @@ private fun MichiApp(initial: InitialLibrary) {
             if (context.contentResolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission })
                 MusicFolderReader.cached(context, uri) else null
         }
-            if (cached != null) { library.clear(); library.addAll(PodcastRepository.get(context).decorate(cached)) }
+            if (cached != null) { library.clear(); library.addAll(PodcastRepository.get(context).decorate(cached).filterNot { it.id in hiddenIds }) }
         loading = library.isEmpty()
         val force = forceFolderRead
         forceFolderRead = false
-        runCatching { withContext(Dispatchers.IO) { PodcastRepository.get(context).decorate(MusicFolderReader.read(context, uri, force)) } }.onSuccess { found ->
+        runCatching { withContext(Dispatchers.IO) { PodcastRepository.get(context).decorate(MusicFolderReader.read(context, uri, force)) } }.onSuccess { read ->
+            // Lo que espera a «Deshacer» sigue en la carpeta, pero no se enseña (B-039).
+            val found = read.filterNot { it.id in hiddenIds }
             library.clear(); library.addAll(found)
             if (found.isEmpty()) {
                 playlistUri = null; playlistName = null; pendingResume = null
@@ -316,7 +327,7 @@ private fun MichiApp(initial: InitialLibrary) {
             if (playlistUri == null) { songs.clear(); songs.addAll(found.filter { (it.id in podcastIds) == (section == AudioSection.PODCASTS) }); loadedSourceUri = null }
             libraryLoaded = true
             val previousId = preferences.getString(PREF_LAST_SONG, null)
-            if (previousId != null && found.none { it.id == previousId }) {
+            if (previousId != null && read.none { it.id == previousId }) {
                 preferences.edit { remove(PREF_LAST_SONG); remove(PREF_LAST_POSITION); remove(PREF_LAST_PLAYLIST) }
                 if (found.isNotEmpty()) notice = LibraryNotice("La última canción ya no está en esta carpeta. Elige otra para escuchar.")
             }
@@ -594,6 +605,92 @@ private fun MichiApp(initial: InitialLibrary) {
         onImport = { playlistPicker.launch(arrayOf("text/markdown", "text/plain")) },
     )
 
+    // Borra de verdad los archivos de un borrado pendiente. Solo actúa una vez por borrado.
+    fun commitDeletion(pending: PendingDeletion) {
+        if (pendingDeletion?.token != pending.token) return
+        pendingDeletion = null
+        val ids = pending.removed.map { it.value.id }.toSet()
+        deletionScope.launch {
+            // Una vez decidido, se termina aunque la pantalla se cierre.
+            withContext(NonCancellable) {
+                val failed = mutableListOf<IndexedValue<Song>>()
+                var reason: Throwable? = null
+                withContext(Dispatchers.IO) {
+                    pending.removed.forEach { entry ->
+                        runCatching { deleteSongFile(context, pending.folder, entry.value.uri) }.onFailure {
+                            // Si el archivo ya no existe, el resultado es el que se pedía.
+                            val gone = runCatching { DocumentFile.fromSingleUri(context, entry.value.uri)?.exists() != true }.getOrDefault(false)
+                            if (!gone) { failed += entry; if (reason == null) reason = it }
+                        }
+                    }
+                    val deleted = ids - failed.map { it.value.id }.toSet()
+                    deleted.forEach { id -> runCatching { MusicFolderReader.forget(context, pending.folder, id) } }
+                    // El episodio vuelve a ofrecer «Descargar» en su programa.
+                    if (deleted.isNotEmpty()) runCatching {
+                        PodcastRepository.get(context).update { state -> state.copy(downloads = state.downloads.map { if (it.uri in deleted) it.copy(status = "missing", uri = "") else it }) }
+                    }
+                }
+                val failedIds = failed.map { it.value.id }.toSet()
+                (ids - failedIds).forEach { id ->
+                    if (pendingResume?.songId == id) pendingResume = null
+                    if (preferences.getString(PREF_LAST_SONG, null) == id) preferences.edit {
+                        remove(PREF_LAST_SONG); remove(PREF_LAST_POSITION); remove(PREF_LAST_PLAYLIST)
+                    }
+                    catalog.forget(id)
+                }
+                if (failed.isNotEmpty() && folderUri == pending.folder) restoreRemoved(library, failed.filter { entry -> library.none { it.id == entry.value.id } })
+                hiddenIds = hiddenIds - ids
+                if (failedIds.size < ids.size) playlistRevision++
+                if (failed.isNotEmpty()) deletionFailure = DeletionFailure(pending.token, failed.map { it.value }, deletionFailureMessage(failed.map { it.value }, reason))
+            }
+        }
+    }
+    // Esconde las pistas, las saca de la cola y deja el borrado a la espera de «Deshacer». No pregunta.
+    fun requestDeletion(targets: List<Song>) {
+        val folder = folderUri ?: return
+        val ids = targets.map { it.id }.toSet()
+        val removed = removedWithIndices(library) { it.id in ids }
+        if (removed.isEmpty()) return
+        pendingDeletion?.let { commitDeletion(it) }
+        deletionFailure = null
+        val queue = mutableListOf<IndexedValue<QueuedSong>>()
+        runCatching { controller?.let { player ->
+            if (player.currentMediaItem?.mediaId?.let { it in ids } == true) player.pause()
+            for (index in player.mediaItemCount - 1 downTo 0) {
+                val item = player.getMediaItemAt(index)
+                val song = removed.firstOrNull { it.value.id == item.mediaId }?.value ?: continue
+                val extras = item.mediaMetadata.extras
+                queue += IndexedValue(index, QueuedSong(song, extras?.getString("source_name"), extras?.getString("playlist_uri")))
+                player.removeMediaItem(index)
+            }
+        } }
+        hiddenIds = hiddenIds + ids
+        library.removeAll { it.id in ids }; songs.removeAll { it.id in ids }
+        deletionToken++
+        pendingDeletion = PendingDeletion(deletionToken, folder, removed, queue.reversed(), podcast = removed.all { it.value.id in podcastIds })
+    }
+    // «Deshacer»: cada pista vuelve a su puesto en la lista y en la cola. El archivo no se ha tocado.
+    fun undoDeletion(token: Int) {
+        val pending = pendingDeletion?.takeIf { it.token == token } ?: return
+        pendingDeletion = null
+        hiddenIds = hiddenIds - pending.removed.map { it.value.id }.toSet()
+        if (folderUri == pending.folder) restoreRemoved(library, pending.removed.filter { entry -> library.none { it.id == entry.value.id } })
+        runCatching { controller?.let { player ->
+            pending.queue.forEach { (index, queued) ->
+                player.addMediaItem(index.coerceIn(0, player.mediaItemCount), queued.song.asMediaItem(queued.sourceName ?: "Música", queued.playlistUri?.toUri()))
+            }
+        } }
+    }
+    // Al salir de Michi no queda ningún borrado a medias: se completa en ese momento.
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) pendingDeletion?.let { commitDeletion(it) }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     MichiTheme(skin) {
         MichiRoot(
             songs, library, savedPlaylists, controller, folderUri, playlistUri, skin, playlistName, resume,
@@ -616,7 +713,9 @@ private fun MichiApp(initial: InitialLibrary) {
                 catalog.classify(target.id, next)
                 if (next == AudioSection.PODCASTS && controller?.currentMediaItem?.mediaId == target.id) catalog.savePosition(target.id, controller!!.currentPosition)
             },
-            onDeleteSong = { songToDelete = it; deletionError = null },
+            onDeleteSongs = ::requestDeletion,
+            pendingDeletion = pendingDeletion, deletionFailure = deletionFailure, hiddenIds = hiddenIds,
+            onUndoDeletion = ::undoDeletion, onCommitDeletion = ::commitDeletion, onDismissDeletionFailure = { deletionFailure = null },
             onChooseFolder = { folderPicker.launch(folderUri) },
             onChoosePlaylist = { playlistPicker.launch(arrayOf("text/markdown", "text/plain")) },
             onAllMusic = {
@@ -649,7 +748,7 @@ private fun MichiApp(initial: InitialLibrary) {
                     PodcastRepository.get(context).decorate(MusicFolderReader.read(context, folder))
                 }
                 check(folderUri == folder && controller === player) { "La carpeta ha cambiado. Vuelve a elegir el audio." }
-                library.clear(); library.addAll(found)
+                library.clear(); library.addAll(found.filterNot { it.id in hiddenIds })
                 val target = found.firstOrNull { it.id == id }
                     ?: throw java.io.FileNotFoundException("El archivo ya no está en esta carpeta. Vuelve a descargarlo.")
                 withContext(Dispatchers.IO) {
@@ -658,7 +757,11 @@ private fun MichiApp(initial: InitialLibrary) {
                 }
                 check(folderUri == folder && controller === player) { "La carpeta ha cambiado. Vuelve a elegir el audio." }
                 pendingResume = null
-                playDownloadedSong(player, target, found, catalog)
+                // Cola de pódcast en el orden de «Para escuchar» (D-014).
+                val order = PodcastRepository.get(context).state.value.let { podcasts ->
+                    com.ainalluna.michimusica.podcasts.listenQueue(podcasts.shows, podcasts.downloads, folder.toString(), catalog::position).map { it.download.uri }
+                }
+                playDownloadedSong(player, target, found, catalog, order)
                 restoreRevision++
             },
             onSkinChange = {
@@ -750,47 +853,6 @@ private fun MichiApp(initial: InitialLibrary) {
                 notice = LibraryNotice(if (list != null) "Lista «${list.name}» guardada. La encontrarás en Listas, en Por etiqueta." else "No se pudo guardar la lista.")
             },
         )
-        songToDelete?.let { target ->
-            SongDeletionDialog(target, deletingSong, deletionError, podcast = target.id in podcastIds,
-                onDismiss = { if (!deletingSong) { songToDelete = null; deletionError = null } },
-                onConfirm = {
-                    val source = folderUri
-                    if (!deletingSong && source != null) {
-                        deletingSong = true; deletionError = null
-                        deletionScope.launch {
-                            // Once confirmed, reconcile the queue/preferences even if the screen is disposed.
-                            withContext(NonCancellable) {
-                                runCatching {
-                                    require(library.any { it.id == target.id && it.uri == target.uri }) { "La canción ya no está en esta biblioteca." }
-                                    withContext(Dispatchers.IO) {
-                                        deleteSongFile(context, source, target.uri)
-                                        MusicFolderReader.forget(context, source, target.id)
-                                    }
-                                }.onSuccess {
-                                    runCatching { controller?.let { player ->
-                                        if (player.currentMediaItem?.mediaId == target.id) player.pause()
-                                        removedSongIndices(List(player.mediaItemCount) { player.getMediaItemAt(it).mediaId }, target.id)
-                                            .forEach { player.removeMediaItem(it) }
-                                    } }.onFailure { notice = LibraryNotice("El archivo se ha borrado, pero no pude actualizar el reproductor. Vuelve a abrir Michi.") }
-                                    if (pendingResume?.songId == target.id) pendingResume = null
-                                    if (preferences.getString(PREF_LAST_SONG, null) == target.id) preferences.edit {
-                                        remove(PREF_LAST_SONG); remove(PREF_LAST_POSITION); remove(PREF_LAST_PLAYLIST)
-                                    }
-                                    catalog.forget(target.id)
-                                    library.removeAll { it.id == target.id }; songs.removeAll { it.id == target.id }
-                                    playlistRevision++
-                                    songToDelete = null
-                                }.onFailure {
-                                    deletionError = if (it is SecurityException) "Android ha retirado el permiso. Vuelve a elegir la carpeta en Ajustes."
-                                        else it.message ?: "No se pudo borrar la canción. Inténtalo de nuevo."
-                                }
-                                deletingSong = false
-                            }
-                        }
-                    }
-                },
-            )
-        }
     }
 }
 
@@ -802,17 +864,22 @@ private fun MichiRoot(
     onDownloaded: (String) -> Unit, onSkinChange: (MichiSkin) -> Unit,
     onPlayDownloaded: (suspend (String) -> Unit)? = null,
     loading: Boolean, listsLoading: Boolean, notice: LibraryNotice?, artworkRevision: Int, restoreRevision: Int, onDismissNotice: () -> Unit,
-    onDeleteSong: (Song) -> Unit,
+    onDeleteSongs: (List<Song>) -> Unit,
     section: AudioSection, onSection: (AudioSection) -> Unit, podcastIds: Set<String>, onClassify: (Song) -> Unit,
     libraryLoaded: Boolean,
     libraryTags: LibraryTags = LibraryTags(),
     dynamicLists: List<SavedPlaylist> = emptyList(),
     listAddActions: ListAddActions? = null,
     onListAction: ((SavedPlaylist, ListAction) -> Unit)? = null,
+    pendingDeletion: PendingDeletion? = null, deletionFailure: DeletionFailure? = null, hiddenIds: Set<String> = emptySet(),
+    onUndoDeletion: (Int) -> Unit = {}, onCommitDeletion: (PendingDeletion) -> Unit = {}, onDismissDeletionFailure: () -> Unit = {},
 ) {
+    val onDeleteSong: (Song) -> Unit = { onDeleteSongs(listOf(it)) }
     var destination by rememberSaveable { mutableStateOf(Destination.MUSIC) }
     var nowPlaying by rememberSaveable { mutableStateOf(false) }
     var lyricsOpen by rememberSaveable { mutableStateOf(false) }
+    // Tocar «Biblioteca» estando ya en ella lleva la lista al principio (B-036).
+    var libraryTop by remember { mutableIntStateOf(0) }
     var state by remember { mutableStateOf(PlayerState()) }
     val searchController = rememberYouTubeSearchController(folderUri, { player?.pause() }, onDownloaded)
     val playbackScope = rememberCoroutineScope()
@@ -890,10 +957,26 @@ private fun MichiRoot(
         }
     }
 
+    // Barra con «Deshacer» (B-039, D-019). Si se agota el tiempo, el archivo se borra de verdad.
+    val accessibility = androidx.compose.ui.platform.LocalAccessibilityManager.current
+    LaunchedEffect(pendingDeletion?.token) {
+        val pending = pendingDeletion ?: return@LaunchedEffect
+        val millis = accessibility?.calculateRecommendedTimeoutMillis(UNDO_DELETION_MILLIS, containsText = true, containsControls = true) ?: UNDO_DELETION_MILLIS
+        val result = kotlinx.coroutines.withTimeoutOrNull(millis) {
+            playbackMessages.showSnackbar(DeletionBar(deletionMessage(pending.removed.size, pending.podcast), "Deshacer", millis))
+        }
+        if (result == SnackbarResult.ActionPerformed) onUndoDeletion(pending.token) else onCommitDeletion(pending)
+    }
+    LaunchedEffect(deletionFailure?.token) {
+        val failure = deletionFailure ?: return@LaunchedEffect
+        val result = playbackMessages.showSnackbar(DeletionBar(failure.message, "Reintentar", 0))
+        if (result == SnackbarResult.ActionPerformed) onDeleteSongs(failure.songs) else onDismissDeletionFailure()
+    }
+
     if (folderUri == null) { OnboardingScreen(onChooseFolder); return }
     Scaffold(
         modifier = Modifier.imePadding(),
-        snackbarHost = { SnackbarHost(playbackMessages) },
+        snackbarHost = { SnackbarHost(playbackMessages) { MichiSnackbar(it) } },
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             Column(Modifier.fillMaxWidth()) {
@@ -906,6 +989,7 @@ private fun MichiRoot(
                     onOpen = { if (song == null && resume != null) onResume(resume, false, false); lyricsOpen = false; nowPlaying = true },
                 )
                 MichiNavigationBar(destination) {
+                    if (it == destination && it == Destination.MUSIC && !nowPlaying && !lyricsOpen) libraryTop++
                     destination = it
                     nowPlaying = false
                     lyricsOpen = false
@@ -925,7 +1009,8 @@ private fun MichiRoot(
                 else -> when (destination) {
                     Destination.MUSIC -> LibraryScreen(songs, state, player, skin, if (section == AudioSection.PODCASTS) null else playlistName, resume, { state = state.copy(engaged = true) }, onChooseFolder, onRefresh, onSkinChange,
                         loading, notice, artworkRevision, onAllMusic, onDismissNotice, onDeleteSong, section, onSection, onClassify, playlistUri,
-                        podcastController, folderUri, onPlayDownloaded = playDownloaded, downloadPlaybackReady = downloadPlaybackReady, tags = if (section == AudioSection.MUSIC) libraryTags else LibraryTags(tagsOf = libraryTags.tagsOf, onTags = libraryTags.onTags))
+                        podcastController, folderUri, onPlayDownloaded = playDownloaded, downloadPlaybackReady = downloadPlaybackReady, tags = if (section == AudioSection.MUSIC) libraryTags else LibraryTags(tagsOf = libraryTags.tagsOf, onTags = libraryTags.onTags), scrollToTop = libraryTop,
+                        hiddenIds = hiddenIds, onDeleteSongs = onDeleteSongs)
                     Destination.SEARCH -> YouTubeScreen(searchController, onChooseFolder, playDownloaded, downloadPlaybackReady)
                     Destination.PLAYLISTS -> PlaylistsScreen(
                         library.count { it.id !in podcastIds }, savedPlaylists, playlistUri,
@@ -937,6 +1022,34 @@ private fun MichiRoot(
                     )
                 }
             }
+        }
+    }
+}
+
+/** Barra de borrado: con «Deshacer» y el tiempo que queda, o de error con «Reintentar» si Android no dejó borrar (B-039, D-019). */
+internal class DeletionBar(override val message: String, override val actionLabel: String, val undoMillis: Long) : SnackbarVisuals {
+    override val withDismissAction = false
+    override val duration = if (undoMillis > 0) SnackbarDuration.Indefinite else SnackbarDuration.Long
+}
+
+@Composable
+internal fun MichiSnackbar(data: SnackbarData) {
+    val bar = data.visuals as? DeletionBar
+    if (bar == null) { Snackbar(data); return }
+    val colors = MaterialTheme.colorScheme
+    val error = bar.undoMillis <= 0
+    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Snackbar(
+            action = { TextButton(data::performAction, colors = ButtonDefaults.textButtonColors(contentColor = if (error) colors.onErrorContainer else colors.inversePrimary)) { Text(bar.actionLabel, fontWeight = FontWeight.Bold) } },
+            shape = RoundedCornerShape(12.dp),
+            containerColor = if (error) colors.errorContainer else colors.inverseSurface,
+            contentColor = if (error) colors.onErrorContainer else colors.inverseOnSurface,
+        ) { Text(bar.message) }
+        if (!error) {
+            // Línea que se acorta: enseña cuánto queda para poder deshacer.
+            val left = remember { androidx.compose.animation.core.Animatable(1f) }
+            LaunchedEffect(Unit) { left.animateTo(0f, androidx.compose.animation.core.tween(bar.undoMillis.coerceAtMost(60_000L).toInt(), easing = androidx.compose.animation.core.LinearEasing)) }
+            Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 12.dp).fillMaxWidth(left.value).height(3.dp).background(colors.inversePrimary, RoundedCornerShape(2.dp)))
         }
     }
 }
@@ -981,18 +1094,31 @@ private fun LibraryScreen(
     onClassify: (Song) -> Unit = {}, playlistUri: Uri? = null,
     podcastController: PodcastController? = null, podcastFolder: Uri? = null,
     onPlayDownloaded: ((String) -> Unit)? = null, downloadPlaybackReady: Boolean = true,
-    tags: LibraryTags = LibraryTags(),
+    tags: LibraryTags = LibraryTags(), scrollToTop: Int = 0,
+    hiddenIds: Set<String> = emptySet(), onDeleteSongs: ((List<Song>) -> Unit)? = null,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val catalog = remember { AudioCatalog(context) }
     var settings by remember { mutableStateOf(false) }
     val podcastNav = rememberPodcastNavigation()
-    val podcastState = podcastController?.repository?.state?.collectAsState()?.value ?: PodcastState()
+    val podcastState = (podcastController?.repository?.state?.collectAsState()?.value ?: PodcastState()).let { all ->
+        // Lo que espera a «Deshacer» ya no cuenta como descargado (B-039).
+        if (hiddenIds.isEmpty()) all else all.copy(downloads = all.downloads.filterNot { it.uri in hiddenIds })
+    }
+    val deleteDownloaded: ((String) -> Unit)? = onDeleteSong?.let { delete -> { uri -> songs.firstOrNull { it.id == uri }?.let(delete) } }
     val podcastNow = rememberPodcastTime(podcastState)
     val refreshing = podcastController?.repository?.refreshing?.collectAsState()?.value ?: false
     val downloadProgress = podcastController?.repository?.progress?.collectAsState()?.value.orEmpty()
+    // Qué suena ahora, para que la fila y la ficha de cada episodio pinten su botón y su progreso (B-033).
+    val episodePlayback = EpisodePlayback(
+        currentUri = player?.currentMediaItem?.mediaId, playing = state.playing, position = state.position,
+        savedPosition = { catalog.position(it) }, onPause = { player?.pause() },
+    )
     if (section == AudioSection.PODCASTS && podcastController != null && podcastFolder != null)
-        PodcastDialogs(podcastNav, podcastController, podcastState, podcastFolder)
+        PodcastDialogs(podcastNav, podcastController, podcastState, podcastFolder,
+            progress = downloadProgress, playback = episodePlayback,
+            onPlayDownloaded = onPlayDownloaded, playbackReady = downloadPlaybackReady,
+            onDeleteDownloaded = deleteDownloaded)
     LibraryHome(
         songs = songs,
         selectedSongId = if (state.engaged) player?.currentMediaItem?.mediaId else resume?.song?.id,
@@ -1021,19 +1147,26 @@ private fun LibraryScreen(
         onSettings = { settings = true }, onChooseFolder = onChooseFolder,
         onAllMusic = onAllMusic, onDismissNotice = onDismissNotice,
         onDelete = onDeleteSong, section = section, onSection = onSection, onClassify = onClassify,
+        listened = podcastFolder?.let { listenedDownloadUris(podcastState.shows, podcastState.downloads, it.toString()) }.orEmpty(), onDeleteMany = onDeleteSongs,
         episodePosition = { catalog.position(it.id) },
+        onSearch = if (section == AudioSection.PODCASTS && podcastNav.tab != PodcastTab.DOWNLOADED) { { podcastNav.search = !podcastNav.search; if (!podcastNav.search) podcastNav.query = "" } } else null,
         podcastHeader = podcastController?.let { pc -> { PodcastHeader(podcastNav, podcastState, refreshing, pc.ready, pc.error, pc::refresh, pc::dismissError, onSeen = pc::seen, now = podcastNow, folder = podcastFolder) } },
         hideChrome = section == AudioSection.PODCASTS && podcastNav.showUrl != null && podcastNav.tab != PodcastTab.DOWNLOADED,
         podcastContent = if (podcastController != null && podcastFolder != null && podcastNav.tab != PodcastTab.DOWNLOADED) {
             { podcastItems(podcastNav, podcastState, downloadProgress, podcastFolder,
                 { show, episode -> podcastController.download(show, episode, podcastFolder) }, podcastController::cancel, podcastController::seen, now = podcastNow,
-                showTags = { tags.showTagsOf(it.url) }, onEditShowTags = tags.onEditShowTags?.let { act -> { show -> act(show.url, show.title) } },
-                onPlayDownloaded = onPlayDownloaded, playbackReady = downloadPlaybackReady) }
+                showTags = { if (com.ainalluna.michimusica.ui.TAGS_VISIBLE) tags.showTagsOf(it.url) else emptySet() },
+                onEditShowTags = tags.onEditShowTags?.takeIf { com.ainalluna.michimusica.ui.TAGS_VISIBLE }?.let { act -> { show -> act(show.url, show.title) } },
+                onPlayDownloaded = onPlayDownloaded, playbackReady = downloadPlaybackReady, playback = episodePlayback, onDeleteDownloaded = deleteDownloaded) }
         } else null,
         podcastDownloads = if (podcastController != null && podcastFolder != null) {
             { podcastTransfers(podcastState, downloadProgress, podcastFolder, podcastController::retry, podcastController::cancel) }
         } else null,
         tags = tags,
+        topBar = { titleVisible, onTop -> com.ainalluna.michimusica.podcasts.PodcastShowBar(podcastNav, podcastState, titleVisible, onTop, onSeen = { podcastController?.seen(it) }, now = podcastNow,
+            showTags = { if (com.ainalluna.michimusica.ui.TAGS_VISIBLE) tags.showTagsOf(it.url) else emptySet() },
+            onEditShowTags = tags.onEditShowTags?.takeIf { com.ainalluna.michimusica.ui.TAGS_VISIBLE }?.let { act -> { show -> act(show.url, show.title) } }) },
+        scrollToTop = scrollToTop, scrollKey = podcastNav.showUrl to podcastNav.tab,
     )
     if (settings) AlertDialog({ settings = false }, title = { Text("Michi Música") }, text = { Column {
         Text("Apariencia", style = MaterialTheme.typography.titleMedium)
@@ -1073,17 +1206,31 @@ private fun NowPlayingScreen(song: Song, state: PlayerState, player: Player?, on
                              onDelete: (() -> Unit)? = null, onClassify: (() -> Unit)? = null,
                              onTags: (() -> Unit)? = null, onSimilar: (() -> Unit)? = null, similarEnabled: Boolean = true, onAddToList: (() -> Unit)? = null) {
     val ready = player != null && player.mediaItemCount > 0
+    val podcast = sourceName == "Podcasts"
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val catalog = remember { AudioCatalog(context) }
+    var speed by remember { mutableStateOf(catalog.podcastSpeed) }
+    var notes by remember(song.id) { mutableStateOf(false) }
+    // Notas del episodio: su descripción, si el audio viene de un programa seguido (D-014).
+    val podcastState = if (podcast) PodcastRepository.get(context).state.collectAsState().value else null
+    val noted = podcastState?.let { all -> com.ainalluna.michimusica.podcasts.finishedEpisode(all.downloads, song.id)?.let { receipt ->
+        all.shows.firstOrNull { it.url == receipt.showUrl }?.episodes?.firstOrNull { it.id == receipt.episodeId } } }
+    val queueLabel = if (podcast && player != null && player.mediaItemCount > 1) "Podcasts · ${player.currentMediaItemIndex + 1} de ${player.mediaItemCount}" else sourceName
+    val nextTitle = player?.takeIf { podcast && it.hasNextMediaItem() }?.let { it.getMediaItemAt(it.nextMediaItemIndex).mediaMetadata.title?.toString() }
+    if (notes && noted != null) com.ainalluna.michimusica.podcasts.EpisodeNotesSheet(noted.title, noted.description) { notes = false }
     val sleepTimer by com.ainalluna.michimusica.playback.PodcastSleepTimer.state.collectAsState()
     PlayerHome(song, state.playing, state.position, state.duration, state.shuffle, state.repeatOne,
         ready = ready, canPrevious = player?.isCommandAvailable(Player.COMMAND_SEEK_TO_PREVIOUS) == true,
         canNext = player?.canAdvanceTrack() == true, buffering = state.buffering, failed = state.failed,
-        sourceName = sourceName, artworkRevision = artworkRevision, onClose = onBack,
+        sourceName = queueLabel, artworkRevision = artworkRevision, onClose = onBack,
         onToggle = { if (player?.isPlaying == true) player.pause() else { if (player?.playerError != null) player.prepare(); player?.play() } },
         onPrevious = { player?.seekToPreviousMediaItem() }, onNext = { player?.advanceTrack() },
         onSeek = { player?.seekTo(it) }, onShuffle = { player?.shuffleModeEnabled = !state.shuffle },
         onRepeat = { player?.repeatMode = if (state.repeatOne) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ONE },
         onLyrics = onLyrics, onRetry = { player?.prepare(); player?.play() }, modifier = modifier,
-        podcast = sourceName == "Podcasts", sleepTimer = sleepTimer,
+        podcast = podcast, sleepTimer = sleepTimer, speed = speed, nextTitle = nextTitle,
+        onSpeed = { speed = com.ainalluna.michimusica.podcasts.nextSpeed(speed); catalog.podcastSpeed = speed; player?.setPlaybackSpeed(speed) },
+        onNotes = if (noted != null) { { notes = true } } else null,
         onSleepTimer = { com.ainalluna.michimusica.playback.PodcastSleepTimer.choose(it) },
         onDelete = onDelete, onClassify = onClassify,
         onTags = onTags, onSimilar = onSimilar, similarEnabled = similarEnabled, onAddToList = onAddToList)
@@ -1112,9 +1259,10 @@ internal fun restoreQueueReady(sourceMatches: Boolean, requestedIds: List<String
     sourceMatches && requestedIds.isNotEmpty() && requestedIds == playerIds
 internal fun canSynchronizeLibrary(loaded: Boolean, loading: Boolean, sourceMatches: Boolean): Boolean = loaded && !loading && sourceMatches
 /** Uses the same local service and separate music/podcast queues as the library. */
-internal fun playDownloadedSong(player: Player, target: Song, library: List<Song>, catalog: AudioCatalog) {
+internal fun playDownloadedSong(player: Player, target: Song, library: List<Song>, catalog: AudioCatalog, order: List<String>? = null) {
     val podcast = catalog.isPodcast(target.id)
-    val queue = library.filter { catalog.isPodcast(it.id) == podcast }
+    val queue = if (podcast && order != null) com.ainalluna.michimusica.podcasts.podcastQueueIds(target.id, order).mapNotNull { id -> library.firstOrNull { it.id == id } }
+        else library.filter { catalog.isPodcast(it.id) == podcast }
     val index = queue.indexOfFirst { it.id == target.id }
     require(index >= 0) { "El archivo ya no está en la biblioteca." }
     val position = if (podcast) episodeResumePosition(

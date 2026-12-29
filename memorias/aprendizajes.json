@@ -82,5 +82,57 @@
     "backlog": "B-025",
     "origen": "agente",
     "estado": "vigente"
+  },
+  {
+    "id": "A-006",
+    "titulo": "Los controles de navegación no van dentro de la lista que se desplaza",
+    "situacion": "Para ganar espacio en la 1.20.0 se compactó la cabecera (marca, Buscar, Ajustes y pestañas Música / Podcasts), pero se dejó como elementos de la LazyColumn. Al bajar desaparecían y Aina no podía cambiar de sección, buscar ni volver arriba (B-036). La entrega se dio por buena mirando solo la pantalla en reposo.",
+    "aprendizaje": "Separar siempre lo que es navegación (cambiar de sección, buscar, volver, menú) de lo que es contenido. La navegación va en una barra fija fuera de la lista; solo los títulos y resúmenes bajan con ella. Al reducir una cabecera, comprobar la pantalla desplazada, no solo en reposo, y dar un atajo para volver al principio (tocar el destino activo).",
+    "aplica_cuando": "Cualquier pantalla con lista larga y controles encima, en Compose o en otra plataforma.",
+    "etiquetas": [
+      "diseño",
+      "navegación",
+      "compose",
+      "listas"
+    ],
+    "fecha": "2026-12-29",
+    "backlog": "B-036",
+    "origen": "agente",
+    "estado": "vigente"
+  },
+  {
+    "id": "A-007",
+    "titulo": "Ver una pantalla de Compose sin móvil: dibujar el decorView en un Bitmap desde una prueba Robolectric",
+    "situacion": "En B-037 el móvil tenía otra app delante y no se podía instalar para ver el rediseño de Buscar. `captureToImage()` de las pruebas de Compose falla en Robolectric con «Condition still not satisfied after 2000 ms» aunque se use GraphicsMode NATIVE y pixelCopyRenderMode=hardware.",
+    "aprendizaje": "Con `createAndroidComposeRule<ComponentActivity>()` y GraphicsMode NATIVE, tras `waitForIdle()` basta `rule.runOnUiThread { decorView.draw(Canvas(bitmap)) }` y guardar el PNG en `build/`. Sale la composición real con tema, escala de texto (`LocalDensity`) y tamaño de pantalla (`@Config(qualifiers = \"w360dp-h640dp-xxhdpi\")`). Las imágenes de red no salen: con `LocalInspectionMode` se ve el marcador. Hacerlo en una prueba temporal y borrarla; no sustituye la comprobación en el dispositivo.",
+    "aplica_cuando": "Cambios visuales en Compose cuando no se puede usar el móvil o hay otra sesión usándolo.",
+    "etiquetas": [
+      "compose",
+      "robolectric",
+      "validación",
+      "capturas"
+    ],
+    "fecha": "2026-12-29",
+    "backlog": "B-037",
+    "origen": "agente",
+    "estado": "vigente"
+  },
+  {
+    "id": "A-008",
+    "titulo": "«Deshacer» sobre un borrado que no tiene papelera: aplazar el borrado real y esconder los elementos mientras tanto",
+    "situacion": "En B-039 había que quitar el aviso de confirmación al borrar archivos de una carpeta elegida con el selector de Android, que no ofrece papelera. Las guías de Apple y de Material piden «Deshacer» en lugar de preguntar.",
+    "aprendizaje": "No borrar al pulsar: esconder el elemento, guardar su puesto y borrar el archivo cuando la barra con «Deshacer» se cierra. Tres cuidados: completar el borrado pendiente al salir de la app (ON_STOP) y antes de aceptar otro; filtrar los elementos escondidos en cada relectura de la carpeta, porque el archivo sigue existiendo y volvería a aparecer; y hacer que una sola función protegida por un identificador ejecute el borrado, porque lo piden a la vez el fin del plazo, la salida de la app y un borrado nuevo. Si el proceso muere en el plazo, el archivo sobrevive: el fallo es seguro.",
+    "aplica_cuando": "Cualquier acción destructiva sin papelera a la que se quiera dar «Deshacer», en Android o en otra plataforma.",
+    "etiquetas": [
+      "diseño",
+      "borrado",
+      "deshacer",
+      "android",
+      "compose"
+    ],
+    "fecha": "2026-12-29",
+    "backlog": "B-039",
+    "origen": "agente",
+    "estado": "vigente"
   }
 ]

@@ -14,8 +14,8 @@ android {
         applicationId = "com.ainalluna.michimusica"
         minSdk = 26
         targetSdk = 36
-        versionCode = 42
-        versionName = "1.18.5"
+        versionCode = 47
+        versionName = "1.22.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

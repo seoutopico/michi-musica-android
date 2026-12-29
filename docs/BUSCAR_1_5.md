@@ -1,5 +1,7 @@
 # Buscar — Michi Música 1.5
 
+> **Desde 1.21.0 (B-037, D-018) la composición de esta pantalla es la de la sección «Rediseño 1.21.0», al final.** La cabecera, el botón «Buscar en YouTube», el texto de entrada y las filas descritas en «Recorrido» son históricos. Siguen vigentes los estados, las miniaturas, los enlaces escritos a mano y Reproducir lo descargado.
+
 Esta ficha conserva el diseño aprobado de 1.5. Desde [Vídeo 1.9](VIDEO_1_9.md), **Ver vídeo** sustituye a Escuchar: reproductor integrado, pantalla completa y pausa al salir. La descarga permanece independiente. Consultar esa ficha para el comportamiento actual de reproducción.
 
 Continuación de la portada aprobada por Aina. Se mantiene el fondo Medianoche, el acento rosa, el emblema felino, el título serif de 36 sp y el margen lateral de 24 dp. Rosa conserva la misma estructura.
@@ -36,3 +38,15 @@ El teclado del móvil añade un espacio tras «.» y «?» al escribir un enlace
 Al guardar un MP3, la acción de su resultado pasa a **Reproducir**, con icono de reproducción y el mensaje «Ya está en tu biblioteca». El archivo no empieza a sonar al acabar la descarga. Al pulsar se pausa el vídeo y se reproduce el documento local exacto guardado, sin abrir otra pantalla ni buscarlo por título. Funciona tanto si se guardó como música como si se eligió Podcasts; en este último caso conserva la posición de escucha.
 
 La asociación entre resultado, carpeta y URI se conserva durante la sesión de Buscar, igual que la consulta. No se ofrece la copia de otra carpeta tras cambiar la carpeta elegida. Si el archivo se ha borrado, el aviso aparece en Buscar y se vuelve a permitir Guardar MP3. Los errores de permiso también se muestran ahí. La fila, los márgenes, Ver vídeo, progreso y navegación conservan el diseño vigente. No se añade reproducción durante la descarga ni restauración de búsquedas tras cerrar el proceso.
+
+## Rediseño 1.21.0 (B-037, D-018)
+
+Aina avisó de que la pantalla tenía demasiado texto y dejaba un solo resultado a la vista. Maqueta aprobada: `mockups/buscar/propuesta-buscar-2026-12-29.html`.
+
+- **Barra fija, fuera de la lista:** gato (lleva arriba; se retira con texto por encima del 115 %) y campo en forma de píldora con el texto «Buscar en YouTube». Vacío enseña el logo de YouTube; con texto, la ✕ que lo borra. No hay título ni botón: se busca con la tecla del teclado. Debajo, una línea de avance mientras busca y, si hay vídeo abierto, el reproductor.
+- **Al entrar o con el campo vacío:** «Recientes», las ocho últimas búsquedas, guardadas solo en el móvil. Tocar una la repite; ✕ quita una y «Borrar» todas. Al escribir se filtran. Sin recientes: el gato y «Busca una canción o pega un enlace de YouTube.»
+- **Resultados:** filas de 72 dp con margen de 16 dp. Miniatura de 96×54 dp con la duración encima, título de dos líneas, canal y un botón redondo de 40 dp (objetivo de 56 dp), el mismo de Podcasts. **Tocar la fila abre el vídeo; el botón guarda el MP3** y, una vez guardado, reproduce (D-009).
+- **Estados de la fila:** en la línea del canal: «Guardando · 42 %» o «Preparando el MP3…» con el aro de avance en lugar del botón; «Viendo ahora · canal» con el título en el acento; «En tu biblioteca · canal». Un error añade una línea en rojo bajo el canal y el botón reintenta.
+- **No cambia:** mientras se guarda un audio no se puede buscar ni abrir otro vídeo (B-038). Si se intenta buscar, la pantalla lo explica bajo el campo.
+
+Código: `youtube/SearchContent.kt` (`SearchField`, `SearchResultRow`), `youtube/RecentSearches.kt`, `youtube/YouTubeDialog.kt` (`searchRecent`, `forgetRecent`, `clearRecents`). Previews en `SearchPreviews.kt`, con «01b · Primera vez».

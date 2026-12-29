@@ -1,5 +1,85 @@
 # Historial de cambios
 
+## 2026-12-29 — 1.22.0: borrar deslizando la fila, con «Deshacer» y sin aviso (B-039, D-019)
+
+Aina pidió rediseñar cómo se borra una canción o un pódcast «de forma sencilla» y ver cómo lo hacen las mejores apps. Vio la maqueta `docs/mockups/borrar/propuesta-borrar-2026-12-29.html` y respondió «hazlo»; se aplica lo recomendado en las tres decisiones.
+
+- **Antes (1.21.0):** una canción eran 3 pasos (⋮, «Borrar canción», aviso con tres líneas de texto) y un episodio desde Podcasts eran 4 (ficha, «Borrar descarga» con icono de cerrar, aviso).
+- **Deslizar la fila a la izquierda borra** (`ui/SwipeToDelete.kt`): en Canciones, en Descargados y en los episodios descargados de Podcasts («Para escuchar» y página de programa). Aparece un fondo rojo con «Borrar» y la papelera; al cruzar un tercio del ancho la papelera crece y el móvil vibra; soltar antes cancela. Las filas sin descarga no se deslizan. Con TalkBack la fila ofrece la acción «Borrar canción» o «Borrar descarga».
+- **Sin aviso de confirmación** en ningún camino: el menú ⋮ de la fila, la ficha del episodio y el menú de Ahora suena borran al momento. Se retira `ui/SongDeletionDialog.kt`.
+- **Barra con «Deshacer» durante 7 segundos** («Canción borrada», «Descarga borrada», «3 descargas borradas»), con una línea que se acorta. La pista se esconde al momento y se saca de la cola; si era la que sonaba, se pausa, como antes. «Deshacer» la devuelve a su puesto en la lista y en la cola; un episodio conserva su posición. El archivo se borra de verdad cuando la barra se cierra, al borrar otra cosa o al salir de Michi (`ON_STOP`). Después no se puede recuperar: Android no ofrece papelera para la carpeta elegida. Con ayudas de accesibilidad activas el plazo se alarga según lo que recomienda Android.
+- **Si Android no deja borrar:** la fila vuelve a su sitio y la barra, en rojo, dice el motivo y ofrece «Reintentar». Si el archivo ya no existía, se da por borrado.
+- **«Borrar escuchados · N»** en la cabecera de Descargados: borra de una vez los episodios que llegaron al final o están marcados como escuchados en su programa, con el mismo «Deshacer». Con texto por encima del 115 % baja a su propia línea. La fila de Descargados enseña ahora «Escuchado» también para los marcados a mano.
+- **Palabras:** el menú de un episodio dice «Borrar descarga» (antes «Borrar episodio»), igual que la ficha, que cambia el icono de cerrar por la papelera Material (`ic_home_delete`).
+- **Sin cambios:** «Dejar de seguir» conserva su aviso; el borrado de listas y la regla de no borrar nada automáticamente (D-014) siguen igual. «Borrar» sigue siendo la última opción de cada menú.
+- **Código:** `library/PendingDeletion.kt` (estado y reglas puras), `requestDeletion` / `undoDeletion` / `commitDeletion` en `MainActivity.kt`, `MichiSnackbar`, `listenedDownloadUris` en `podcasts/PodcastEpisodeState.kt`, `inversePrimary` en los dos temas para el color de «Deshacer». Mientras un borrado espera, las relecturas de la carpeta no vuelven a enseñar esas pistas.
+- **Verificación:** `gradlew test lint assembleDebug --offline` con JDK 21 correcto: 208 pruebas en debug y 194 en release y validation, cero fallos; lint sin errores (22 advertencias). `PendingDeletionTest` nuevo (7 casos). Vistas en imágenes generadas con Robolectric (A-007) y una prueba temporal ya retirada: fila a medio deslizar y pasada del tercio, barra con «Deshacer», barra de error, y Descargados con «Borrar escuchados» en Medianoche al 100 % y Rosa al 130 %. En esa revisión se corrigieron el título «Descargados» partido al 130 % y el color de «Deshacer».
+- **Instalación:** debug 1.22.0 (47) instalada en el OPPO con `adb install -r`, con permiso de Aina y conservando los datos; Android confirma la versión. No se abrió ni se manejó la app por ADB.
+- **Sin comprobar:** nada en el dispositivo. Faltan, con audios creados para la prueba: deslizar y deshacer una canción y un episodio, dejar que pase el plazo y ver que el archivo desaparece de la carpeta, borrar lo que suena, salir de la app con la barra a la vista, «Borrar escuchados», TalkBack y el choque con el gesto «Atrás» del borde derecho.
+
+## 2026-12-29 — 1.21.0: Buscar con el campo fijo arriba, filas compactas y búsquedas recientes (B-037, D-018)
+
+Aina avisó de que Buscar tenía demasiado texto y no dejaba ver los resultados. Vio la maqueta `docs/mockups/buscar/propuesta-buscar-2026-12-29.html` y respondió «hazlo»; se aplica lo recomendado en las tres decisiones.
+
+- **Medido antes, en el OPPO (1.20.1):** 370 dp de marca, título, campo, botón y rótulo «Resultados» antes del primer resultado; un solo resultado a la vista; filas de 150 dp, 200 dp con una descarga.
+- **Barra fija:** gato y campo «Buscar en YouTube» fuera de la lista (`SearchField` en `youtube/SearchContent.kt`). Se van el título «Buscar», la palabra «michi», el botón «Buscar en YouTube» y el rótulo «Resultados · consulta · N vídeos». Se busca con la tecla del teclado. El gato lleva arriba y se retira con texto por encima del 115 %. El logo de YouTube va dentro del campo vacío.
+- **Filas de 72 dp:** miniatura 16:9 con la duración encima, título de dos líneas, canal y un único botón redondo, el de Podcasts (`EpisodeActionButton`, ahora `internal`). Tocar la fila abre el vídeo; el botón guarda el MP3, enseña el avance en un aro con el porcentaje y pasa a Reproducir. El estado («Guardando · 42 %», «Viendo ahora», «En tu biblioteca») ocupa la línea del canal; solo un error añade una línea.
+- **Búsquedas recientes:** al entrar, las ocho últimas (`youtube/RecentSearches.kt`, preferencias privadas `search_recents`, nunca salen del móvil). Tocar una la repite; cada una se quita con ✕ y «Borrar» las quita todas. Mientras se escribe, se filtran por el texto. Sin recientes: el gato y una frase. Sustituye al párrafo «Dale imagen a tu música».
+- **Mensajes:** el aviso de fallo al guardar ya no nombra el botón «Guardar MP3». Si se pulsa Buscar en el teclado mientras se guarda un audio aparece «Se está guardando un audio. Podrás buscar cuando termine.»; el bloqueo en sí no cambia (B-038, propuesto).
+- **Sin cambios:** vídeo integrado y pantalla completa, diálogo «Guardar en Música o Podcasts», Reproducir desde la descarga (D-009), motor de búsqueda y descarga.
+- **Verificación:** `gradlew test lint assembleDebug --offline` correcto con JDK 21; 201 casos en debug sin fallos, lint sin errores. Pruebas nuevas `RecentSearchesTest` y `DownloadActionTest.searchRecents`; `DownloadActionTest.search*` adaptada al botón único y a tocar la fila. **Visto en imágenes generadas con Robolectric** (composición real, 360×640 dp; método en A-007): resultados con los cuatro estados de fila y recientes en Medianoche al 100 %, primera vez en Rosa, resultados en Rosa al 130 %. Unos 6,5 resultados por pantalla sin mini reproductor.
+- **Sin comprobar:** nada en el dispositivo. La 1.21.0 (46) **no está instalada**: al terminar había otra app en primer plano en el OPPO y no se instaló, según «Sesiones en paralelo». Faltan miniaturas reales, teclado, vídeo abierto bajo el campo, guardar y reproducir de verdad, persistencia de las recientes tras cerrar la app y TalkBack.
+- **Instalación posterior, el mismo día:** Aina autorizó instalar. `adb install -r` devolvió Success y Android confirma 1.21.0 (46). No se abrió Michi ni se tocó la pantalla: seguía otra app en primer plano. Lo anterior sigue sin ver en el dispositivo.
+
+## 2026-12-29 — 1.20.1: cabecera fija, volver arriba y agarre rápido (B-036, D-017)
+
+Aina vio la maqueta y respondió «hazlo»; se aplica lo recomendado en las tres decisiones.
+
+- **Barra fija de una línea (52 dp):** gato, Música / Podcasts, Buscar y Ajustes salen de la lista y ya no se marchan al desplazar (`HomeTopBar` en `ui/LibraryHome.kt`). Desaparece la palabra «michi». Una línea fina separa la barra cuando la lista está desplazada. Con texto por encima del 115 % el gato se retira para dejar sitio.
+- **Volver arriba:** tocar el gato, la sección ya elegida o «Biblioteca» en la barra inferior (`libraryTop` en `MainActivity.kt`). Buscar también sube, porque el campo está al principio.
+- **Agarre de desplazamiento rápido:** en Música con 30 canciones o más aparece al desplazar y se arrastra; enseña la inicial solo cuando la lista es la biblioteca entera (`FastScroller`, `fastScrollFraction`, `fastScrollTarget`).
+- **Página de programa:** «Podcasts» y el menú ⋮ pasan a una barra fija (`PodcastShowBar` en `podcasts/PodcastHome.kt`); el nombre del programa aparece en ella cuando su portada sale de la vista y tocarlo lleva arriba.
+- **Verificación:** `gradlew test lint assembleDebug --offline` correcto con JDK 21; 196 casos en debug sin fallos, lint sin errores. Pruebas nuevas `FastScrollTest`. Instalada con `adb install -r` en el OPPO (1.20.1, 45). **Visto en capturas del OPPO, Medianoche al 100 %:** barra fija al desplazar en Música y Podcasts, vuelta arriba con el gato y con «Biblioteca», agarre con la inicial al arrastrar, y nombre del programa en la barra con vuelta arriba al tocarlo. **Sin comprobar:** Rosa, texto al 130 %, vuelta arriba tocando la sección elegida, lista de reproducción como origen (agarre sin letra), TalkBack y la vista Descargados.
+- **Incidencia:** la segunda instalación abrió Michi por ADB cuando en el móvil había otra app en primer plano; la comprobación de foco se hizo en la misma orden y no la detuvo. No se tocó nada más.
+- **Observado y no tocado:** en la página de Folio la fila de filtros sigue cortándose por la derecha (pendiente ya anotado en 1.20.0) y aparecía «No hay conexión con el podcast». Al volver de Ahora suena la lista empieza arriba, como antes de este cambio.
+
+## 2026-12-29 — Investigación y propuesta: cabecera fija y volver arriba (B-036)
+
+- Aina avisa de que en la 1.20.0 la cabecera se va al desplazar y no puede volver arriba de golpe, ni en Música ni en Podcasts. Sin cambios de código ni de versión.
+- Causa observada en el código: marca, Buscar, Ajustes y las pestañas Música / Podcasts son elementos de la `LazyColumn` de `ui/LibraryHome.kt`; «Podcasts» y el menú ⋮ de la página de programa, de `podcasts/PodcastHome.kt`. Ningún control lleva al principio de la lista.
+- Referencias consultadas: guías de Apple (el título grande se encoge dentro de la barra, que permanece), Material (volver a tocar el destino activo lleva arriba), Spotify (cabecera de Tu biblioteca fija) y Nielsen Norman (cabeceras que se esconden y botón «arriba»). Enlaces en la maqueta. Sin comprobar en fuente oficial: índice A–Z de Apple Music y toque en la barra de estado de iOS.
+- Propuesta en `docs/mockups/cabecera/propuesta-cabecera-2026-12-29.html`, con móviles que se desplazan: A, barra fija de 52 dp en una línea (recomendada); B, barra que se esconde al bajar; agarre de desplazamiento rápido con letra; barra fija en la página de programa con su nombre al bajar. Comprobado: la maqueta se renderiza en Chrome. Pendiente de tres decisiones de Aina; nada está implementado.
+
+## 2026-12-28 — 1.20.0: Podcasts con «Para escuchar» y «Novedades», cabecera compacta y reproductor de pódcast (B-033, B-034, D-014, D-015, D-016)
+
+Aina instaló la 1.19.0 y avisó de que no era lo acordado: solo cambiaba la fila y la cabecera seguía ocupando la pantalla. Se entrega el resto de una vez.
+
+- **Cabecera común (D-015):** sin el título «Biblioteca»; Buscar es un icono junto a Ajustes y abre el campo; pestañas más bajas; «Canciones · 127 · Azar» en una línea; carátulas de 56 dp; mini reproductor y barra inferior algo más bajos.
+- **Etiquetas fuera de la vista (D-016):** `TAGS_VISIBLE = false` en `ui/LibraryHome.kt` esconde la fila de chips, las sugerencias de etiqueta, y «Etiquetas» y «Parecidas» de los menús, también en Podcasts. Datos y código intactos; «Etiquetas e IA…» sigue en Ajustes.
+- **Portada de Podcasts (D-014):** portadas de 56 dp sin rótulo, y dos apartados: «Para escuchar» (descargados sin escuchar, el empezado primero) y «Novedades» (recientes sin descargar). Sin fila de filtros. «Descargados» pasa al menú ⋮ con vuelta «Podcasts». Los filtros siguen dentro de cada programa.
+- **Cola:** al reproducir un episodio suena después lo que queda de «Para escuchar» (`listenQueue`, `podcastQueueIds`).
+- **Ahora suena con pódcast:** Velocidad (1× · 1,2× · 1,5× · 2×, solo pódcast; la música vuelve a 1×) · Notas (descripción) · Dormir, y la línea «Después» con el siguiente.
+- **Verificación:** `gradlew test lint assembleDebug` correcto (541 casos). `PlayerLayoutTest` adaptada a la fila nueva. Instalada con `adb install -r` en el OPPO sin abrirla. **Sin comprobar en el dispositivo:** aspecto real, texto al 130 %, velocidad al cambiar entre pódcast y música, y cola al terminar un episodio.
+- **Pendiente:** la fila de filtros de la página de programa aún puede cortarse (misma norma de D-016); barra inferior y Listas esperan la decisión 7 (B-035).
+
+## 2026-12-28 — 1.19.0: fila de episodio con botón único, ficha y escuchado automático (B-033 paso 1, D-014)
+
+- **Fila:** una sola línea por episodio. Tocar la fila abre la ficha; el botón redondo de la derecha hace lo que toca: Descargar, Cancelar (con aro de progreso), Reproducir, Pausar o Volver a escuchar. La línea de datos enseña «quedan 43 min» y una barra si el episodio está empezado. Reglas puras en `podcasts/PodcastEpisodeState.kt`.
+- **Ficha:** hoja inferior en lugar del diálogo. Acción principal arriba, Marcar escuchado / no escuchado, Ver programa, Borrar descarga (usa la confirmación existente) y descripción.
+- **Escuchado automático:** `PlaybackService` marca el episodio al llegar al final o al pasar solo al siguiente (`finishedEpisode`).
+- **Verificación:** `gradlew test lint assembleDebug` correcto con JDK 21 (con red: la caché offline estaba incompleta). Pruebas nuevas `PodcastEpisodeStateTest`; `DownloadActionTest` adaptada al botón por descripción. **Sin instalar ni comprobar en el OPPO:** el móvil estaba en uso por otra app. Falta ver en el dispositivo la fila, la hoja con texto al 130 % y el marcado al terminar un episodio real.
+- **Instalación:** el 28 de diciembre, con el permiso de Aina, `adb install -r` en el OPPO (CPH2791): pasa de 1.18.5 (42) a 1.19.0 (43) con los datos conservados. No se abrió la app ni se manejó el móvil; la comprobación visual sigue pendiente.
+- **Pendiente de B-033:** paso 2 (apartados y cola) y paso 3 (velocidad, notas, «Después»).
+- **Listas y etiquetas (B-035, D-016):** investigación de listas en otras apps añadida a la propuesta. Aina decide quitar las etiquetas de la vista; sin código todavía, a la espera de la decisión 7.
+
+## 2026-12-28 — Investigación y propuesta para hacer usable Podcasts (B-032, B-033)
+
+- Aina pide revisar la app, estudiar cómo resuelven los pódcast las mejores apps y recibir una propuesta, porque la sección «no es nada usable». Sin cambios de código ni de versión.
+- Observado en el código y en las capturas del OPPO de octubre (no se manejó el móvil; estaba en uso): al abrir Podcasts solo asoma medio episodio; la fila mide unos 155 dp; la lista no enseña la posición guardada; terminar un episodio no lo añade a `listened` (solo `PodcastController.listened` desde el diálogo); la cola de un pódcast son todos los audios de pódcast en orden alfabético de título (`MusicFolderReader` ordena por título); «Descargados» usa las filas de Biblioteca; con un pódcast siguen Azar, Repetir y Letra y no hay velocidad.
+- Comparación con Pocket Casts, Apple Podcasts, Overcast, Castro, AntennaPod, Spotify, YouTube Music y Snipd, con fuentes en la maqueta. Lo que no se pudo comprobar en una fuente está marcado como tal.
+- Propuesta B-033 en `docs/mockups/podcasts/propuesta-podcasts-2026-12-28.html`: apartados Para escuchar y Novedades, fila con botón único, ficha de episodio, escuchado automático, cola y reproductor de pódcast. Pendiente de cinco decisiones de Aina. Sin comprobar: nada de la propuesta está implementado ni probado.
+- Aina añade que la cabecera también se come la pantalla en Música (B-034). Medido en su captura del 22 de octubre: 56 % cabecera, 28 % pie, 17 % lista, una canción visible de 127. Se añade a la maqueta el apartado «Lo mismo pasa en Música» y la decisión 6. Afecta al diseño aprobado de Portada 1.4; sin cambios de código. Después dice que no usa las listas ni las etiquetas (B-035): se añade a la maqueta la opción de ocultarlas y dar la pestaña a Podcasts, y la decisión 7. Afecta a la navegación aprobada; sin cambios de código.
+
 ## 2026-11-06 — 1.18.5: Atrás 5 · Reproducir · Adelante 5 en los pódcast (B-029, D-013)
 
 - Aina elige la opción A de la maqueta. `ui/PlayerHome.kt`: con un pódcast, Anterior y Siguiente se sustituyen por Atrás 5 segundos y Adelante 5 segundos (iconos nuevos `ic_player_replay_5` e `ic_player_forward_5`, Material rellenos, Apache 2.0, 38 dp en botones de 56 dp como los demás); llaman a `onSeek(skipSeekPosition(posición, duración, ±PODCAST_SKIP_MS))`, que no baja de 0 ni pasa del final. Desaparecen el botón «+5 s» de texto y `forwardSeekPosition`. Con música la fila es la de siempre.

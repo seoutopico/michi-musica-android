@@ -45,7 +45,8 @@ fun PlayerHome(song: Song, playing: Boolean, position: Long, duration: Long,
                sleepTimer: com.ainalluna.michimusica.playback.SleepTimerDisplay = com.ainalluna.michimusica.playback.SleepTimerDisplay(),
                onSleepTimer: (com.ainalluna.michimusica.playback.SleepChoice) -> Unit = {},
                onTags: (() -> Unit)? = null, onSimilar: (() -> Unit)? = null, similarEnabled: Boolean = true,
-               onAddToList: (() -> Unit)? = null) {
+               onAddToList: (() -> Unit)? = null,
+               speed: Float = 1f, onSpeed: (() -> Unit)? = null, onNotes: (() -> Unit)? = null, nextTitle: String? = null) {
     val colors = MaterialTheme.colorScheme
     var scrubFraction by remember(song.id) { mutableStateOf<Float?>(null) }
     val shownPosition = scrubFraction?.let { playerSeekPosition(it, duration) }
@@ -60,7 +61,7 @@ fun PlayerHome(song: Song, playing: Boolean, position: Long, duration: Long,
     BoxWithConstraints(modifier.fillMaxSize()) {
         // Altura fija del resto de la pantalla (cabecera, textos, barra, tiempos, controles y modos); la carátula absorbe lo que sobra.
         // Mínimo 120 dp para que en móviles de 360 dp de ancho y poca altura todo quepa sin desplazamiento (MMA-048).
-        val artworkSize = minOf(maxWidth - 48.dp, (maxHeight - 440.dp).coerceIn(120.dp, 340.dp))
+        val artworkSize = minOf(maxWidth - 48.dp, (maxHeight - (if (podcast && nextTitle != null) 464.dp else 440.dp)).coerceIn(120.dp, 340.dp))
         val density = LocalDensity.current
         val scope = rememberCoroutineScope()
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
@@ -73,7 +74,7 @@ fun PlayerHome(song: Song, playing: Boolean, position: Long, duration: Long,
                         color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (onDelete != null || onClassify != null || onTags != null || onSimilar != null || onAddToList != null)
-                    PlayerMenu(song, podcast, onClassify, onDelete, onTags, onSimilar, similarEnabled, onAddToList)
+                    PlayerMenu(song, podcast, onClassify, onDelete, onTags.takeIf { TAGS_VISIBLE }, onSimilar.takeIf { TAGS_VISIBLE }, similarEnabled, onAddToList)
                 else Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { HomeCat(Modifier.size(24.dp)) }
             }
             // Deslizar la carátula cambia de pista: hacia la izquierda Siguiente, hacia la derecha Anterior (MMA-049).
@@ -162,7 +163,23 @@ fun PlayerHome(song: Song, playing: Boolean, position: Long, duration: Long,
                 Text("No se puede reproducir esta canción.", Modifier.weight(1f), color = colors.error, fontSize = 14.sp)
                 TextButton(onRetry, enabled = ready) { Text("Reintentar") }
             }
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().padding(top = if (podcast && nextTitle != null) 4.dp else 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Con un pódcast, Azar, Repetir y Letra dejan su sitio a Velocidad y Notas (D-014).
+                if (podcast) {
+                    val label = com.ainalluna.michimusica.podcasts.speedLabel(speed)
+                    Column(Modifier.weight(1f).heightIn(min = 64.dp).clickable(enabled = ready && onSpeed != null, role = Role.Button, onClickLabel = "Cambiar la velocidad", onClick = { onSpeed?.invoke() })
+                        .padding(vertical = 8.dp).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.height(24.dp), contentAlignment = Alignment.Center) {
+                            Text(label, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = if (speed != 1f) colors.primary else colors.onSurfaceVariant)
+                        }
+                        Text("Velocidad", Modifier.padding(top = 5.dp), fontSize = 12.sp, color = colors.onSurfaceVariant)
+                    }
+                    Column(Modifier.weight(1f).heightIn(min = 64.dp).clickable(enabled = onNotes != null, role = Role.Button, onClick = { onNotes?.invoke() })
+                        .padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        HomeIcon(R.drawable.ic_player_lyrics, null, tint = if (onNotes != null) colors.onSurfaceVariant else colors.onSurface.copy(alpha = .38f))
+                        Text("Notas", Modifier.padding(top = 5.dp), fontSize = 12.sp, color = colors.onSurfaceVariant)
+                    }
+                } else {
                 PlayerMode("Azar", R.drawable.ic_home_shuffle, shuffle, ready, onShuffle, Modifier.weight(1f))
                 PlayerMode(if (repeatOne) "Repetir una" else "Repetir", if (repeatOne) R.drawable.ic_player_repeat_one else R.drawable.ic_player_repeat,
                     repeatOne, ready, onRepeat, Modifier.weight(1f))
@@ -171,7 +188,12 @@ fun PlayerHome(song: Song, playing: Boolean, position: Long, duration: Long,
                     HomeIcon(R.drawable.ic_player_lyrics, null, tint = if (ready) colors.onSurfaceVariant else colors.onSurface.copy(alpha = .38f))
                     Text("Letra", Modifier.padding(top = 5.dp), fontSize = 12.sp, color = colors.onSurfaceVariant)
                 }
+                }
                 SleepTimerMode(sleepTimer, ready, podcast, onSleepTimer, Modifier.weight(1f))
+            }
+            if (podcast && nextTitle != null) Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Después", color = colors.primary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text(nextTitle, Modifier.weight(1f).padding(start = 10.dp), color = colors.onSurfaceVariant, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

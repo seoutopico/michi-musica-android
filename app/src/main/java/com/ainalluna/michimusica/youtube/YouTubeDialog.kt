@@ -27,6 +27,7 @@ data class SearchUiState(
     val downloadingId: String? = null, val progress: Int = 0,
     val pendingDownload: YouTubeResult? = null,
     val savedDownloads: Map<String, SavedDownload> = emptyMap(), val rowError: Pair<String, String>? = null,
+    val recents: List<String> = emptyList(),
 ) {
     val savedIds: Set<String> get() = savedDownloads.keys
     val busy: Boolean get() = searching || downloadingId != null
@@ -34,7 +35,8 @@ data class SearchUiState(
 
 @Stable
 class YouTubeSearchController(private val context: Context, private val scope: CoroutineScope) {
-    var ui by mutableStateOf(SearchUiState())
+    private val recentStore = RecentSearchStore(context)
+    var ui by mutableStateOf(SearchUiState(recents = recentStore.load()))
         private set
     private val catalog = AudioCatalog(context)
     var downloadSection by mutableStateOf(catalog.lastDownloadSection)
@@ -64,7 +66,8 @@ class YouTubeSearchController(private val context: Context, private val scope: C
         if (ui.busy || ui.query.isBlank()) return
         val query = ui.query.trim()
         closeVideo()
-        ui = ui.copy(searching = true, submitted = query, results = emptyList(), searchError = null, rowError = null)
+        ui = ui.copy(searching = true, submitted = query, results = emptyList(), searchError = null, rowError = null,
+            recents = rememberedSearches(ui.recents, query).also(recentStore::save))
         scope.launch {
             try {
                 val results = YouTubeService.search(context, query)
@@ -79,6 +82,10 @@ class YouTubeSearchController(private val context: Context, private val scope: C
             finally { ui = ui.copy(searching = false) }
         }
     }
+    /** Repite una búsqueda reciente: la escribe en el campo y la lanza. */
+    fun searchRecent(query: String) { if (!ui.busy) { editQuery(query); search() } }
+    fun forgetRecent(query: String) { ui = ui.copy(recents = (ui.recents - query).also(recentStore::save)) }
+    fun clearRecents() { ui = ui.copy(recents = emptyList<String>().also(recentStore::save)) }
     fun preview(result: YouTubeResult) {
         if (ui.busy) return
         if (ui.video?.id == result.id) return
@@ -111,7 +118,7 @@ class YouTubeSearchController(private val context: Context, private val scope: C
                 ui = ui.copy(savedDownloads = ui.savedDownloads + (result.id to saved))
                 onDownloaded(saved.filename)
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { ui = ui.copy(rowError = result.id to "No se ha guardado. Revisa la conexión y el acceso a tu carpeta; vuelve a pulsar Guardar MP3.") }
+            catch (_: Exception) { ui = ui.copy(rowError = result.id to "No se ha guardado. Revisa la conexión y el acceso a tu carpeta.") }
             finally { ui = ui.copy(downloadingId = null) }
         }
     }
@@ -159,6 +166,7 @@ fun YouTubeScreen(controller: YouTubeSearchController, onChooseFolder: () -> Uni
         controller::preview, controller::requestDownload, onChooseFolder,
         onPlayDownloaded = { result -> controller.savedDownload(result.id)?.let { onPlayDownloaded(it.uri) } },
         playbackReady = playbackReady,
+        onRecent = controller::searchRecent, onForgetRecent = controller::forgetRecent, onClearRecents = controller::clearRecents,
         videoPlayer = controller.ui.video?.let { result ->
             { YouTubeVideoPlayer(result, controller.ui.videoPosition, controller.ui.videoAutoplay,
                 onPlaying = { controller.videoPlaying(result.id, it) },

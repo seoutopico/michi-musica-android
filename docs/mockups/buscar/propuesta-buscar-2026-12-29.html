@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propuesta de la pantalla Buscar de Michi</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@500;700&family=Roboto:wght@400;500;700&display=swap">
+<style>
+  /* Propuesta B-037: maquetas de móvil 360×780 a escala 1:1, en Medianoche como la app. Los datos son inventados. */
+  :root {
+    --bg: #FBF8FC; --fg: #1C1724; --muted: #5E5468; --line: #E3DAE8; --panel: #F3EEF6; --accent: #C23C70;
+    --m-bg: #090A1B; --m-fg: #F8F5FA; --m-muted: #BEB0C2; --m-accent: #FF88AC; --m-on-accent: #541E2E; --m-surface: #201B30; --m-line: #2E2C4A; --m-dim: #8B7F93; --m-error: #FFB4AB;
+    --serif: "Noto Serif", Georgia, "Times New Roman", serif; --sans: Roboto, "Segoe UI", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) { :root { --bg: #141122; --fg: #F3EEF6; --muted: #B9ADC2; --line: #2B2640; --panel: #1C1830; --accent: #FF88AC; color-scheme: dark } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 17px; line-height: 1.6; padding: 32px 16px 64px; }
+  main { max-width: 1180px; margin: 0 auto; }
+  h1 { font-family: var(--serif); font-weight: 700; font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 0 0 12px; text-wrap: balance; }
+  h2 { font-family: var(--serif); font-weight: 500; font-size: 26px; line-height: 1.2; margin: 56px 0 12px; text-wrap: balance; }
+  p, li { max-width: 62ch; }
+  p { margin: 0 0 12px; }
+  .lead { color: var(--muted); font-size: 18px; }
+  .eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 500; margin: 0 0 8px; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 20px 0 8px; }
+  .fact { background: var(--panel); border-radius: 12px; padding: 14px 16px; }
+  .fact b { display: block; font-family: var(--serif); font-size: 30px; font-weight: 700; line-height: 1.1; }
+  .fact span { color: var(--muted); font-size: 14px; line-height: 1.4; display: block; margin-top: 4px; }
+  .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 36px 24px; margin-top: 20px; align-items: start; }
+  .screen { display: grid; gap: 12px; justify-items: center; }
+  .screen .label { text-align: center; max-width: 340px; }
+  .screen .label b { display: block; font-size: 17px; }
+  .screen .label b em { font-style: normal; color: var(--accent); }
+  .screen .label span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+  .try { background: var(--panel); border-radius: 12px; padding: 12px 16px; font-size: 15px; max-width: 340px; }
+  .try b { display: block; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+  .tablewrap { overflow-x: auto; margin-top: 12px; }
+  table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 15px; line-height: 1.45; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+  td:first-child { font-weight: 500; width: 24%; }
+  main a[href] { color: var(--accent); }
+  .decisions { display: grid; gap: 16px; margin-top: 12px; }
+  .decision { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .decision p { margin: 0 0 6px; font-size: 16px; }
+  .decision .rec { color: var(--muted); font-size: 15px; }
+  footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
+
+  .phone, .strip { background: var(--m-bg); color: var(--m-fg); font-family: var(--sans); color-scheme: dark; line-height: 1.3; font-size: 14px; user-select: none; }
+  .phone { width: 360px; max-width: 100%; height: 780px; border-radius: 36px; border: 6px solid #2A2740; box-shadow: 0 18px 40px rgba(20, 10, 40, .25); overflow: hidden; position: relative; display: flex; flex-direction: column; }
+  .strip { width: 360px; max-width: 100%; border-radius: 20px; border: 6px solid #2A2740; padding: 6px 0; }
+  .phone svg, .strip svg { fill: currentColor; display: block; width: 24px; height: 24px; }
+  .status { height: 28px; flex: none; display: flex; justify-content: space-between; padding: 6px 22px 0; font-size: 12px; color: var(--m-muted); }
+  .body { flex: 1; position: relative; min-height: 0; }
+  .scroll { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; }
+  .scroll::-webkit-scrollbar { display: none; }
+  svg.c { fill: none !important; stroke: currentColor; stroke-width: 6; width: 26px !important; height: 26px !important; }
+  .cover { border-radius: 8px; flex: none; display: grid; place-items: center; font-family: var(--serif); font-weight: 700; font-size: 15px; color: #fff; }
+  .mini { flex: none; margin: 5px 16px; height: 68px; border-radius: 16px; background: #1B1A33; border: 1px solid var(--m-line); display: flex; gap: 12px; align-items: center; padding: 0 4px 0 10px; }
+  .mini .cover { width: 48px; height: 48px; }
+  .mini .txt { flex: 1; min-width: 0; }
+  .mini .t { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini .m { font-size: 12px; color: var(--m-muted); margin-top: 3px; }
+  .ib { width: 48px; height: 48px; display: grid; place-items: center; flex: none; cursor: pointer; color: var(--m-fg); }
+  .nav { flex: none; display: flex; border-top: 1px solid var(--m-line); margin-top: 4px; padding: 4px 0 14px; }
+  .nav span { flex: 1; display: grid; justify-items: center; gap: 3px; padding-top: 6px; height: 56px; font-size: 12px; color: var(--m-muted); }
+  .nav span.on { color: var(--m-accent); }
+  .yt { width: 28px; height: 20px; border-radius: 5px; background: #F00; display: grid; place-items: center; flex: none; }
+  .yt::after { content: ""; border-left: 8px solid #fff; border-top: 5px solid transparent; border-bottom: 5px solid transparent; margin-left: 2px; }
+
+  /* Hoy (1.20.1): todo va dentro de la lista, con 24 dp de margen */
+  .old { padding: 8px 24px 24px; }
+  .old .brand { display: flex; align-items: center; height: 48px; color: var(--m-accent); font-size: 23px; letter-spacing: .04em; gap: 10px; }
+  .old .brand i { flex: 1; font-style: normal; }
+  .old h3 { font-size: 36px; line-height: 44px; font-weight: 700; margin: 12px 0 20px; }
+  .old .field { height: 56px; border-radius: 16px; background: var(--m-surface); display: flex; align-items: center; gap: 14px; padding: 0 16px; font-size: 16px; }
+  .old .field span { flex: 1; }
+  .old .field svg { color: var(--m-muted); }
+  .old .btn { height: 48px; border-radius: 14px; background: #1C1B2E; color: #6E6880; display: grid; place-items: center; font-size: 16px; font-weight: 500; margin-top: 12px; }
+  .old .rh { display: flex; align-items: center; padding: 26px 0 18px; }
+  .old .rh div { flex: 1; }
+  .old .rh b { font-size: 20px; font-weight: 500; display: block; }
+  .old .rh small { font-size: 13px; color: var(--m-muted); display: block; margin-top: 4px; }
+  .old .res { padding-bottom: 16px; }
+  .old .res .top { display: flex; gap: 14px; }
+  .old .res .cover { width: 96px; height: 72px; }
+  .old .res .t { font-size: 16px; line-height: 22px; font-weight: 500; }
+  .old .res .c { font-size: 13px; color: var(--m-muted); margin-top: 5px; }
+  .old .res .d { font-size: 12px; color: var(--m-muted); margin-top: 3px; }
+  .old .acts { display: flex; justify-content: space-between; margin-top: 6px; }
+  .old .acts span { height: 48px; display: flex; align-items: center; gap: 6px; color: var(--m-accent); font-size: 14px; font-weight: 500; }
+  .old .acts.off span { color: #6E6880; }
+  .old .prog { font-size: 13px; color: var(--m-accent); padding-bottom: 10px; }
+  .old .prog i { display: block; height: 4px; border-radius: 2px; background: var(--m-accent); margin-top: 8px; }
+  .old hr { border: 0; border-top: 1px solid var(--m-line); margin: 0; }
+
+  /* Propuesta: campo fijo arriba y filas compactas */
+  .sbar { flex: none; display: flex; align-items: center; padding: 4px 16px 8px 5px; background: var(--m-bg); border-bottom: 1px solid transparent; }
+  .sbar.lifted { border-bottom-color: var(--m-line); }
+  .sbar .cat { width: 48px; height: 48px; display: grid; place-items: center; color: var(--m-accent); flex: none; cursor: pointer; }
+  .sfield { flex: 1; min-width: 0; height: 48px; border-radius: 24px; background: var(--m-surface); display: flex; align-items: center; gap: 10px; padding: 0 6px 0 14px; font-size: 16px; }
+  .sfield > svg { color: var(--m-muted); flex: none; }
+  .sfield span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sfield span.ph { color: var(--m-muted); }
+  .sfield .x { width: 40px; height: 40px; display: grid; place-items: center; color: var(--m-muted); cursor: pointer; flex: none; }
+  .sfield .yt { margin-right: 10px; flex: none; }
+  .sload { height: 2px; background: linear-gradient(90deg, transparent, var(--m-accent), transparent); background-size: 50% 100%; background-repeat: no-repeat; animation: run 1.1s linear infinite; }
+  @keyframes run { from { background-position: -50% 0 } to { background-position: 150% 0 } }
+  .row { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 9px 8px 9px 16px; cursor: pointer; }
+  .row .th { width: 96px; height: 54px; border-radius: 8px; flex: none; position: relative; display: grid; place-items: center; font-family: var(--serif); font-weight: 700; font-size: 15px; color: #fff; overflow: hidden; }
+  .row .th small { position: absolute; right: 4px; bottom: 4px; background: #000C; color: #fff; font-family: var(--sans); font-weight: 500; font-size: 11px; line-height: 1; padding: 3px 4px; border-radius: 4px; }
+  .row .th .now { position: absolute; inset: 0; background: #000A; display: grid; place-items: center; color: var(--m-accent); }
+  .row .txt { flex: 1; min-width: 0; }
+  .row .t { font-size: 15px; line-height: 20px; font-weight: 500; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .row .c { font-size: 13px; color: var(--m-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row.on .t, .row .c.acc { color: var(--m-accent); }
+  .row .c.err { color: var(--m-error); white-space: normal; }
+  .rbw { width: 48px; height: 48px; display: grid; place-items: center; flex: none; cursor: pointer; }
+  .rb { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--m-accent); color: var(--m-accent); position: relative; }
+  .rb svg { width: 22px; height: 22px; }
+  .rb.fill { background: var(--m-accent); color: var(--m-on-accent); }
+  .rb.ring { border-color: var(--m-line); font-size: 12px; font-weight: 500; }
+  .rb.ring svg { position: absolute; inset: -1.5px; width: 40px; height: 40px; fill: none; stroke: var(--m-accent); stroke-width: 2; transform: rotate(-90deg); }
+  .sec { display: flex; align-items: center; height: 48px; padding: 0 8px 0 16px; }
+  .sec b { font-family: var(--serif); font-size: 20px; font-weight: 700; flex: 1; }
+  .sec span { color: var(--m-accent); font-size: 14px; font-weight: 500; padding: 0 8px; height: 48px; display: grid; place-items: center; cursor: pointer; }
+  .rec { display: flex; align-items: center; gap: 16px; height: 52px; padding: 0 4px 0 18px; font-size: 16px; cursor: pointer; }
+  .rec > svg { color: var(--m-muted); flex: none; width: 22px; height: 22px; }
+  .rec span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rec .ib { color: var(--m-dim); flex: none; }
+  .rec .ib svg { width: 20px; height: 20px; }
+  .tip { color: var(--m-dim); font-size: 13px; padding: 14px 18px; }
+  .video { flex: none; height: 202px; background: linear-gradient(135deg, #7A1E48, #E0742B); position: relative; display: grid; place-items: center; }
+  .video .pp { width: 56px; height: 56px; border-radius: 50%; background: #0008; display: grid; place-items: center; color: #fff; }
+  .video .cl, .video .fs { position: absolute; top: 4px; width: 48px; height: 48px; display: grid; place-items: center; color: #fff; cursor: pointer; }
+  .video .cl { right: 4px; } .video .fs { right: 52px; }
+  .video i { position: absolute; left: 0; bottom: 0; height: 3px; width: 34%; background: var(--m-accent); }
+  .empty { display: grid; justify-items: center; gap: 12px; padding: 72px 32px 0; text-align: center; color: var(--m-muted); font-size: 15px; }
+  .empty svg.c { width: 56px !important; height: 56px !important; color: var(--m-accent); opacity: .7; }
+  .strip .cap { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--m-dim); padding: 8px 16px 0; }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Michi Música · propuesta B-037 · 29 de diciembre de 2026</p>
+  <h1>Buscar: el campo arriba y los resultados a la vista</h1>
+  <p class="lead">Tienes razón. He mirado tu móvil con «isla bonita» buscado: se ve <b>un</b> resultado. La mitad de arriba es marca, título, campo, botón y un rótulo que repite lo que acabas de escribir.</p>
+  <p>Las apps de música resuelven Buscar igual: un campo fijo arriba, la tecla de buscar del teclado, y filas pequeñas donde tocas la fila para abrirla y hay un solo botón a la derecha. No hay botones de texto en cada fila.</p>
+
+  <div class="facts">
+    <div class="fact"><b>1 → 6</b><span>Resultados visibles sin desplazar, con el mini reproductor puesto.</span></div>
+    <div class="fact"><b>370 → 100 dp</b><span>Espacio ocupado antes del primer resultado, medido en tu OPPO.</span></div>
+    <div class="fact"><b>150 → 72 dp</b><span>Alto de cada resultado. Con una descarga en marcha hoy llega a 200 dp.</span></div>
+    <div class="fact"><b>2 → 1</b><span>Botones por fila. «Ver vídeo» pasa a ser tocar la fila.</span></div>
+  </div>
+
+  <h2>Hoy y la propuesta, con la misma búsqueda</h2>
+  <p>Los dos móviles se desplazan. En la propuesta puedes tocar: una fila abre el vídeo, el botón redondo guarda, la ✕ del campo te lleva a las búsquedas recientes.</p>
+  <div class="screens">
+    <div class="screen">
+      <div class="label"><b>Hoy (1.20.1)</b><span>Lo que tienes ahora mismo en el OPPO.</span></div>
+      <div class="phone" id="p-now"></div>
+      <div class="try"><b>Fíjate</b>Hay que bajar para ver el segundo resultado. El botón «Buscar en YouTube» está apagado porque hay una descarga.</div>
+    </div>
+    <div class="screen">
+      <div class="label"><b>Propuesta · resultados <em>(se puede tocar)</em></b><span>Campo fijo. Fila = miniatura, título, canal y un botón.</span></div>
+      <div class="phone" id="p-new"></div>
+      <div class="try"><b>Prueba</b>Toca el botón redondo de la segunda fila y mira cómo se llena. Toca una fila para abrir el vídeo. Toca la ✕ del campo.</div>
+    </div>
+  </div>
+
+  <h2>Las otras pantallas</h2>
+  <div class="screens">
+    <div class="screen">
+      <div class="label"><b>Al entrar en Buscar</b><span>Tus últimas búsquedas, no un texto de bienvenida.</span></div>
+      <div class="phone" id="p-zero"></div>
+      <div class="try"><b>Cambia</b>Hoy aquí hay un párrafo: «Dale imagen a tu música…». Lo sustituyo por algo que se usa: repetir una búsqueda de un toque.</div>
+    </div>
+    <div class="screen">
+      <div class="label"><b>Con un vídeo abierto</b><span>El vídeo va bajo el campo. La lista sigue debajo.</span></div>
+      <div class="phone" id="p-video"></div>
+      <div class="try"><b>Cambia</b>La fila abierta se marca en rosa con «Viendo ahora». Tocar otra fila cambia de vídeo.</div>
+    </div>
+    <div class="screen">
+      <div class="label"><b>La primera vez</b><span>Sin búsquedas guardadas: una sola frase.</span></div>
+      <div class="phone" id="p-first"></div>
+    </div>
+  </div>
+
+  <h2>Los estados del botón de una fila</h2>
+  <p>Es el mismo botón redondo que ya tienen los episodios en Podcasts. El texto de estado ocupa la línea del canal; la fila no crece.</p>
+  <div class="strip" id="strip"></div>
+
+  <h2>Cómo lo hacen otras apps</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Qué</th><th>Cómo lo resuelven</th><th>Fuente</th></tr>
+    <tr><td>Antes de buscar</td><td>Apple pide enseñar las búsquedas recientes antes de empezar, o sugerencias al escribir.</td><td><a href="https://developer.apple.com/design/human-interface-guidelines/search-fields">Apple, guías de interfaz: campos de búsqueda</a></td></tr>
+    <tr><td>Dónde se busca</td><td>Apple pide dejar claro el ámbito con el texto de ejemplo del campo o con un título. Por eso el campo dice «Buscar en YouTube».</td><td><a href="https://developer.apple.com/design/human-interface-guidelines/searching">Apple, guías de interfaz: búsqueda</a></td></tr>
+    <tr><td>Sin botón «Buscar»</td><td>En Android la búsqueda se lanza con la tecla del teclado. El campo se queda visible encima de los resultados.</td><td><a href="https://developer.android.com/develop/ui/compose/components/search-bar">Android, barra de búsqueda</a></td></tr>
+    <tr><td>Filas de resultado</td><td>Spotify, Apple Music y YouTube Music usan filas de una miniatura, dos líneas de texto y un único control a la derecha. Tocar la fila reproduce. YouTube pone la duración sobre la miniatura.</td><td>Lo sé por uso. No he encontrado una página oficial que lo describa.</td></tr>
+  </table></div>
+
+  <h2>Qué gano y qué pierdo</h2>
+  <p><b>Se van</b> el título «Buscar», la palabra «michi», el botón «Buscar en YouTube», el rótulo «Resultados · isla bonita · 8 vídeos», los textos «Ver vídeo» y «Guardar MP3» y el párrafo de bienvenida.</p>
+  <p><b>Se quedan</b> el gato, en el mismo sitio que en Biblioteca, y el logo de YouTube, dentro del campo. También el mensaje de error junto a la fila que falla y el diálogo «Guardar en Música o Podcasts».</p>
+  <p><b>Riesgo:</b> sin la etiqueta «Guardar MP3», el botón depende de que el icono de descarga se entienda. Es el mismo que ya usas en Podcasts, así que juega a favor. Con TalkBack el botón sigue diciendo «Guardar MP3».</p>
+  <p><b>Lo que no cambia en esta propuesta:</b> mientras se guarda un audio no se puede buscar ni abrir otro vídeo. Hoy la app lo bloquea y lo viste con el botón apagado. Quitar ese bloqueo es otro trabajo y te lo propongo aparte.</p>
+
+  <h2>Qué necesito que decidas</h2>
+  <div class="decisions">
+    <div class="decision"><p><b>1. ¿Tocar la fila abre el vídeo y el botón redondo guarda el MP3?</b></p><p class="rec">Recomiendo sí. Es lo que hacen YouTube y Spotify. La alternativa es al revés: tocar la fila guarda y un botón abre el vídeo. Dime cuál de las dos cosas haces más.</p></div>
+    <div class="decision"><p><b>2. ¿Quieres las búsquedas recientes?</b></p><p class="rec">Recomiendo sí. Se guardan solo en el móvil, las ocho últimas, y se borran con «Borrar». Si prefieres que no quede rastro, la pantalla de entrada será la de «La primera vez».</p></div>
+    <div class="decision"><p><b>3. La pestaña de abajo se llama «Buscar» y la lupa de Biblioteca también busca, pero en tu música. ¿Te confunde?</b></p><p class="rec">Recomiendo dejar los nombres y que el campo diga dónde busca: «Buscar en YouTube» aquí, «Buscar en tu música» allí. Si te confunde, la pestaña puede llamarse «YouTube».</p></div>
+  </div>
+
+  <footer>Maqueta con datos inventados. El mini reproductor y la barra inferior no cambian. Nada de esto está en la app todavía.</footer>
+</main>
+
+<script>
+const I = {
+  search: 'M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
+  close: 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
+  play: 'M8 5v14l11-7z', next: 'M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z',
+  download: 'M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z',
+  refresh: 'M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z',
+  history: 'M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z',
+  full: 'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z',
+  eq: 'M7 18h2V6H7v12zm4 4h2V2h-2v20zm-8-8h2v-4H3v4zm12 4h2V6h-2v12zm4-8v4h2v-4h-2z',
+  library: 'M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 5h-3v5.5a2.5 2.5 0 1 1-2.5-2.5c.57 0 1.08.19 1.5.51V5h4v2zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6z',
+  lists: 'M3 10h11v2H3zm0-4h11v2H3zm0 8h7v2H3zm13-1v8l6-4z',
+};
+const ic = n => `<svg viewBox="0 0 24 24"><path d="${I[n]}"/></svg>`;
+const cat = `<svg class="c" viewBox="-4 -4 108 108"><path d="M12 56V8q2-8 10 2l16 18h24L80 8q9-8 8 8v40l9 12Q85 90 50 99 15 90 3 68Z"/><circle cx="31" cy="65" r="3"/><circle cx="69" cy="65" r="3"/></svg>`;
+const GR = [['#7A1E48','#E0742B'],['#1D2E6B','#E0742B'],['#0E3B3A','#7A1E48'],['#5B3A8C','#C9B037'],['#2A2A2A','#B88B1E'],['#12416B','#6FCF9A'],['#7A1E48','#FF88AC'],['#3B2A5E','#12416B']];
+const bg = i => `background:linear-gradient(135deg,${GR[i % GR.length][0]},${GR[i % GR.length][1]})`;
+const R = [
+  ['Madonna - La Isla Bonita (Video Oficial)', 'Madonna', '4:02'],
+  ['La Isla Bonita (Remasterizada)', 'Madonna', '4:03'],
+  ['Madonna - La Isla Bonita (en directo, gira 2008)', 'Madonna', '6:12'],
+  ['La isla bonita, versión acústica', 'Trío Azotea', '3:48'],
+  ['La Isla Bonita con letra en español', 'Letras Claras', '4:01'],
+  ['Isla bonita: un paseo por La Palma', 'Viajes Lentos', '52:10'],
+  ['La Isla Bonita al piano', 'Nora Vela', '3:55'],
+  ['La Isla Bonita, una hora seguida', 'Bucle Largo', '60:00'],
+];
+const RECENT = ['isla bonita', 'cirque du soleil alegría', 'días extraños kratom', 'vetusta morla copenhague', 'nina simone feeling good', 'la crónica oscura'];
+const status = `<div class="status"><span>9:41</span><span>5G ▮</span></div>`;
+const mini = `<div class="mini"><div class="cover" style="${bg(4)}">CO</div><div class="txt"><div class="t">Amélia Fialho: «Si alguien…</div><div class="m">En pausa · 44:04</div></div><span class="ib">${ic('play')}</span><span class="ib">${ic('next')}</span></div>`;
+const nav = `<div class="nav"><span>${ic('library')}Biblioteca</span><span class="on">${ic('search')}Buscar</span><span>${ic('lists')}Listas</span></div>`;
+const $ = id => document.getElementById(id);
+
+// Hoy: copia de la pantalla del OPPO con una descarga en marcha.
+const oldRes = (r, i) => `<div class="res"><div class="top"><div class="cover" style="${bg(i)}">${r[1].slice(0, 2)}</div><div><div class="t">${r[0]}</div><div class="c">${r[1]}</div><div class="d">${r[2]}</div></div></div>
+  <div class="acts off"><span>${ic('play')}Ver vídeo</span><span>${ic('download')}${i ? 'Guardar MP3' : 'Guardando…'}</span></div>${i ? '' : '<div class="prog">Preparando el MP3…<i></i></div>'}<hr></div>`;
+$('p-now').innerHTML = status + `<div class="body"><div class="scroll"><div class="old">
+  <div class="brand">${cat}<i>michi</i><span class="yt"></span></div><h3>Buscar</h3>
+  <div class="field">${ic('search')}<span>isla bonita</span>${ic('close')}</div><div class="btn">Buscar en YouTube</div>
+  <div class="rh"><div><b>Resultados</b><small>isla bonita</small></div><small>8 vídeos</small></div>${R.map(oldRes).join('')}</div></div></div>` + mini + nav;
+
+// Propuesta.
+const ring = p => `<span class="rb ring"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" stroke-dasharray="${(p * 1.194).toFixed(1)} 200"/></svg>${p}</span>`;
+const btn = s => s.err ? `<span class="rb">${ic('refresh')}</span>` : s.saved ? `<span class="rb fill">${ic('play')}</span>` : s.p != null ? ring(s.p) : `<span class="rb">${ic('download')}</span>`;
+const sub = (r, s) => s.err ? `<div class="c err">No se ha guardado. Revisa la conexión.</div>` : s.p != null ? `<div class="c acc">${s.p < 100 ? 'Guardando · ' + s.p + ' %' : 'Preparando el MP3…'}</div>` : s.on ? `<div class="c acc">Viendo ahora · ${r[1]}</div>` : s.saved ? `<div class="c">En tu música · ${r[1]}</div>` : `<div class="c">${r[1]}</div>`;
+const row = (r, i, s = {}) => `<div class="row ${s.on ? 'on' : ''}" data-i="${i}"><div class="th" style="${bg(i)}">${r[1].slice(0, 2)}${s.on ? `<span class="now">${ic('eq')}</span>` : `<small>${r[2]}</small>`}</div><div class="txt"><div class="t">${r[0]}</div>${sub(r, s)}</div><span class="rbw" data-b="${i}">${btn(s)}</span></div>`;
+const sbar = q => `<div class="sbar"><span class="cat">${cat}</span><div class="sfield">${ic('search')}${q ? `<span>${q}</span><span class="x" style="flex:none">${ic('close')}</span>` : `<span class="ph">Buscar en YouTube</span><span class="yt"></span>`}</div></div>`;
+const video = i => `<div class="video" style="${bg(i)}"><span class="pp">${ic('play')}</span><span class="fs">${ic('full')}</span><span class="cl">${ic('close')}</span><i></i></div>`;
+const recents = `<div class="sec"><b>Recientes</b><span>Borrar</span></div>${RECENT.map(q => `<div class="rec" data-q="${q}">${ic('history')}<span>${q}</span><span class="ib">${ic('close')}</span></div>`).join('')}<div class="tip">También puedes pegar el enlace de un vídeo.</div>`;
+const first = `<div class="empty">${cat}<span>Busca una canción o pega un enlace de YouTube.</span></div>`;
+
+// Móvil que se puede tocar.
+const st = { q: 'isla bonita', video: null, rows: R.map((_, i) => i === 0 ? { saved: true } : {}), loading: false };
+function draw() {
+  const list = st.loading ? '<div class="sload"></div>' : st.q ? R.map((r, i) => row(r, i, { ...st.rows[i], on: st.video === i })).join('') : recents;
+  $('p-new').innerHTML = status + sbar(st.q) + (st.video != null && st.q ? video(st.video) : '') + `<div class="body"><div class="scroll">${list}</div></div>` + mini + nav;
+  const sc = $('p-new').querySelector('.scroll'), b = $('p-new').querySelector('.sbar');
+  sc.addEventListener('scroll', () => b.classList.toggle('lifted', sc.scrollTop > 2));
+}
+$('p-new').addEventListener('click', e => {
+  const b = e.target.closest('[data-b]'), r = e.target.closest('.row'), q = e.target.closest('[data-q]');
+  if (e.target.closest('.x')) { st.q = ''; st.video = null; return draw(); }
+  if (e.target.closest('.cl')) { st.video = null; return draw(); }
+  if (e.target.closest('.cat')) { $('p-new').querySelector('.scroll').scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  if (q) { st.q = q.dataset.q; st.loading = true; draw(); return setTimeout(() => { st.loading = false; draw(); }, 700); }
+  if (b) {
+    const s = st.rows[+b.dataset.b];
+    if (s.saved || s.p != null || st.rows.some(x => x.p != null)) return;
+    s.p = 0; draw();
+    const t = setInterval(() => { s.p += 7; if (s.p >= 100) { clearInterval(t); delete s.p; s.saved = true; } const top = $('p-new').querySelector('.scroll').scrollTop; draw(); $('p-new').querySelector('.scroll').scrollTop = top; }, 220);
+    return;
+  }
+  if (r) { st.video = +r.dataset.i; draw(); }
+});
+draw();
+
+$('p-zero').innerHTML = status + sbar('') + `<div class="body"><div class="scroll">${recents}</div></div>` + mini + nav;
+$('p-first').innerHTML = status + sbar('') + `<div class="body"><div class="scroll">${first}</div></div>` + mini + nav;
+$('p-video').innerHTML = status + sbar('isla bonita') + video(0) + `<div class="body"><div class="scroll">${R.map((r, i) => row(r, i, { on: i === 0, saved: i === 3 })).join('')}</div></div>` + mini + nav;
+$('strip').innerHTML = [['Sin guardar', {}], ['Guardando', { p: 42 }], ['Guardado: el botón reproduce', { saved: true }], ['Error: el botón reintenta', { err: true }]]
+  .map(([cap, s], i) => `<div class="cap">${cap}</div>${row(R[i], i, s)}`).join('');
+</script>
+</body>
+</html>

@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propuesta de cabecera fija Michi</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@500;700&family=Roboto:wght@400;500;700&display=swap">
+<style>
+  /* Propuesta B-036: maquetas de móvil 360×780 a escala 1:1 que se desplazan de verdad. Siempre en Medianoche, como la app. */
+  :root {
+    --bg: #FBF8FC; --fg: #1C1724; --muted: #5E5468; --line: #E3DAE8; --panel: #F3EEF6; --accent: #C23C70; --ok: #2E7D5B; --warn: #B4571B;
+    --m-bg: #090A1B; --m-fg: #F8F5FA; --m-muted: #BEB0C2; --m-accent: #FF88AC; --m-on-accent: #2B0C1A; --m-surface: #1B1A33; --m-line: #2E2C4A; --m-dim: #8B7F93;
+    --serif: "Noto Serif", Georgia, "Times New Roman", serif; --sans: Roboto, "Segoe UI", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) { :root { --bg: #141122; --fg: #F3EEF6; --muted: #B9ADC2; --line: #2B2640; --panel: #1C1830; --accent: #FF88AC; --ok: #6FCF9A; --warn: #F0A063; color-scheme: dark } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 17px; line-height: 1.6; padding: 32px 16px 64px; }
+  main { max-width: 1180px; margin: 0 auto; }
+  h1 { font-family: var(--serif); font-weight: 700; font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 0 0 12px; text-wrap: balance; }
+  h2 { font-family: var(--serif); font-weight: 500; font-size: 26px; line-height: 1.2; margin: 56px 0 12px; text-wrap: balance; }
+  p, li { max-width: 62ch; }
+  p { margin: 0 0 12px; }
+  .lead { color: var(--muted); font-size: 18px; }
+  .eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 500; margin: 0 0 8px; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 20px 0 8px; }
+  .fact { background: var(--panel); border-radius: 12px; padding: 14px 16px; }
+  .fact b { display: block; font-family: var(--serif); font-size: 30px; font-weight: 700; line-height: 1.1; }
+  .fact span { color: var(--muted); font-size: 14px; line-height: 1.4; display: block; margin-top: 4px; }
+  .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 36px 24px; margin-top: 20px; align-items: start; }
+  .screen { display: grid; gap: 12px; justify-items: center; }
+  .screen .label { text-align: center; max-width: 340px; }
+  .screen .label b { display: block; font-size: 17px; }
+  .screen .label b em { font-style: normal; color: var(--accent); }
+  .screen .label span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+  .try { background: var(--panel); border-radius: 12px; padding: 12px 16px; font-size: 15px; max-width: 340px; }
+  .try b { display: block; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+  .tablewrap { overflow-x: auto; margin-top: 12px; }
+  table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 15px; line-height: 1.45; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+  td:first-child { font-weight: 500; width: 24%; }
+  main a[href] { color: var(--accent); }
+  .decisions { display: grid; gap: 16px; margin-top: 12px; }
+  .decision { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .decision p { margin: 0 0 6px; font-size: 16px; }
+  .decision .rec { color: var(--muted); font-size: 15px; }
+  label.switch { display: inline-flex; gap: 10px; align-items: center; font-size: 15px; cursor: pointer; background: var(--panel); padding: 8px 14px; border-radius: 20px; }
+  footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
+
+  .phone { width: 360px; max-width: 100%; height: 780px; background: var(--m-bg); color: var(--m-fg); border-radius: 36px; border: 6px solid #2A2740; box-shadow: 0 18px 40px rgba(20, 10, 40, .25); overflow: hidden; position: relative; font-family: var(--sans); color-scheme: dark; line-height: 1.3; font-size: 14px; display: flex; flex-direction: column; user-select: none; }
+  .phone svg { fill: currentColor; display: block; width: 24px; height: 24px; }
+  .status { height: 28px; flex: none; display: flex; justify-content: space-between; padding: 6px 22px 0; font-size: 12px; color: var(--m-muted); background: var(--m-bg); z-index: 3; }
+  .body { flex: 1; position: relative; min-height: 0; }
+  .scroll { position: absolute; inset: 0; overflow-y: auto; padding: 0 16px 12px; scrollbar-width: none; overscroll-behavior: contain; }
+  .scroll::-webkit-scrollbar { display: none; }
+  /* Barra superior propuesta: una sola línea de 52 dp */
+  .bar { height: 52px; flex: none; display: flex; align-items: center; padding: 0 4px 0 16px; background: var(--m-bg); border-bottom: 1px solid transparent; transition: border-color .2s; z-index: 2; }
+  .bar.lifted { border-bottom-color: var(--m-line); }
+  .bar.over { position: absolute; left: 0; right: 0; top: 0; will-change: transform; }
+  .bar .cat { width: 48px; height: 48px; margin-left: -11px; display: grid; place-items: center; color: var(--m-accent); cursor: pointer; flex: none; }
+  .bar .cat svg, .brand svg.c { fill: none; stroke: currentColor; stroke-width: 6; width: 26px; height: 26px; }
+  .seg { display: flex; gap: 4px; flex: 1; min-width: 0; }
+  .seg span { height: 48px; display: grid; place-items: center; padding: 0 10px; font-size: 17px; color: var(--m-muted); cursor: pointer; position: relative; }
+  .seg span.on { color: var(--m-accent); font-weight: 500; }
+  .seg span.on::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 8px; height: 2px; border-radius: 1px; background: var(--m-accent); }
+  .ib { width: 48px; height: 48px; display: grid; place-items: center; flex: none; cursor: pointer; color: var(--m-fg); }
+  .bar .back { display: flex; align-items: center; gap: 6px; height: 48px; color: var(--m-accent); font-size: 15px; font-weight: 500; cursor: pointer; flex: none; }
+  .bar .ttl { flex: 1; min-width: 0; text-align: center; font-family: var(--serif); font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 8px; opacity: 0; transition: opacity .18s; cursor: pointer; }
+  .bar .ttl.show { opacity: 1; }
+  /* Cabecera de hoy: va dentro de la lista y se marcha con ella */
+  .brand { display: flex; align-items: center; height: 48px; padding-left: 8px; color: var(--m-accent); margin-top: 8px; }
+  .brand .w { flex: 1; display: flex; gap: 10px; align-items: center; font-size: 23px; letter-spacing: .04em; }
+  .brand .ib { color: var(--m-fg); }
+  .tabs { display: flex; margin: 0 8px 8px; }
+  .tabs span { flex: 1; text-align: center; padding: 8px 0; font-size: 17px; color: var(--m-muted); border-bottom: 1px solid var(--m-line); cursor: pointer; }
+  .tabs span.on { color: var(--m-accent); border-bottom: 2px solid var(--m-accent); font-weight: 500; }
+  .head { display: flex; align-items: center; height: 48px; padding-left: 8px; margin-top: 6px; }
+  .head b { font-family: var(--serif); font-size: 20px; font-weight: 700; }
+  .head small { color: var(--m-muted); font-size: 13px; margin-left: 8px; flex: 1; }
+  .head .azar { display: flex; gap: 8px; align-items: center; color: var(--m-accent); font-size: 16px; font-weight: 500; padding: 0 12px; }
+  .song { display: flex; align-items: center; gap: 14px; height: 72px; padding: 0 0 0 8px; }
+  .cover { width: 56px; height: 56px; border-radius: 8px; flex: none; display: grid; place-items: center; font-family: var(--serif); font-weight: 700; font-size: 15px; color: #fff; }
+  .song .txt { flex: 1; min-width: 0; }
+  .song .t { font-size: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .song .m { font-size: 14px; color: var(--m-muted); margin-top: 3px; display: flex; justify-content: space-between; gap: 8px; }
+  .song .m i { font-style: normal; font-size: 13px; }
+  .song .ib { color: var(--m-muted); }
+  .ep { display: flex; gap: 12px; align-items: center; min-height: 68px; padding: 8px 0 8px 8px; border-bottom: 1px solid var(--m-line); }
+  .ep .txt { flex: 1; min-width: 0; }
+  .ep .t { font-size: 15px; font-weight: 500; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .ep .m { font-size: 12px; color: var(--m-muted); margin-top: 3px; }
+  .rb { width: 40px; height: 40px; border-radius: 50%; flex: none; display: grid; place-items: center; border: 1.5px solid var(--m-accent); color: var(--m-accent); margin-right: 4px; }
+  .rb svg { width: 22px; height: 22px; }
+  .rb.fill { background: var(--m-accent); color: var(--m-on-accent); }
+  .shows { display: flex; gap: 12px; overflow: hidden; padding: 6px 0 4px 8px; }
+  .shows .cover.add { background: var(--m-surface); color: var(--m-accent); }
+  .show { display: flex; gap: 14px; padding: 8px 8px 0; }
+  .show .cover { width: 96px; height: 96px; font-size: 22px; }
+  .show b { font-family: var(--serif); font-size: 20px; line-height: 1.3; display: block; }
+  .show small { color: var(--m-muted); font-size: 13px; display: block; margin-top: 4px; }
+  .chips { display: flex; gap: 6px; padding: 12px 8px 6px; overflow: hidden; }
+  .chip { font-size: 14px; padding: 7px 13px; border-radius: 18px; border: 1px solid var(--m-dim); white-space: nowrap; }
+  .chip.on { background: var(--m-accent); color: var(--m-on-accent); border-color: var(--m-accent); font-weight: 500; }
+  .mini { flex: none; margin: 5px 16px; height: 68px; border-radius: 16px; background: var(--m-surface); border: 1px solid var(--m-line); display: flex; gap: 12px; align-items: center; padding: 0 4px 0 10px; }
+  .mini .cover { width: 48px; height: 48px; }
+  .mini .txt { flex: 1; min-width: 0; }
+  .mini .t { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini .m { font-size: 12px; color: var(--m-muted); margin-top: 3px; }
+  .nav { flex: none; display: flex; border-top: 1px solid var(--m-line); margin-top: 4px; padding: 4px 0 14px; }
+  .nav span { flex: 1; display: grid; justify-items: center; gap: 3px; padding-top: 6px; height: 56px; font-size: 12px; color: var(--m-muted); cursor: pointer; }
+  .nav span.on { color: var(--m-accent); }
+  /* Agarre de desplazamiento rápido con la letra */
+  .thumb { position: absolute; right: 2px; top: 0; width: 28px; height: 52px; display: none; place-items: center; cursor: grab; touch-action: none; z-index: 1; opacity: 0; transition: opacity .25s; }
+  .thumb.vis { opacity: 1; }
+  .thumb::before { content: ""; width: 6px; height: 44px; border-radius: 3px; background: var(--m-accent); }
+  .thumb .bub { position: absolute; right: 34px; width: 56px; height: 56px; border-radius: 28px 28px 4px 28px; background: var(--m-accent); color: var(--m-on-accent); font-family: var(--serif); font-weight: 700; font-size: 26px; display: none; place-items: center; }
+  .thumb.drag .bub { display: grid; }
+  .fast .thumb { display: grid; }
+  .hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); background: #000A; color: #fff; font-size: 12px; padding: 5px 12px; border-radius: 14px; pointer-events: none; opacity: 0; transition: opacity .3s; white-space: nowrap; }
+  .hint.vis { opacity: 1; }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Michi Música · propuesta B-036 · 29 de diciembre de 2026</p>
+  <h1>La cabecera se queda arriba y un toque te devuelve al principio</h1>
+  <p class="lead">En la 1.20.0 hice la cabecera más baja, pero la dejé dentro de la lista. Por eso se marcha al bajar: pierdes Música / Podcasts, Buscar y Ajustes, y solo vuelves arriba arrastrando. Era un error mío de planteamiento, no un detalle.</p>
+  <p>La solución que usan las apps actuales no es elegir entre «cabecera grande» o «cabecera que se va». Es una <b>barra fina que no se mueve</b>, y el resto baja con la lista. Así ganas espacio y no pierdes nada.</p>
+
+  <div class="facts">
+    <div class="fact"><b>160 → 52 dp</b><span>Hoy hay unos 160 dp de cabecera antes de la primera canción. La barra propuesta mide 52 dp y es lo único fijo.</span></div>
+    <div class="fact"><b>1 línea</b><span>Gato, Música / Podcasts, Buscar y Ajustes caben en una sola línea. Hoy ocupan dos.</span></div>
+    <div class="fact"><b>3 toques</b><span>Tres sitios llevan arriba de golpe: el gato, la sección ya elegida y «Biblioteca» en la barra de abajo.</span></div>
+  </div>
+
+  <h2>Pruébalo: las tres maquetas se desplazan</h2>
+  <p>Baja en cada móvil con la rueda del ratón o arrastrando. Después intenta cambiar a Podcasts o volver arriba.</p>
+  <p><label class="switch"><input type="checkbox" id="fastToggle" checked> Enseñar el agarre de desplazamiento rápido en la opción A</label></p>
+
+  <div class="screens">
+    <div class="screen">
+      <div class="label"><b>Hoy (1.20.0)</b><span>La cabecera va dentro de la lista y desaparece.</span></div>
+      <div class="phone" id="p-now"></div>
+      <div class="try"><b>Prueba</b>Baja diez canciones. Ya no puedes cambiar a Podcasts ni buscar.</div>
+    </div>
+    <div class="screen">
+      <div class="label"><b>A · Barra fija <em>(recomendada)</em></b><span>Una línea que nunca se mueve. «Canciones · 127 · Azar» baja con la lista.</span></div>
+      <div class="phone fast" id="p-a"></div>
+      <div class="try"><b>Prueba</b>Baja y toca el gato, «Música» o «Biblioteca»: vuelves arriba. Arrastra el agarre rosa de la derecha para saltar por letras.</div>
+    </div>
+    <div class="screen">
+      <div class="label"><b>B · Barra que se esconde</b><span>Se va al bajar y vuelve en cuanto subes un poco.</span></div>
+      <div class="phone" id="p-b"></div>
+      <div class="try"><b>Prueba</b>Baja: la lista gana 52 dp. Sube un dedo: la barra reaparece. Todo se mueve más.</div>
+    </div>
+  </div>
+
+  <h2>Lo mismo en Podcasts</h2>
+  <p>La portada de Podcasts usa la misma barra. Dentro de un programa, la barra enseña «Podcasts» para volver y, cuando la portada del programa sale de la vista, su nombre. Es el comportamiento de los títulos de Apple: grande arriba, pequeño en la barra al bajar.</p>
+  <div class="screens">
+    <div class="screen">
+      <div class="label"><b>Podcasts · portada</b><span>«Tus programas» baja con la lista. La barra se queda.</span></div>
+      <div class="phone" id="p-pod"></div>
+    </div>
+    <div class="screen">
+      <div class="label"><b>Dentro de un programa</b><span>Hoy «Podcasts» y el menú ⋮ también se marchan al bajar.</span></div>
+      <div class="phone" id="p-show"></div>
+      <div class="try"><b>Prueba</b>Baja: aparece «Días Extraños» en la barra. Tócalo y vuelves arriba.</div>
+    </div>
+  </div>
+
+  <h2>Cómo lo hacen otras apps</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Qué</th><th>Cómo lo resuelven</th><th>Fuente</th></tr>
+    <tr><td>La barra no se va</td><td>En iOS el título grande se encoge a un título pequeño dentro de la barra al empezar a bajar, y vuelve a crecer arriba. La barra con sus botones sigue ahí.</td><td><a href="https://developer.apple.com/design/human-interface-guidelines/navigation-bars">Apple, guías de interfaz: barras de navegación</a></td></tr>
+    <tr><td>Biblioteca con cabecera fija</td><td>En «Tu biblioteca» de Spotify la cabecera permanece al desplazar. Spotify lo confirma como comportamiento intencionado.</td><td><a href="https://community.spotify.com/t5/iOS-iPhone-iPad/Your-Library-header-won-t-go-away/td-p/5601743">Respuesta de Spotify en su comunidad</a></td></tr>
+    <tr><td>Volver arriba de un toque</td><td>Tocar la pestaña en la que ya estás lleva al principio de la lista. Es la norma de Material y lo habitual en iOS.</td><td><a href="https://m1.material.io/components/bottom-navigation.html">Material, navegación inferior</a> · <a href="https://slack-chats.kotlinlang.org/t/22685024/the-material3-guidelines-suggest-implementing-a-bottom-navig">cita de la guía de Material 3</a></td></tr>
+    <tr><td>Barra que se esconde</td><td>Android la ofrece como comportamiento estándar: se va al bajar y vuelve al subir. Se usa para leer contenido largo. Su fallo: supone que cada vez que subes quieres la barra.</td><td><a href="https://developer.android.com/develop/ui/compose/components/app-bars">Android, barras de aplicación</a> · <a href="https://www.nngroup.com/articles/sticky-headers/">Nielsen Norman, cabeceras fijas</a></td></tr>
+    <tr><td>Botón flotante «arriba»</td><td>Es un recurso de páginas web largas. Las apps de música no lo usan. No lo propongo.</td><td><a href="https://www.nngroup.com/articles/back-to-top/">Nielsen Norman, volver arriba</a></td></tr>
+  </table></div>
+  <p style="margin-top:12px;color:var(--muted);font-size:15px">Sin comprobar en fuente: el índice A–Z de Apple Music y el toque en la barra de estado de iOS los conozco por uso, no encontré página oficial que los describa. El agarre con letra es el equivalente habitual en Android.</p>
+
+  <h2>Por qué recomiendo la A</h2>
+  <p>En una app de música no lees un texto largo: buscas una canción y la tocas. Lo que más necesitas tener a mano es cambiar de sección y buscar. Una barra de 52 dp cuesta menos de una fila de canción y nunca te deja sin salida.</p>
+  <p>La B da esos 52 dp de más mientras bajas, pero la pantalla se mueve cada vez que cambias de dirección. Con texto al 130 % ese movimiento molesta más.</p>
+  <p><b>Riesgo que debo comprobar:</b> con texto al 130 %, «Música» y «Podcasts» más los dos iconos van justos en 360 dp. Si no caben, el gato se retira a ese tamaño. Lo mediré en el OPPO antes de entregar.</p>
+
+  <h2>Qué necesito que decidas</h2>
+  <div class="decisions">
+    <div class="decision"><p><b>1. ¿Barra fija (A) o barra que se esconde (B)?</b></p><p class="rec">Recomiendo A.</p></div>
+    <div class="decision"><p><b>2. ¿Quieres el agarre rosa con la letra para saltar por la lista de canciones?</b></p><p class="rec">Recomiendo sí. Con 127 canciones son unas 14 pantallas. Solo aparece mientras te desplazas. Quita la marca de arriba para ver la opción A sin él.</p></div>
+    <div class="decision"><p><b>3. La palabra «michi» desaparece de la cabecera y queda solo el gato. ¿Te parece bien?</b></p><p class="rec">Es lo que permite una sola línea. La alternativa es conservar «michi» y dejar Música / Podcasts en una segunda línea fija: 100 dp fijos en vez de 52.</p></div>
+  </div>
+
+  <footer>Maqueta con datos inventados. El mini reproductor y la barra inferior no cambian. Nada de esto está en la app todavía.</footer>
+</main>
+
+<script>
+const I = {
+  search: 'M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
+  settings: 'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',
+  play: 'M8 5v14l11-7z', next: 'M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z',
+  more: 'M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z',
+  back: 'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',
+  shuffle: 'M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z',
+  library: 'M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 5h-3v5.5a2.5 2.5 0 1 1-2.5-2.5c.57 0 1.08.19 1.5.51V5h4v2zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6z',
+  lists: 'M3 10h11v2H3zm0-4h11v2H3zm0 8h7v2H3zm13-1v8l6-4z',
+  download: 'M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z', add: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
+};
+const ic = n => `<svg viewBox="0 0 24 24"><path d="${I[n]}"/></svg>`;
+const cat = `<svg class="c" viewBox="-4 -4 108 108"><path d="M12 56V8q2-8 10 2l16 18h24L80 8q9-8 8 8v40l9 12Q85 90 50 99 15 90 3 68Z"/><circle cx="31" cy="65" r="3"/><circle cx="69" cy="65" r="3"/></svg>`;
+const GR = [['#1D2E6B','#E0742B'],['#0E3B3A','#7A1E48'],['#5B3A8C','#C9B037'],['#2A2A2A','#B88B1E'],['#7A1E48','#FF88AC'],['#12416B','#6FCF9A']];
+const cover = (txt, i, cls = '') => `<div class="cover ${cls}" style="background:linear-gradient(135deg,${GR[i % GR.length][0]},${GR[i % GR.length][1]})">${txt}</div>`;
+const TITLES = ['Agua de marzo','Alba en el puerto','Bailar sin luz','Brisa de otoño','Calle del olvido','Canción del gato','Carta a nadie','Cielo de plomo','Cuando vuelvas','Dame la mano','De madrugada','Dos orillas','Ecos del mar','El último tren','En tu ventana','Farolas','Flores de papel','Fuego lento','Gente rara','Hasta mañana','Hilo rojo','Invierno en casa','Jardín secreto','Kilómetro cero','La casa azul','Lejos de aquí','Luna de septiembre','Mar adentro','Media vida','Nada que perder','Noche larga','Nubes bajas','Otra ronda','Pan y sal','Piel de sal','Quédate','Ruido blanco','Sal y limón','Sin mapa','Tarde de lluvia','Tiempo muerto','Última fila','Un día más','Verano azul','Viento sur','Ya es tarde','Zapatos nuevos'];
+const ARTISTS = ['Michi','Las Vecinas','Trío Azotea','Nora Vela','Los Faros','Calma Chicha'];
+const songs = () => `<div class="head"><b>Canciones</b><small>127</small><span class="azar">${ic('shuffle')}Azar</span></div>` +
+  TITLES.map((t, i) => `<div class="song" data-l="${t[0].toUpperCase()}">${cover(t[0], i)}<div class="txt"><div class="t">${t}</div><div class="m"><span>${ARTISTS[i % ARTISTS.length]}</span><i>${3 + i % 2}:${String(10 + (i * 7) % 50)}</i></div></div><span class="ib">${ic('more')}</span></div>`).join('');
+const EPS = ['Kratom: dos drogas en una hoja','El faro que nadie encendió','Tres cartas sin remitente','La expedición perdida','Un pueblo sin relojes','El archivo del sótano','Voces en la onda corta','La isla que cambió de sitio','El hombre que contaba pasos','Niebla en la estación','Un verano sin sombra','La última centralita','El mapa equivocado','Cuaderno de bitácora','El túnel de los ecos'];
+const ep = (t, i, show, done) => `<div class="ep">${cover(show.slice(0, 2), i)}<div class="txt"><div class="t">${t}</div><div class="m">${show} · ${30 + (i * 11) % 50} min</div></div><span class="rb ${done ? 'fill' : ''}">${ic(done ? 'play' : 'download')}</span></div>`;
+const mini = `<div class="mini">${cover('L', 4)}<div class="txt"><div class="t">Luna de septiembre</div><div class="m">En pausa · 1:24</div></div><span class="ib">${ic('play')}</span><span class="ib">${ic('next')}</span></div>`;
+const nav = `<div class="nav"><span class="on" data-top>${ic('library')}Biblioteca</span><span>${ic('search')}Buscar</span><span>${ic('lists')}Listas</span></div>`;
+const status = `<div class="status"><span>9:41</span><span>5G ▮</span></div>`;
+const bar = (on, over = '') => `<div class="bar ${over}"><span class="cat" data-top title="Volver arriba">${cat}</span><div class="seg"><span class="${on === 0 ? 'on' : ''}" ${on === 0 ? 'data-top' : ''}>Música</span><span class="${on === 1 ? 'on' : ''}" ${on === 1 ? 'data-top' : ''}>Podcasts</span></div><span class="ib">${ic('search')}</span><span class="ib">${ic('settings')}</span></div>`;
+const oldHead = `<div class="brand"><span class="w">${cat}michi</span><span class="ib">${ic('search')}</span><span class="ib">${ic('settings')}</span></div><div class="tabs"><span class="on">Música</span><span>Podcasts</span></div>`;
+const thumb = `<div class="thumb"><span class="bub">A</span></div>`;
+const hint = `<div class="hint">Arriba</div>`;
+const $ = id => document.getElementById(id);
+
+$('p-now').innerHTML = status + `<div class="body"><div class="scroll">${oldHead}${songs()}</div></div>` + mini + nav;
+$('p-a').innerHTML = status + bar(0) + `<div class="body"><div class="scroll">${songs()}</div>${thumb}${hint}</div>` + mini + nav;
+$('p-b').innerHTML = status + `<div class="body">${bar(0, 'over')}<div class="scroll" style="padding-top:52px">${songs()}</div>${hint}</div>` + mini + nav;
+$('p-pod').innerHTML = status + bar(1) + `<div class="body"><div class="scroll"><div class="head"><b>Tus programas</b><small></small><span class="ib">${ic('more')}</span></div><div class="shows"><div class="cover add">${ic('add')}</div>${['DE','TE','CR','VB','FO'].map((s, i) => cover(s, i)).join('')}</div><div class="head"><b>Para escuchar</b><small>6</small></div>${EPS.slice(0, 6).map((t, i) => ep(t, i, ['Días Extraños','Terra Ignota','Criminopatía'][i % 3], true)).join('')}<div class="head"><b>Novedades</b><small>9</small></div>${EPS.slice(6).map((t, i) => ep(t, i + 2, ['Voces','Folio','Días Extraños'][i % 3], false)).join('')}</div>${hint}</div>` + mini + nav;
+$('p-show').innerHTML = status + `<div class="bar"><span class="back">${ic('back')}Podcasts</span><span class="ttl" data-top>Días Extraños</span><span class="ib">${ic('more')}</span></div><div class="body"><div class="scroll"><div class="show">${cover('DE', 0)}<div><b>Días Extraños</b><small>209 episodios · 12 escuchados</small></div></div><div class="chips"><span class="chip on">Todos</span><span class="chip">Nuevos</span><span class="chip">Sin escuchar</span></div>${EPS.concat(EPS).map((t, i) => ep(t, 0, 'Días Extraños', i % 4 === 0)).join('')}</div>${hint}</div>` + mini + nav;
+
+document.querySelectorAll('.phone').forEach(phone => {
+  const sc = phone.querySelector('.scroll'), b = phone.querySelector('.bar'), h = phone.querySelector('.hint');
+  // Volver arriba: gato, sección elegida, título o pestaña «Biblioteca».
+  phone.querySelectorAll('[data-top]').forEach(el => el.addEventListener('click', () => {
+    if (sc.scrollTop < 4) return;
+    sc.scrollTo({ top: 0, behavior: 'smooth' });
+    if (h) { h.classList.add('vis'); setTimeout(() => h.classList.remove('vis'), 900); }
+  }));
+  let last = 0, off = 0, hideT;
+  const ttl = phone.querySelector('.ttl'), th = phone.querySelector('.thumb');
+  sc.addEventListener('scroll', () => {
+    const y = sc.scrollTop;
+    if (b && !b.classList.contains('over')) b.classList.toggle('lifted', y > 2);
+    if (b && b.classList.contains('over')) { off = Math.min(52, Math.max(0, off + (y - last))); if (y <= 0) off = 0; b.style.transform = `translateY(${-off}px)`; b.classList.toggle('lifted', y > 2 && off < 52); }
+    if (ttl) ttl.classList.toggle('show', y > 70);
+    if (th) { place(); th.classList.add('vis'); clearTimeout(hideT); hideT = setTimeout(() => { if (!th.classList.contains('drag')) th.classList.remove('vis'); }, 1500); }
+    last = y;
+  });
+  // Agarre de desplazamiento rápido: su posición sigue a la lista y arrastrarlo la mueve.
+  function place() {
+    const max = sc.scrollHeight - sc.clientHeight, room = sc.clientHeight - 52;
+    th.style.top = (max > 0 ? sc.scrollTop / max * room : 0) + 'px';
+    const rows = [...sc.querySelectorAll('.song')], first = rows.find(r => r.offsetTop + 36 >= sc.scrollTop) || rows[rows.length - 1];
+    th.querySelector('.bub').textContent = first.dataset.l;
+  }
+  if (th) {
+    place();
+    th.addEventListener('pointerdown', e => { th.setPointerCapture(e.pointerId); th.classList.add('drag', 'vis'); });
+    th.addEventListener('pointermove', e => {
+      if (!th.classList.contains('drag')) return;
+      const box = sc.getBoundingClientRect(), room = sc.clientHeight - 52;
+      const r = Math.min(1, Math.max(0, (e.clientY - box.top - 26) / room));
+      sc.scrollTop = r * (sc.scrollHeight - sc.clientHeight);
+    });
+    const end = () => { th.classList.remove('drag'); };
+    th.addEventListener('pointerup', end); th.addEventListener('pointercancel', end);
+  }
+});
+$('fastToggle').addEventListener('change', e => $('p-a').classList.toggle('fast', e.target.checked));
+</script>
+</body>
+</html>

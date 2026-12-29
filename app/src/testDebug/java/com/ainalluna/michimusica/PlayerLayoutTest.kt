@@ -62,10 +62,10 @@ class PlayerLayoutTest {
         var title by mutableStateOf(shortTitle)
         rule.setContent { PlayerUnderTest(title, podcast, fontScale) }
 
-        val playTopShort = assertEverythingVisible()
+        val playTopShort = assertEverythingVisible(podcast)
         rule.runOnIdle { title = longTitle }
         rule.waitForIdle()
-        val playTopLong = assertEverythingVisible()
+        val playTopLong = assertEverythingVisible(podcast)
         assertSameHeight(playTopShort, playTopLong)
     }
 
@@ -82,9 +82,10 @@ class PlayerLayoutTest {
         assertSameHeight(playTopShort, playButtonTop())
     }
 
-    private fun assertEverythingVisible(): Dp {
+    private fun assertEverythingVisible(podcast: Boolean): Dp {
         val rootBottom = rule.onRoot().getBoundsInRoot().bottom
-        listOf("Azar", "Letra", "Dormir").forEach { label ->
+        // Con un pódcast la fila es Velocidad · Notas · Dormir y debajo va «Después» (D-014).
+        (if (podcast) listOf("Velocidad", "Notas", "Dormir", "Después") else listOf("Azar", "Letra", "Dormir")).forEach { label ->
             val node = rule.onNodeWithText(label)
             node.assertIsDisplayed()
             val unclipped = node.getUnclippedBoundsInRoot()
@@ -120,7 +121,8 @@ class PlayerLayoutTest {
                 Scaffold(bottomBar = { HomeNavigation(0) {} }) { padding ->
                     PlayerHome(song, false, 84_000, 248_000, false, false, true, true, true, false, false,
                         "Noches tranquilas", 0, {}, {}, {}, {}, {}, {}, {}, {}, {}, Modifier.padding(padding),
-                        podcast = podcast, onDelete = {}, onClassify = {})
+                        podcast = podcast, onDelete = {}, onClassify = {}, onSpeed = {}, onNotes = {},
+                        nextTitle = "Realidad virtual: cuando el cerebro dice basta".takeIf { podcast })
                 }
             }
         }

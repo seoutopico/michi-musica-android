@@ -1,7 +1,8 @@
 package com.ainalluna.michimusica.ui
 
 /** Etiquetas de las acciones de una pista, compartidas por Biblioteca y Ahora suena para que se llamen igual en toda la app. */
-internal fun deleteActionLabel(podcast: Boolean): String = if (podcast) "Borrar episodio" else "Borrar canción"
+/** Un episodio se puede volver a descargar: lo que se borra es su descarga (B-039). */
+internal fun deleteActionLabel(podcast: Boolean): String = if (podcast) "Borrar descarga" else "Borrar canción"
 
 internal fun classifyActionLabel(podcast: Boolean): String = if (podcast) "Marcar como música" else "Marcar como podcast"
 

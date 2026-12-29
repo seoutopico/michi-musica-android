@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propuesta para borrar canciones y episodios en Michi</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@500;700&family=Roboto:wght@400;500;700&display=swap">
+<style>
+  /* Propuesta B-039: maquetas de móvil 360×780 a escala 1:1, en Medianoche como la app. Los datos son inventados. */
+  :root {
+    --bg: #FBF8FC; --fg: #1C1724; --muted: #5E5468; --line: #E3DAE8; --panel: #F3EEF6; --accent: #C23C70;
+    --m-bg: #090A1B; --m-fg: #F8F5FA; --m-muted: #BEB0C2; --m-accent: #FF88AC; --m-on-accent: #541E2E; --m-surface: #201B30; --m-line: #2E2C4A; --m-dim: #8B7F93; --m-error: #FFB4AB; --m-errbg: #93000A; --m-onerr: #FFDAD6;
+    --serif: "Noto Serif", Georgia, "Times New Roman", serif; --sans: Roboto, "Segoe UI", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) { :root { --bg: #141122; --fg: #F3EEF6; --muted: #B9ADC2; --line: #2B2640; --panel: #1C1830; --accent: #FF88AC; color-scheme: dark } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 17px; line-height: 1.6; padding: 32px 16px 64px; }
+  main { max-width: 1180px; margin: 0 auto; }
+  h1 { font-family: var(--serif); font-weight: 700; font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 0 0 12px; text-wrap: balance; }
+  h2 { font-family: var(--serif); font-weight: 500; font-size: 26px; line-height: 1.2; margin: 56px 0 12px; text-wrap: balance; }
+  p, li { max-width: 62ch; }
+  p { margin: 0 0 12px; }
+  .lead { color: var(--muted); font-size: 18px; }
+  .eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 500; margin: 0 0 8px; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 20px 0 8px; }
+  .fact { background: var(--panel); border-radius: 12px; padding: 14px 16px; }
+  .fact b { display: block; font-family: var(--serif); font-size: 30px; font-weight: 700; line-height: 1.1; }
+  .fact span { color: var(--muted); font-size: 14px; line-height: 1.4; display: block; margin-top: 4px; }
+  .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 36px 24px; margin-top: 20px; align-items: start; }
+  .screen { display: grid; gap: 12px; justify-items: center; }
+  .screen .label { text-align: center; max-width: 340px; }
+  .screen .label b { display: block; font-size: 17px; }
+  .screen .label b em { font-style: normal; color: var(--accent); }
+  .screen .label span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+  .try { background: var(--panel); border-radius: 12px; padding: 12px 16px; font-size: 15px; max-width: 340px; }
+  .try b { display: block; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+  .tablewrap { overflow-x: auto; margin-top: 12px; }
+  table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 15px; line-height: 1.45; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+  td:first-child { font-weight: 500; width: 22%; }
+  main a[href] { color: var(--accent); }
+  .decisions { display: grid; gap: 16px; margin-top: 12px; }
+  .decision { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .decision p { margin: 0 0 6px; font-size: 16px; }
+  .decision .rec { color: var(--muted); font-size: 15px; }
+  footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
+
+  .phone, .strip { background: var(--m-bg); color: var(--m-fg); font-family: var(--sans); color-scheme: dark; line-height: 1.3; font-size: 14px; user-select: none; -webkit-user-select: none; }
+  .phone { width: 360px; max-width: 100%; height: 780px; border-radius: 36px; border: 6px solid #2A2740; box-shadow: 0 18px 40px rgba(20, 10, 40, .25); overflow: hidden; position: relative; display: flex; flex-direction: column; }
+  .strip { width: 360px; max-width: 100%; border-radius: 20px; border: 6px solid #2A2740; padding: 6px 0 10px; }
+  .phone svg, .strip svg { fill: currentColor; display: block; width: 24px; height: 24px; }
+  .status { height: 28px; flex: none; display: flex; justify-content: space-between; padding: 6px 22px 0; font-size: 12px; color: var(--m-muted); }
+  .body { flex: 1; position: relative; min-height: 0; }
+  .scroll { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; padding-bottom: 72px; }
+  .scroll::-webkit-scrollbar { display: none; }
+  svg.c { fill: none !important; stroke: currentColor; stroke-width: 6; width: 26px !important; height: 26px !important; }
+  .cover { border-radius: 8px; flex: none; display: grid; place-items: center; font-family: var(--serif); font-weight: 700; font-size: 15px; color: #fff; }
+  .mini { flex: none; margin: 5px 16px; height: 68px; border-radius: 16px; background: #1B1A33; border: 1px solid var(--m-line); display: flex; gap: 12px; align-items: center; padding: 0 4px 0 10px; }
+  .mini .cover { width: 48px; height: 48px; }
+  .mini .txt { flex: 1; min-width: 0; }
+  .mini .t { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini .m { font-size: 12px; color: var(--m-muted); margin-top: 3px; }
+  .ib { width: 48px; height: 48px; display: grid; place-items: center; flex: none; cursor: pointer; color: var(--m-fg); }
+  .nav { flex: none; display: flex; border-top: 1px solid var(--m-line); margin-top: 4px; padding: 4px 0 14px; }
+  .nav span { flex: 1; display: grid; justify-items: center; gap: 3px; padding-top: 6px; height: 56px; font-size: 12px; color: var(--m-muted); }
+  .nav span.on { color: var(--m-accent); }
+
+  /* Cabecera fija de una línea (1.20.1) */
+  .tbar { flex: none; display: flex; align-items: center; padding: 4px 4px 4px 5px; border-bottom: 1px solid var(--m-line); }
+  .tbar .cat { width: 48px; height: 48px; display: grid; place-items: center; color: var(--m-accent); flex: none; }
+  .tbar .seg { flex: 1; display: flex; gap: 18px; padding-left: 6px; font-family: var(--serif); font-size: 19px; font-weight: 700; color: var(--m-dim); }
+  .tbar .seg .on { color: var(--m-fg); }
+  .tbar .ib { color: var(--m-muted); }
+  .sec { display: flex; align-items: center; min-height: 48px; padding: 4px 8px 0 16px; }
+  .sec b { font-family: var(--serif); font-size: 20px; font-weight: 700; flex: 1; }
+  .sec b small { font-family: var(--sans); font-size: 13px; font-weight: 400; color: var(--m-muted); margin-left: 8px; }
+  .sec span { color: var(--m-accent); font-size: 14px; font-weight: 500; padding: 0 8px; height: 48px; display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .sec span svg { width: 18px; height: 18px; }
+
+  /* Fila que se desliza */
+  .sw { position: relative; overflow: hidden; touch-action: pan-y; transition: height .2s ease; }
+  .sw .under { position: absolute; inset: 0; background: var(--m-errbg); color: var(--m-onerr); display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding-right: 22px; font-size: 14px; font-weight: 500; }
+  .sw .under svg { transition: transform .15s; }
+  .sw.armed .under svg { transform: scale(1.3); }
+  .row { position: relative; background: var(--m-bg); display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 8px 4px 8px 16px; cursor: pointer; transition: transform .2s ease; }
+  .row .cover { width: 56px; height: 56px; }
+  .row .txt { flex: 1; min-width: 0; }
+  .row .t { font-size: 16px; line-height: 21px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row.two .t { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 15px; line-height: 20px; }
+  .row .c { font-size: 13px; color: var(--m-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .s { font-size: 12px; color: var(--m-accent); margin-top: 3px; }
+  .row .more { color: var(--m-muted); }
+  .rbw { width: 48px; height: 48px; display: grid; place-items: center; flex: none; margin-right: 4px; }
+  .rb { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--m-accent); color: var(--m-accent); }
+  .rb svg { width: 22px; height: 22px; }
+  .rb.fill { background: var(--m-accent); color: var(--m-on-accent); }
+
+  /* Barra «Deshacer» */
+  .snack { position: absolute; left: 12px; right: 12px; bottom: 8px; min-height: 52px; border-radius: 12px; background: #E9E0EE; color: #1C1724; display: flex; align-items: center; padding: 0 4px 0 16px; font-size: 14px; box-shadow: 0 6px 18px #0009; overflow: hidden; animation: up .18s ease; z-index: 3; }
+  .snack span { flex: 1; min-width: 0; padding: 10px 0; }
+  .snack b { color: #A12B5B; font-weight: 700; height: 48px; padding: 0 14px; display: grid; place-items: center; cursor: pointer; }
+  .snack i { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #A12B5B; transform-origin: left; animation: shrink 7s linear forwards; }
+  .snack.err { background: var(--m-errbg); color: var(--m-onerr); } .snack.err b { color: #fff; } .snack.err i { display: none; }
+  .strip .snack { position: relative; left: auto; right: auto; bottom: auto; margin: 6px 12px; animation: none; box-shadow: none; }
+  .strip .snack i { animation: none; width: 60%; }
+  @keyframes shrink { to { transform: scaleX(0) } }
+  @keyframes up { from { transform: translateY(20px); opacity: 0 } }
+
+  /* Menú ⋮, hoja de episodio y diálogo de hoy */
+  .menu { position: absolute; right: 12px; min-width: 200px; background: #2A2540; border-radius: 10px; padding: 6px 0; box-shadow: 0 8px 24px #000B; z-index: 4; font-size: 15px; }
+  .menu div { height: 46px; display: flex; align-items: center; padding: 0 16px; cursor: pointer; }
+  .menu .del { color: var(--m-error); }
+  .menu .del, .dialog .btns .del { position: relative; }
+  .menu .del > .num { right: 10px; top: 10px; }
+  .dialog .btns .del > .num { right: -12px; top: -16px; height: 26px; padding: 0; color: #1C1724; }
+  .scrim { position: absolute; inset: 0; background: #0009; z-index: 5; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #1B1A33; border-radius: 24px 24px 0 0; padding: 10px 24px 26px; z-index: 6; animation: up .2s ease; }
+  .sheet .grab { width: 36px; height: 4px; border-radius: 2px; background: var(--m-dim); margin: 0 auto 16px; }
+  .sheet .head { display: flex; gap: 14px; align-items: center; }
+  .sheet .head .cover { width: 64px; height: 64px; }
+  .sheet .show { color: var(--m-accent); font-size: 13px; }
+  .sheet .ttl { font-family: var(--serif); font-weight: 700; font-size: 18px; line-height: 23px; margin-top: 2px; }
+  .sheet .meta { color: var(--m-muted); font-size: 13px; padding: 12px 0; }
+  .sheet .big { height: 50px; border-radius: 25px; background: var(--m-accent); color: var(--m-on-accent); display: flex; gap: 8px; align-items: center; justify-content: center; font-size: 16px; font-weight: 500; }
+  .sheet .acts { display: flex; margin-top: 10px; }
+  .sheet .acts span { flex: 1; display: grid; justify-items: center; gap: 4px; padding: 8px 2px; font-size: 12px; text-align: center; cursor: pointer; }
+  .sheet .acts .del { color: var(--m-error); }
+  .dialog { position: absolute; left: 28px; right: 28px; top: 210px; background: #2A2540; border-radius: 28px; padding: 24px 24px 12px; z-index: 6; }
+  .dialog h4 { font-size: 22px; font-weight: 400; margin: 0 0 14px; }
+  .dialog b { display: block; font-size: 16px; font-weight: 500; margin-bottom: 10px; }
+  .dialog p { font-size: 14px; line-height: 20px; color: var(--m-muted); margin: 0; max-width: none; }
+  .dialog .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .dialog .btns span { height: 48px; padding: 0 12px; display: grid; place-items: center; color: var(--m-accent); font-weight: 500; }
+  .dialog .btns .del { color: var(--m-error); }
+  .steps { position: absolute; left: 0; right: 0; top: 0; z-index: 7; }
+  .num { position: absolute; width: 26px; height: 26px; border-radius: 50%; background: #fff; color: #1C1724; font-weight: 700; font-size: 14px; display: grid; place-items: center; box-shadow: 0 2px 8px #000A; }
+  .strip .cap { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--m-dim); padding: 10px 16px 2px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Michi Música · propuesta B-039 · 29 de diciembre de 2026</p>
+  <h1>Borrar: un gesto y «Deshacer», sin preguntas</h1>
+  <p class="lead">Hoy borrar una canción son tres toques y un aviso con texto para leer. Borrar un episodio desde Podcasts son cuatro. Las mejores apps no preguntan: borran al momento y te dejan deshacerlo.</p>
+  <p>La propuesta es la misma en Música y en Podcasts. Deslizas la fila hacia la izquierda y desaparece. Abajo sale una barra con «Deshacer» durante 7 segundos. No hay aviso de confirmación.</p>
+
+  <div class="facts">
+    <div class="fact"><b>3 → 1</b><span>Pasos para borrar una canción. Hoy: ⋮, «Borrar canción» y confirmar.</span></div>
+    <div class="fact"><b>4 → 1</b><span>Pasos para borrar un episodio desde Podcasts. Hoy: abrir la ficha, «Borrar descarga» y confirmar.</span></div>
+    <div class="fact"><b>1 → 0</b><span>Avisos que hay que leer. El aviso se cambia por «Deshacer».</span></div>
+    <div class="fact"><b>N → 1</b><span>Toques para limpiar todos los episodios ya escuchados. Hoy se borran uno a uno.</span></div>
+  </div>
+
+  <h2>Hoy y la propuesta, en Música</h2>
+  <p>El móvil de la derecha se puede usar. Arrastra una fila hacia la izquierda con el dedo o con el ratón.</p>
+  <div class="screens">
+    <div class="screen">
+      <div class="label"><b>Hoy (1.21.0)</b><span>Tres toques. El tercero está detrás de un texto.</span></div>
+      <div class="phone" id="p-now"></div>
+      <div class="try"><b>Fíjate</b>El botón ⋮ es pequeño. «Borrar» es lo último del menú. El aviso repite el nombre del archivo y pide leer tres líneas.</div>
+    </div>
+    <div class="screen">
+      <div class="label"><b>Propuesta · Música <em>(se puede tocar)</em></b><span>Deslizar borra. «Deshacer» lo devuelve a su sitio.</span></div>
+      <div class="phone" id="p-music"></div>
+      <div class="try"><b>Prueba</b>Desliza una fila a la izquierda y suelta. Toca «Deshacer». Prueba también ⋮ → «Borrar canción»: hace lo mismo, sin aviso.</div>
+    </div>
+  </div>
+
+  <h2>En Podcasts</h2>
+  <p>Borrar un episodio quita el archivo del móvil. El episodio sigue en su programa y se puede volver a descargar. Por eso aquí la palabra es «Borrar descarga».</p>
+  <div class="screens">
+    <div class="screen">
+      <div class="label"><b>Podcasts · Para escuchar <em>(se puede tocar)</em></b><span>El mismo gesto. Las filas de Novedades no se deslizan: no hay nada que borrar.</span></div>
+      <div class="phone" id="p-pod"></div>
+      <div class="try"><b>Prueba</b>Desliza un episodio de «Para escuchar». Toca otro para abrir su ficha: «Borrar descarga» lleva el icono de papelera y ya no pregunta.</div>
+    </div>
+    <div class="screen">
+      <div class="label"><b>Descargados <em>(se puede tocar)</em></b><span>Nuevo: «Borrar escuchados» limpia de una vez lo que ya has oído.</span></div>
+      <div class="phone" id="p-down"></div>
+      <div class="try"><b>Prueba</b>Toca «Borrar escuchados». Se van los tres episodios terminados y los puedes recuperar con «Deshacer».</div>
+    </div>
+  </div>
+
+  <h2>Los estados</h2>
+  <div class="strip" id="strip"></div>
+
+  <h2>Cómo lo hacen las mejores</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Quién</th><th>Cómo borra</th><th>Fuente</th></tr>
+    <tr><td>Apple, guías de interfaz</td><td>Pide no mostrar avisos en acciones frecuentes que se pueden deshacer, aunque destruyan algo. Pone de ejemplo borrar un correo o un archivo. El aviso queda para lo raro y sin vuelta atrás.</td><td><a href="https://developer.apple.com/design/human-interface-guidelines/alerts">Alertas</a></td></tr>
+    <tr><td>Apple Podcasts</td><td>Deslizar el episodio a la izquierda y «Quitar descarga». También desde el menú del episodio. Tiene «Eliminar todas las descargas» y un ajuste para quitar lo escuchado.</td><td><a href="https://support.apple.com/102243">Ayuda de Apple</a>. Que no pregunta lo sé por uso.</td></tr>
+    <tr><td>Apple Music</td><td>Mantener pulsada la canción → «Eliminar» → «Quitar descarga» o «Eliminar de la biblioteca». Pregunta porque la segunda opción borra en todos tus dispositivos.</td><td><a href="https://support.apple.com/kb/HT5772">Ayuda de Apple</a></td></tr>
+    <tr><td>Pocket Casts</td><td>Deslizar la fila y «Archivar». Archivar borra el archivo descargado. El episodio se puede volver a bajar.</td><td><a href="https://support.pocketcasts.com/article/archiving-episodes/">Ayuda de Pocket Casts</a></td></tr>
+    <tr><td>AntennaPod</td><td>Deslizar la fila con la acción que elijas, entre ellas borrar. También con pulsación larga.</td><td><a href="https://antennapod.org/documentation/general/episode-deletion">Documentación</a></td></tr>
+    <tr><td>Android (Material)</td><td>No hace falta confirmar si la acción se puede revertir. Para eso está la barra inferior con «Deshacer», como en Gmail.</td><td><a href="https://m2.material.io/design/communication/confirmation-acknowledgement.html">Confirmación</a> · <a href="https://developer.android.com/training/snackbar/action.html">Barra con acción</a></td></tr>
+    <tr><td>Spotify</td><td>Ejemplo de lo que no quiero: no tiene borrado en bloque y sus usuarios lo piden en el foro desde hace años.</td><td><a href="https://community.spotify.com/t5/Android/How-do-I-delete-all-played-downloaded-podcasts/td-p/4742969">Foro de Spotify</a></td></tr>
+  </table></div>
+
+  <h2>Lo que debes saber antes de decir sí</h2>
+  <p><b>«Deshacer» es una ventana, no una papelera.</b> Michi esconde la fila al momento y borra el archivo de verdad cuando la barra desaparece, o cuando sales de la app. Después no hay vuelta atrás: Android no ofrece papelera para tu carpeta de música.</p>
+  <p><b>El gesto no se ve.</b> Nadie sabe que una fila se desliza hasta que lo prueba. Por eso el menú ⋮ y la ficha del episodio siguen teniendo «Borrar», ahora sin aviso. Con TalkBack la fila ofrece la acción «Borrar».</p>
+  <p><b>El borde derecho es de Android.</b> Si empiezas a deslizar pegada al borde, Android lo toma como «Atrás». Hay que empezar sobre la fila. Pasa igual en Gmail.</p>
+  <p><b>Un borrado sin querer al desplazar la lista</b> es poco probable: la fila tiene que cruzar un tercio de la pantalla en horizontal. Si pasa, «Deshacer» lo arregla.</p>
+  <p><b>Si borras lo que está sonando,</b> la música se pausa, igual que hoy. «Deshacer» devuelve la pista a la lista y a la cola. Un episodio recupera su posición.</p>
+  <p><b>Lo que no cambio:</b> «Dejar de seguir» un programa conserva su aviso, porque es raro y pierdes las novedades. Tampoco toco el borrado de listas. El borrado automático sigue fuera, como decidiste.</p>
+
+  <h2>Qué necesito que decidas</h2>
+  <div class="decisions">
+    <div class="decision"><p><b>1. ¿Deslizar borra directamente, con «Deshacer»?</b></p><p class="rec">Recomiendo sí. Es lo que has probado arriba. La alternativa es la de iPhone: deslizar solo enseña un botón rojo y hay que tocarlo. Es un toque más y en Android no es lo habitual.</p></div>
+    <div class="decision"><p><b>2. ¿Quito el aviso de confirmación en todos los caminos?</b></p><p class="rec">Recomiendo sí: ⋮, ficha del episodio y Ahora suena borran al momento y enseñan «Deshacer». Si te da miedo perder una canción, puedo dejar el aviso solo en canciones y quitarlo en episodios, que se vuelven a descargar.</p></div>
+    <div class="decision"><p><b>3. ¿Quieres «Borrar escuchados» en Descargados?</b></p><p class="rec">Recomiendo sí. No es borrado automático: lo pulsas tú cuando quieres liberar espacio, y se puede deshacer.</p></div>
+  </div>
+
+  <footer>Maqueta con datos inventados. La cabecera, el mini reproductor y la barra inferior no cambian. Nada de esto está en la app todavía.</footer>
+</main>
+
+<script>
+const I = {
+  search: 'M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
+  play: 'M8 5v14l11-7z', next: 'M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z',
+  download: 'M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z',
+  trash: 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
+  more: 'M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z',
+  check: 'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+  tune: 'M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z',
+  library: 'M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 5h-3v5.5a2.5 2.5 0 1 1-2.5-2.5c.57 0 1.08.19 1.5.51V5h4v2zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6z',
+  lists: 'M3 10h11v2H3zm0-4h11v2H3zm0 8h7v2H3zm13-1v8l6-4z',
+};
+const ic = n => `<svg viewBox="0 0 24 24"><path d="${I[n]}"/></svg>`;
+const cat = `<svg class="c" viewBox="-4 -4 108 108"><path d="M12 56V8q2-8 10 2l16 18h24L80 8q9-8 8 8v40l9 12Q85 90 50 99 15 90 3 68Z"/><circle cx="31" cy="65" r="3"/><circle cx="69" cy="65" r="3"/></svg>`;
+const GR = [['#7A1E48','#E0742B'],['#1D2E6B','#E0742B'],['#0E3B3A','#7A1E48'],['#5B3A8C','#C9B037'],['#2A2A2A','#B88B1E'],['#12416B','#6FCF9A'],['#7A1E48','#FF88AC'],['#3B2A5E','#12416B']];
+const bg = i => `background:linear-gradient(135deg,${GR[i % GR.length][0]},${GR[i % GR.length][1]})`;
+const $ = id => document.getElementById(id);
+const status = `<div class="status"><span>9:41</span><span>5G ▮</span></div>`;
+const tbar = on => `<div class="tbar"><span class="cat">${cat}</span><span class="seg"><span class="${on ? '' : 'on'}">Música</span><span class="${on ? 'on' : ''}">Podcasts</span></span><span class="ib">${ic('search')}</span><span class="ib">${ic('tune')}</span></div>`;
+const mini = `<div class="mini"><div class="cover" style="${bg(4)}">CO</div><div class="txt"><div class="t">Amélia Fialho: «Si alguien…</div><div class="m">En pausa · 44:04</div></div><span class="ib">${ic('play')}</span><span class="ib">${ic('next')}</span></div>`;
+const nav = `<div class="nav"><span class="on">${ic('library')}Biblioteca</span><span>${ic('search')}Buscar</span><span>${ic('lists')}Listas</span></div>`;
+
+// Datos inventados. [título, segunda línea, estado opcional, escuchado]
+const SONGS = [['Alegría', 'Cirque du Soleil · 5:41'], ['Copenhague', 'Vetusta Morla · 5:02'], ['Feeling Good', 'Nina Simone · 2:57'], ['La Isla Bonita', 'Madonna · 4:02'], ['Lucha de gigantes', 'Nacha Pop · 3:55'], ['Mediterráneo', 'Joan Manuel Serrat · 3:06'], ['Rayando el sol', 'Maná · 4:11'], ['Sirenas', 'Taburete · 3:31'], ['Valiente', 'Vetusta Morla · 3:42']];
+const QUEUE = [['Kratom: dos drogas en una hoja', 'Días Extraños · Continuar · 3:12'], ['El crimen de la calle Fuencarral', 'Criminopatía · 58 min'], ['Por qué nos cuesta decir que no', 'Entiende tu mente · 21 min'], ['Programa 14 de la temporada 12', 'Nadie Sabe Nada · 1 h 2 min']];
+const NEWS = [['La casa que respiraba', 'Días Extraños · ayer · 44 min'], ['Aprender a aburrirse', 'Entiende tu mente · hace 2 días · 19 min']];
+const DOWN = [['Kratom: dos drogas en una hoja', 'Días Extraños · 9:38', 'Continuar · 3:12'], ['El caso Alcàsser, primera parte', 'Criminopatía · 1:04:10', 'Escuchado', 1], ['El crimen de la calle Fuencarral', 'Criminopatía · 58:02', 'Sin empezar'], ['La voz que nadie grabó', 'Días Extraños · 41:20', 'Escuchado', 1], ['Por qué nos cuesta decir que no', 'Entiende tu mente · 21:15', 'Sin empezar'], ['Programa 13 de la temporada 12', 'Nadie Sabe Nada · 59:44', 'Escuchado', 1], ['Programa 14 de la temporada 12', 'Nadie Sabe Nada · 1:02:08', 'Sin empezar']];
+const mk = (list, off = 0) => list.map((r, i) => ({ id: off + i, t: r[0], c: r[1], s: r[2], heard: !!r[3], g: off + i }));
+const init = r => r.t.split(' ').filter(w => w.length > 2).slice(0, 2).map(w => w[0].toUpperCase()).join('') || r.t.slice(0, 2);
+
+const rowHtml = (r, kind, x = 0) => `<div class="sw" data-id="${r.id}"><div class="under">Borrar${ic('trash')}</div>
+  <div class="row ${kind === 'ep' ? 'two' : ''}" style="${x ? `transform:translateX(${x}px);transition:none` : ''}"><div class="cover" style="${bg(r.g)}">${init(r)}</div>
+  <div class="txt"><div class="t">${r.t}</div><div class="c">${r.c}</div>${r.s ? `<div class="s">${r.s}</div>` : ''}</div>
+  ${kind === 'ep' ? `<span class="rbw"><span class="rb fill">${ic('play')}</span></span>` : `<span class="ib more">${ic('more')}</span>`}</div></div>`;
+const newsRow = r => `<div class="row two"><div class="cover" style="${bg(r.g)}">${init(r)}</div><div class="txt"><div class="t">${r.t}</div><div class="c">${r.c}</div></div><span class="rbw"><span class="rb">${ic('download')}</span></span></div>`;
+const snack = (text, cls = '', act = 'Deshacer') => `<div class="snack ${cls}"><span>${text}</span><b data-undo>${act}</b><i></i></div>`;
+
+// Hoy: los tres pasos en una imagen fija.
+$('p-now').innerHTML = status + tbar(0) + `<div class="body"><div class="scroll"><div class="sec"><b>Canciones<small>9</small></b></div>${mk(SONGS).map(r => rowHtml(r, 'song')).join('')}</div>
+  <div class="menu" style="top:96px;z-index:6"><div>Añadir a una lista</div><div>Marcar como podcast</div><div class="del">Borrar canción<span class="num">2</span></div></div>
+  <div class="scrim"></div>
+  <div class="dialog" style="top:256px"><h4>¿Borrar esta canción?</h4><b>Alegría</b><p>Se eliminará el archivo «Cirque du Soleil - Alegría.mp3» de tu carpeta y dejará de estar disponible en tus listas. No se puede deshacer desde Michi.</p><div class="btns"><span>Cancelar</span><span class="del">Borrar canción<span class="num">3</span></span></div></div>
+  <div class="steps"><span class="num" style="right:10px;top:62px">1</span></div></div>` + mini + nav;
+
+// Móvil que se puede tocar: deslizar, menú ⋮, ficha y «Deshacer».
+function phone(id, cfg) {
+  const el = $(id), st = { items: cfg.items.slice(), gone: null, timer: 0, menu: null, sheet: null };
+  const words = n => !cfg.pod ? (n > 1 ? `${n} canciones borradas` : 'Canción borrada') : (n > 1 ? `${n} descargas borradas` : 'Descarga borrada');
+  function draw() {
+    const top = el.querySelector('.scroll')?.scrollTop || 0;
+    const heard = st.items.filter(r => r.heard).length;
+    const head = cfg.title ? `<div class="sec"><b>${cfg.title}<small>${st.items.length}</small></b>${cfg.bulk && heard ? `<span data-bulk>${ic('trash')}Borrar escuchados · ${heard}</span>` : ''}</div>` : '';
+    const list = st.items.length ? st.items.map(r => rowHtml(r, cfg.kind)).join('') : `<div class="row"><div class="txt"><div class="c" style="white-space:normal">${cfg.empty}</div></div></div>`;
+    const m = st.menu;
+    const sh = st.sheet;
+    el.innerHTML = status + tbar(cfg.pod) + `<div class="body"><div class="scroll">${head}${list}${cfg.after || ''}</div>
+      ${m ? `<div class="menu" style="top:${m.y}px">${cfg.kind === 'song' && !cfg.pod ? '<div>Añadir a una lista</div><div>Marcar como podcast</div>' : '<div>Marcar como música</div>'}<div class="del" data-del="${m.id}">${cfg.pod ? 'Borrar descarga' : 'Borrar canción'}</div></div>` : ''}
+      ${st.gone ? snack(words(st.gone.length)) : ''}
+      ${sh ? `<div class="scrim"></div><div class="sheet"><div class="grab"></div><div class="head"><div class="cover" style="${bg(sh.g)}">${init(sh)}</div><div><div class="show">${sh.c.split(' · ')[0]}</div><div class="ttl">${sh.t}</div></div></div>
+        <div class="meta">${sh.c.split(' · ').slice(1).join(' · ')} · Descargado</div><div class="big">${ic('play')}Reproducir</div>
+        <div class="acts"><span>${ic('check')}Marcar escuchado</span><span>${ic('library')}Ver programa</span><span class="del" data-del="${sh.id}">${ic('trash')}Borrar descarga</span></div></div>` : ''}</div>` + mini + nav;
+    el.querySelector('.scroll').scrollTop = top;
+  }
+  function remove(ids) {
+    clearTimeout(st.timer);
+    st.gone = st.items.map((r, i) => ({ r, i })).filter(x => ids.includes(x.r.id));
+    st.items = st.items.filter(r => !ids.includes(r.id));
+    st.menu = st.sheet = null; draw();
+    st.timer = setTimeout(() => { st.gone = null; draw(); }, 7000);   // aquí la app borra el archivo de verdad
+  }
+  let drag = null, dragged = false;
+  el.addEventListener('pointerdown', e => {
+    const sw = e.target.closest('.sw[data-id]');
+    if (!sw || e.target.closest('.more, .rbw') || st.menu || st.sheet) return;
+    drag = { sw, row: sw.querySelector('.row'), x: e.clientX, y: e.clientY, dx: 0, lock: null };
+  });
+  el.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (drag.lock === null) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; drag.lock = Math.abs(dx) > Math.abs(dy); if (drag.lock) try { el.setPointerCapture(e.pointerId); } catch (_) {} }
+    if (!drag.lock) return;
+    drag.dx = Math.min(0, dx); dragged = true;
+    drag.row.style.transition = 'none'; drag.row.style.transform = `translateX(${drag.dx}px)`;
+    drag.sw.classList.toggle('armed', drag.dx < -120);
+  });
+  const end = () => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    d.row.style.transition = '';
+    if (d.lock && d.dx < -120) { d.row.style.transform = 'translateX(-100%)'; setTimeout(() => remove([+d.sw.dataset.id]), 170); }
+    else d.row.style.transform = '';
+    setTimeout(() => dragged = false, 50);
+  };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('click', e => {
+    if (dragged) return;
+    const del = e.target.closest('[data-del]'), more = e.target.closest('.more'), sw = e.target.closest('.sw[data-id]');
+    if (e.target.closest('[data-undo]')) { clearTimeout(st.timer); st.gone.forEach(x => st.items.splice(x.i, 0, x.r)); st.gone = null; return draw(); }
+    if (del) return remove([+del.dataset.del]);
+    if (e.target.closest('[data-bulk]')) return remove(st.items.filter(r => r.heard).map(r => r.id));
+    if (st.menu || st.sheet) { st.menu = st.sheet = null; return draw(); }
+    if (more) { const b = el.querySelector('.body').getBoundingClientRect(), r = more.getBoundingClientRect(); st.menu = { id: +sw.dataset.id, y: Math.min(r.top - b.top + 40, b.height - 160) }; return draw(); }
+    if (sw && cfg.kind === 'ep') { st.sheet = st.items.find(r => r.id === +sw.dataset.id); draw(); }
+  });
+  draw();
+}
+phone('p-music', { kind: 'song', title: 'Canciones', items: mk(SONGS), empty: 'No quedan canciones en la maqueta. Recarga la página.' });
+phone('p-pod', { kind: 'ep', pod: 1, title: 'Para escuchar', items: mk(QUEUE), empty: 'Nada descargado para escuchar.',
+  after: `<div class="sec"><b>Novedades<small>${NEWS.length}</small></b></div>${mk(NEWS, 5).map(newsRow).join('')}` });
+phone('p-down', { kind: 'song', pod: 1, title: 'Descargados', bulk: 1, items: mk(DOWN), empty: 'No hay episodios descargados.' });
+
+const S = mk(SONGS);
+$('strip').innerHTML = `<div class="cap">A medio deslizar: se puede soltar para cancelar</div>${rowHtml(S[2], 'song', -104)}
+  <div class="cap">Pasado un tercio: al soltar se borra</div>${rowHtml(S[3], 'song', -150).replace('class="sw"', 'class="sw armed"')}
+  <div class="cap">Después de borrar una canción · 7 segundos</div>${snack('Canción borrada')}
+  <div class="cap">Después de borrar un episodio</div>${snack('Descarga borrada')}
+  <div class="cap">Después de «Borrar escuchados»</div>${snack('3 descargas borradas')}
+  <div class="cap">Si Android no deja borrar: la fila vuelve a su sitio</div>${snack('No se pudo borrar «Feeling Good». Revisa el permiso de la carpeta.', 'err', 'Reintentar')}`;
+</script>
+</body>
+</html>

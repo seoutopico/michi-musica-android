@@ -31,6 +31,10 @@ class AudioCatalog internal constructor(val preferences: android.content.SharedP
         classify(id, AudioSection.MUSIC)
         preferences.edit { remove("position:$id") }
     }
+    /** Velocidad elegida para los pódcast; no afecta a la música (D-014). */
+    var podcastSpeed: Float
+        get() = preferences.getFloat("podcast_speed", 1f)
+        set(value) { preferences.edit { putFloat("podcast_speed", value) } }
     var lastDownloadSection: AudioSection
         get() = if (preferences.getBoolean("download_podcast", false)) AudioSection.PODCASTS else AudioSection.MUSIC
         set(value) { preferences.edit { putBoolean("download_podcast", value == AudioSection.PODCASTS) } }

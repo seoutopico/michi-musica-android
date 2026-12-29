@@ -39,20 +39,51 @@ class DownloadActionTest {
         val result = YouTubeResult("test-video", "Luz de septiembre — una canción con título largo", "Brisa", 120, "")
         var state by mutableStateOf(SearchUiState(query = "Luz", submitted = "Luz", results = listOf(result), downloadingId = result.id, progress = 70))
         var played: String? = null
+        var viewed: String? = null
         var ready by mutableStateOf(true)
         rule.setContent {
             TestTheme(skin, scale) {
-                SearchContent(state, true, {}, {}, {}, {}, {}, onPlayDownloaded = { played = state.savedDownloads[it.id]?.uri }, playbackReady = ready)
+                SearchContent(state, true, {}, {}, { viewed = it.id }, {}, {}, onPlayDownloaded = { played = state.savedDownloads[it.id]?.uri }, playbackReady = ready)
             }
         }
-        rule.onNodeWithText("Reproducir").assertDoesNotExist()
+        // Fila con botón único (B-037): mientras guarda enseña el avance; al terminar, Reproducir en el mismo sitio.
+        val play = "Reproducir ${result.title}"
+        rule.onNodeWithContentDescription(play).assertDoesNotExist()
+        rule.onNodeWithText("Guardando · 70 %").assertExists()
+        rule.onNodeWithText("Buscar en YouTube").assertDoesNotExist()
         rule.runOnIdle { state = state.copy(downloadingId = null, savedDownloads = mapOf(result.id to receipt)) }
-        rule.onNodeWithText("Reproducir").performScrollTo().assertIsDisplayed().assertIsEnabled()
+        rule.onNodeWithContentDescription(play).performScrollTo().assertIsDisplayed().assertIsEnabled()
         rule.runOnIdle { assertNull("Completion must not autoplay", played) }
-        rule.onNodeWithText("Reproducir").performClick()
-        rule.runOnIdle { assertEquals(receipt.uri, played); ready = false }
-        rule.onNodeWithText("Reproducir").assertIsNotEnabled()
-        rule.onNodeWithText("Ya está en tu biblioteca").assertExists()
+        rule.onNodeWithContentDescription(play).performClick()
+        rule.runOnIdle { assertEquals(receipt.uri, played); assertNull("El botón no abre el vídeo", viewed); ready = false }
+        rule.onNodeWithContentDescription(play).assertIsNotEnabled()
+        rule.onNodeWithText("En tu biblioteca", substring = true).assertExists()
+        // Tocar la fila abre el vídeo y no reproduce el archivo (D-018).
+        rule.runOnIdle { played = null }
+        rule.onNodeWithText(result.title).performClick()
+        rule.runOnIdle { assertEquals(result.id, viewed); assertNull(played) }
+    }
+
+    @Test fun searchRecents() {
+        var state by mutableStateOf(SearchUiState(recents = listOf("isla bonita", "cirque du soleil")))
+        var repeated: String? = null
+        var cleared = false
+        rule.setContent {
+            TestTheme(MichiSkin.MIDNIGHT, 1f) {
+                SearchContent(state, true, { state = state.copy(query = it) }, {}, {}, {}, {}, onRecent = { repeated = it },
+                    onForgetRecent = { state = state.copy(recents = state.recents - it) }, onClearRecents = { cleared = true })
+            }
+        }
+        // Al entrar se ven las búsquedas recientes (D-018) y el campo dice dónde busca.
+        rule.onNodeWithText("Buscar en YouTube").assertExists()
+        rule.onNodeWithText("Recientes").assertExists()
+        rule.onNodeWithText("cirque du soleil").performClick()
+        rule.runOnIdle { assertEquals("cirque du soleil", repeated) }
+        rule.onNodeWithContentDescription("Quitar isla bonita de recientes").performClick()
+        rule.onNodeWithText("isla bonita").assertDoesNotExist()
+        rule.onNodeWithText("Borrar").performClick()
+        rule.runOnIdle { assertTrue(cleared); state = state.copy(recents = emptyList()) }
+        rule.onNodeWithText("Busca una canción o pega un enlace de YouTube.").assertExists()
     }
 
     private fun podcast(skin: MichiSkin, scale: Float) {
@@ -69,21 +100,29 @@ class DownloadActionTest {
                 }
             }
         }
-        rule.onNodeWithText("Reproducir").assertDoesNotExist()
+        // Fila con botón único (B-033): sin descargar ofrece Descargar; al terminar, Reproducir en el mismo sitio.
+        val play = "Reproducir ${episode.title}"
+        rule.onNodeWithContentDescription(play).assertDoesNotExist()
+        rule.onNodeWithContentDescription("Cancelar la descarga de ${episode.title}").assertExists()
         rule.runOnIdle { state = state.copy(downloads = listOf(entry.copy(status = "done", uri = receipt.uri))) }
-        rule.onNodeWithText("Reproducir").performScrollTo().assertIsDisplayed().assertIsEnabled()
+        rule.onNodeWithContentDescription(play).performScrollTo().assertIsDisplayed().assertIsEnabled()
         rule.runOnIdle { assertNull("Completion must not autoplay", played) }
-        rule.onNodeWithText("Reproducir").performClick()
+        rule.onNodeWithContentDescription(play).performClick()
         rule.runOnIdle {
             assertEquals(receipt.uri, played)
             assertEquals(show.url, nav.showUrl)
             assertEquals(PodcastTab.FOLLOWING, nav.tab)
+            assertNull("El botón no abre la ficha", nav.detail)
             state = state.copy(downloads = listOf(entry.copy(status = "music", uri = receipt.uri)))
             played = null
         }
-        rule.onNodeWithText("Reproducir").performScrollTo().assertIsEnabled().performClick()
+        rule.onNodeWithContentDescription(play).performScrollTo().assertIsEnabled().performClick()
         rule.runOnIdle { assertEquals(receipt.uri, played) }
-        rule.onNodeWithText("Guardado en Música").assertExists()
+        rule.onNodeWithText("Guardado en Música", substring = true).assertExists()
+        // Tocar la fila abre la ficha y no reproduce (D-014).
+        rule.runOnIdle { played = null }
+        rule.onNodeWithText(episode.title).performClick()
+        rule.runOnIdle { assertEquals(episode.id, nav.detail?.second?.id); assertNull(played) }
     }
 
     @Composable private fun TestTheme(skin: MichiSkin, scale: Float, content: @Composable () -> Unit) {
