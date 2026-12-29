@@ -188,5 +188,15 @@
     "estado": "vigente",
     "fecha": "2026-12-29",
     "backlog": "B-039"
+  },
+  {
+    "id": "D-020",
+    "titulo": "Igualar el volumen como Spotify: -14 LUFS, medido en el móvil y sin tocar los archivos",
+    "contexto": "En los 137 audios de música de Aina el volumen medio va de -5,3 a -29,2 LUFS: entre dos canciones seguidas puede haber unas cinco veces de diferencia al oído. Preguntada si quería igualarlo, Aina respondió el 29 de diciembre de 2026: «igual como en Spotify».",
+    "decision": "Michi mide una vez el volumen medio de cada audio (norma ITU-R BS.1770, la misma de Spotify y YouTube) y al reproducir lo lleva a -14 LUFS. Un audio fuerte se baja con el volumen del reproductor. Uno flojo se sube con el efecto LoudnessEnhancer de Android, como mucho 15 dB y nunca más que el margen que deja su pico, para no saturar. Vale para música y pódcast. En audios de más de diez minutos se miden los diez primeros. La medida se guarda en el móvil (preferencias audio_loudness) y se repite si cambia el tamaño del archivo; los archivos de música no se modifican. Interruptor «Igualar el volumen» en Ajustes, activado de fábrica.",
+    "alternativas": "Escribir etiquetas ReplayGain en cada archivo: modifica la música de Aina y obliga a reescribir archivos de la carpeta. Solo bajar los fuertes con el volumen del reproductor: no arregla las canciones flojas, que son las que más se notan. Un procesador propio dentro del reproductor: el cambio de ganancia llega con el retraso del búfer y medio segundo de una canción fuerte sonaría amplificado. Medir al descargar con FFmpeg: no cubre los audios que ya están en la carpeta ni los que se copian a mano.",
+    "estado": "vigente",
+    "fecha": "2026-12-29",
+    "backlog": "B-041"
   }
 ]

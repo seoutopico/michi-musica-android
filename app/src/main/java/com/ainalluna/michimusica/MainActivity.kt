@@ -19,6 +19,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -320,6 +322,9 @@ private fun MichiApp(initial: InitialLibrary) {
             // Lo que espera a «Deshacer» sigue en la carpeta, pero no se enseña (B-039).
             val found = read.filterNot { it.id in hiddenIds }
             library.clear(); library.addAll(found)
+            // Igualar el volumen (B-041): mide en segundo plano lo que aún no tiene medida.
+            if (preferences.getBoolean(com.ainalluna.michimusica.playback.PREF_NORMALIZE_VOLUME, true))
+                com.ainalluna.michimusica.playback.LoudnessScanner.request(context, found.map { it.id })
             if (found.isEmpty()) {
                 playlistUri = null; playlistName = null; pendingResume = null
                 preferences.edit { remove(PREF_PLAYLIST) }
@@ -1176,8 +1181,26 @@ private fun LibraryScreen(
         }
         TextButton({ settings = false; onChooseFolder() }, Modifier.padding(top = 10.dp)) { MichiIcon(MichiIconType.FOLDER, "Carpeta", Modifier.size(20.dp)); Text("  Cambiar carpeta") }
         TextButton({ settings = false; onRefresh() }) { MichiIcon(MichiIconType.REFRESH, "Releer", Modifier.size(20.dp)); Text("  Releer música") }
+        NormalizeVolumeRow()
         if (tags.onOpenSettings != null) TextButton({ settings = false; tags.onOpenSettings.invoke() }) { Text("Etiquetas e IA…") }
     } }, confirmButton = { TextButton({ settings = false }) { Text("Listo") } })
+}
+
+@Composable
+private fun NormalizeVolumeRow() {
+    // Igualar el volumen (B-041, D-020): interruptor estándar, activado de fábrica como en Spotify.
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val preferences = remember { context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE) }
+    var normalize by remember { mutableStateOf(preferences.getBoolean(com.ainalluna.michimusica.playback.PREF_NORMALIZE_VOLUME, true)) }
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
+        .toggleable(normalize, role = Role.Switch) { normalize = it; preferences.edit { putBoolean(com.ainalluna.michimusica.playback.PREF_NORMALIZE_VOLUME, it) } }
+        .padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text("Igualar el volumen")
+            Text("Todos los audios suenan igual de fuerte", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(normalize, null)
+    }
 }
 
 @Composable

@@ -1,5 +1,20 @@
 # Historial de cambios
 
+## 2026-12-29 — 1.23.0: igualar el volumen entre audios, como Spotify (B-041, D-020)
+
+Aina preguntó si se podía medir la calidad de las canciones bajadas. La medición de sus 137 audios de música (con FFmpeg, en el PC) enseñó que el defecto que más se oye es el volumen: de -5,3 a -29,2 LUFS, unas cinco veces de diferencia al oído entre dos canciones. Preguntada, respondió «igual como en Spotify».
+
+- **Antes (1.22.0):** cada audio sonaba al volumen con el que se grabó.
+- **Ahora todos suenan a -14 LUFS**, el nivel de Spotify y YouTube. Un audio fuerte se baja con el volumen del reproductor; uno flojo se sube con el efecto `LoudnessEnhancer` de Android, como mucho 15 dB y nunca más que el margen que deja su pico. Vale para música y pódcast. Los archivos de música no se modifican.
+- **Medición en el móvil** (`playback/Loudness.kt`, `playback/LoudnessAnalyzer.kt`): norma ITU-R BS.1770 con puertas, sobre el audio decodificado por Android. En audios de más de diez minutos se miden los diez primeros. Se hace una vez por audio, en segundo plano y de uno en uno; lo que suena y lo siguiente pasan delante. La medida se guarda en las preferencias `audio_loudness` y se repite si cambia el tamaño del archivo.
+- **La primera vez** un audio puede empezar sin medida: suena a su volumen y, cuando la medida llega (unos segundos), el cambio se hace suave en medio segundo. Al cargar la biblioteca se miden todos los audios pendientes.
+- **Ajustes › «Igualar el volumen»**: interruptor activado de fábrica. Apagado, todo suena como en 1.22.0.
+- **Si el móvil no ofrece el efecto para subir**, los audios flojos se quedan a su volumen y los fuertes se siguen bajando.
+
+**Verificación:** `gradlew test lint assembleDebug --offline` correcto con JDK 21: 617 resultados de pruebas sin fallos y lint sin errores. Pruebas nuevas en `LoudnessTest.kt`: el tono de referencia de 997 Hz marca 0 LUFS a 44,1 y 48 kHz, el mono se mide como suena, el silencio no cuenta y la ganancia respeta el pico. **Instalada en el OPPO (1.23.0, 48) con `adb install -r` y con permiso de Aina; sin escuchar en el móvil:** el teléfono se desconectó del PC justo después de instalar, así que no se pudo ver la medición ni el interruptor de Ajustes. Aina pidió cerrar la tarea. Falta comprobar que `LoudnessEnhancer` sube los audios flojos sin efectos raros en ColorOS, que el cambio entre canciones no se nota y cuánto tarda la medición inicial de la biblioteca. Tampoco se ha comparado en el móvil la medida de Michi con la de FFmpeg.
+
+**Canciones sustituidas (B-044), fuera de la app:** 9 canciones con mala calidad de origen se cambiaron en la carpeta del móvil por una versión mejor de YouTube, con el mismo nombre de archivo, datos y carátula. Las dos copias de «Las chicas son guerreras» no tienen versión mejor. Copia de los archivos antiguos en la carpeta Música del PC.
+
 ## 2026-12-29 — 1.22.0: borrar deslizando la fila, con «Deshacer» y sin aviso (B-039, D-019)
 
 Aina pidió rediseñar cómo se borra una canción o un pódcast «de forma sencilla» y ver cómo lo hacen las mejores apps. Vio la maqueta `docs/mockups/borrar/propuesta-borrar-2026-12-29.html` y respondió «hazlo»; se aplica lo recomendado en las tres decisiones.

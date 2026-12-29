@@ -4,6 +4,10 @@ Actualizado: 2026-10-21. Punto de entrada para continuar sin depender del histor
 
 **Ubicación (desde el 21 de octubre de 2026):** este repositorio vive en `Repositorios/michi_android/`, al mismo nivel que `reporductor_musica/` (la app de Windows, que solo lo usa como referencia de solo lectura). Antes estaba dentro de aquella como `_michi_musica_android_build/`; esa ruta ya no contiene el código. Abrir las sesiones de IA en la nueva carpeta. Tardis lo lista como la iniciativa «michi-android» y vigila `memorias/`.
 
+## Igualar el volumen — 1.23.0 (29 de diciembre)
+
+Aina pidió igualar el volumen «como en Spotify» (B-041, D-020). Cada audio se mide una vez en el móvil (`playback/Loudness.kt`, `playback/LoudnessAnalyzer.kt`) y `playback/PlaybackService.kt` lo lleva a -14 LUFS al reproducir: baja con el volumen del reproductor y sube con `LoudnessEnhancer`. Interruptor «Igualar el volumen» en Ajustes. Pruebas y lint correctos. Instalada en el OPPO (1.23.0, 48) y cerrada a petición de Aina, sin escuchar en el móvil. **Siguiente comprobación:** escuchar el paso de una canción floja a una fuerte y al revés (por ejemplo «Marta Sánchez – Dime la verdad» y «Soraya – Self Control»); confirmar que la floja sube sin distorsión y que la medición inicial de la biblioteca no frena la app.
+
 ## Borrar deslizando, con «Deshacer» — 1.22.0 (29 de diciembre)
 
 Aina pidió rediseñar cómo se borra una canción o un pódcast y ver cómo lo hacen las mejores apps (B-039). Vio la maqueta `mockups/borrar/propuesta-borrar-2026-12-29.html` y respondió «hazlo» (D-019). Hecho en 1.22.0: deslizar la fila a la izquierda borra (`ui/SwipeToDelete.kt`), ningún camino pregunta, una barra ofrece «Deshacer» durante 7 segundos y Descargados tiene «Borrar escuchados». Reglas que deben conservarse: el archivo solo se borra cuando la barra se cierra, al borrar otra cosa o al salir de la app (`commitDeletion` en `MainActivity.kt`); el gesto nunca es el único camino (menú ⋮, ficha y acción de TalkBack); un borrado nuevo no lleva aviso de confirmación, lleva «Deshacer». Pruebas y lint correctos y pantalla vista en imágenes de Robolectric (A-007). **La 1.22.0 (47) está instalada en el OPPO** con `adb install -r` (autorizado por Aina), sin verla ni manejarla por ADB. Siguiente comprobación, con audios creados para la prueba: la lista «Sin comprobar» de la entrada 1.22.0 del historial. «Dejar de seguir» y el borrado de listas no han cambiado.
@@ -211,6 +215,7 @@ Rutas relativas a `app/src/main/java/com/ainalluna/michimusica/`:
 | Carátulas locales | `ui/SongArtwork.kt` |
 | Colección de listas y reproductor completo | `ui/ListsHome.kt`, `ui/PlayerHome.kt` |
 | Reproducción de fondo y avance manual | `playback/PlaybackService.kt`, `playback/NextTrack.kt` |
+| Igualar el volumen (medida LUFS y ganancia) | `playback/Loudness.kt`, `playback/LoudnessAnalyzer.kt`; aplicación en `playback/PlaybackService.kt` |
 | Clasificación local y posición por episodio | `library/AudioCatalog.kt`; guardado de fondo en `playback/PlaybackService.kt` |
 | Lectura de biblioteca e importación Markdown | `library/MusicFolderReader.kt`, `library/MarkdownPlaylist.kt` |
 | Buscar y sus operaciones | `youtube/SearchContent.kt`, `youtube/YouTubeDialog.kt`, servicios de `youtube/` |

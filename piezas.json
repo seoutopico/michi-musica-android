@@ -409,6 +409,35 @@
         "deshacer"
       ],
       "notas": "El gesto no debe ser el único camino: mantener la acción en un menú. Si se empieza a deslizar pegado al borde derecho, Android lo toma como «Atrás». Cuidados del borrado aplazado en memorias/aprendizajes.json, A-008."
+    },
+    {
+      "id": "igualar-volumen-lufs",
+      "nombre": "Igualar el volumen entre audios (LUFS, como Spotify)",
+      "problema": "Unos audios suenan mucho más fuertes que otros y hay que tocar el volumen en cada cambio de pista.",
+      "que_hace": "Un medidor en Kotlin puro calcula el volumen medio (ITU-R BS.1770, con puertas) y el pico de cualquier PCM. Un analizador de Android decodifica el archivo con MediaExtractor y MediaCodec y guarda la medida por audio, y una función decide cuántos decibelios bajar o subir para llegar a -14 LUFS sin saturar. No modifica los archivos de audio ni escribe etiquetas ReplayGain, y no mide el pico real entre muestras.",
+      "tipo": "metodo",
+      "rutas": [
+        "app/src/main/java/com/ainalluna/michimusica/playback/Loudness.kt",
+        "app/src/main/java/com/ainalluna/michimusica/playback/LoudnessAnalyzer.kt",
+        "app/src/test/java/com/ainalluna/michimusica/LoudnessTest.kt"
+      ],
+      "entradas": "Muestras PCM intercaladas entre -1 y 1 con su frecuencia de muestreo y canales; en Android, el URI del audio",
+      "salidas": "Volumen en LUFS y pico en dBFS; ganancia en dB repartida en volumen del reproductor (bajar) y milibelios de LoudnessEnhancer (subir)",
+      "dependencias": [
+        "Kotlin (el medidor no depende de Android)",
+        "Android MediaCodec y LoudnessEnhancer para medir y aplicar",
+        "kotlinx-coroutines"
+      ],
+      "reutilizacion": "copiar",
+      "estado": "vigente",
+      "etiquetas": [
+        "android",
+        "audio",
+        "lufs",
+        "volumen",
+        "media3"
+      ],
+      "notas": "Loudness.kt se puede copiar a cualquier proyecto Kotlin o JVM. La aplicación al reproducir está en applyNormalization y setBoost de playback/PlaybackService.kt. En 1.23.0 falta comprobar en un móvil real que LoudnessEnhancer sube el volumen sin efectos raros."
     }
   ]
 }

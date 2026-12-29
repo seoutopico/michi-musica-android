@@ -34,6 +34,60 @@ class PlaybackService : MediaSessionService() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    // Igualar el volumen (B-041, D-020): cada audio suena a su nivel medido menos la diferencia con -14 LUFS.
+    private lateinit var loudness: LoudnessStore
+    private var enhancer: android.media.audiofx.LoudnessEnhancer? = null
+    private var enhancerSession = android.media.AudioManager.AUDIO_SESSION_ID_GENERATE
+    private var volumeRamp: Runnable? = null
+    private val measured = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        // La medida de lo que suena llega con la canción empezada: el cambio se hace suave.
+        if (key != null && key == mediaSession?.player?.currentMediaItem?.mediaId) handler.post { applyNormalization(smooth = true) }
+    }
+    private val normalizeChanged = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == PREF_NORMALIZE_VOLUME) handler.post { applyNormalization(smooth = true) }
+    }
+
+    private fun applyNormalization(smooth: Boolean = false) {
+        val player = mediaSession?.player as? ExoPlayer ?: return
+        val id = player.currentMediaItem?.mediaId
+        val enabled = getSharedPreferences("michi_preferences", MODE_PRIVATE).getBoolean(PREF_NORMALIZE_VOLUME, true)
+        val gain = if (enabled && id != null) normalizationGainDb(loudness.get(id)) else 0f
+        if (enabled) {
+            val next = player.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET }?.let { player.getMediaItemAt(it).mediaId }
+            LoudnessScanner.request(this, listOfNotNull(id, next), urgent = true)
+        }
+        setBoost(player, gainToBoostMillibels(gain))
+        val target = gainToVolume(gain)
+        volumeRamp?.let(handler::removeCallbacks)
+        volumeRamp = null
+        if (!smooth || !player.isPlaying) { player.volume = target; return }
+        val start = player.volume
+        var step = 0
+        val ramp = object : Runnable {
+            override fun run() {
+                step++
+                player.volume = start + (target - start) * step / 10f
+                if (step < 10) handler.postDelayed(this, 50) else volumeRamp = null
+            }
+        }
+        volumeRamp = ramp
+        handler.post(ramp)
+    }
+
+    /** Subir un audio flojo necesita el efecto de Android; si el móvil no lo ofrece, ese audio se queda como está. */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    private fun setBoost(player: ExoPlayer, millibels: Int) {
+        runCatching {
+            val session = player.audioSessionId
+            if (session != enhancerSession) { enhancer?.release(); enhancer = null; enhancerSession = session }
+            if (millibels <= 0) { enhancer?.enabled = false; return }
+            if (session == android.media.AudioManager.AUDIO_SESSION_ID_GENERATE) return
+            val effect = enhancer ?: android.media.audiofx.LoudnessEnhancer(session).also { enhancer = it }
+            effect.setTargetGain(millibels)
+            effect.enabled = true
+        }.onFailure { runCatching { enhancer?.release() }; enhancer = null }
+    }
+
     /** Un episodio que llega al final queda escuchado sin que la persona lo marque (B-033, D-014). */
     private fun markFinished(mediaId: String?) {
         val repository = PodcastRepository.get(this)
@@ -63,6 +117,7 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         catalog = AudioCatalog(this)
+        loudness = LoudnessStore(this)
         val audioAttributes = AudioAttributes.Builder()
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
             .setUsage(C.USAGE_MEDIA)
@@ -79,7 +134,10 @@ class PlaybackService : MediaSessionService() {
                 // La velocidad elegida solo vale para los pódcast; una canción vuelve siempre a 1× (D-014).
                 val id = mediaItem?.mediaId
                 player.setPlaybackSpeed(if (id != null && catalog.isPodcast(id)) catalog.podcastSpeed else 1f)
+                applyNormalization()
             }
+            @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+            override fun onAudioSessionIdChanged(audioSessionId: Int) { applyNormalization() }
             override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
                 val oldId = oldPosition.mediaItem?.mediaId
                 val newId = newPosition.mediaItem?.mediaId
@@ -106,6 +164,9 @@ class PlaybackService : MediaSessionService() {
         })
         sleepTimer = PlaybackSleepTimer(player, catalog::isPodcast, ::saveListening)
         catalog.preferences.registerOnSharedPreferenceChangeListener(classificationChanged)
+        loudness.preferences.registerOnSharedPreferenceChangeListener(measured)
+        getSharedPreferences("michi_preferences", MODE_PRIVATE).registerOnSharedPreferenceChangeListener(normalizeChanged)
+        applyNormalization()
         handler.post(checkpoint)
     }
 
@@ -123,7 +184,10 @@ class PlaybackService : MediaSessionService() {
         scope.cancel()
         sleepTimer?.release(); sleepTimer = null
         catalog.preferences.unregisterOnSharedPreferenceChangeListener(classificationChanged)
+        loudness.preferences.unregisterOnSharedPreferenceChangeListener(measured)
+        getSharedPreferences("michi_preferences", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(normalizeChanged)
         handler.removeCallbacksAndMessages(null)
+        runCatching { enhancer?.release() }; enhancer = null
         mediaSession?.run {
             player.release()
             release()

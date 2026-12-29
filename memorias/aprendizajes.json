@@ -134,5 +134,56 @@
     "backlog": "B-039",
     "origen": "agente",
     "estado": "vigente"
+  },
+  {
+    "id": "A-009",
+    "titulo": "Los kbps de un archivo no miden su calidad: medir hasta dónde llegan los agudos",
+    "situacion": "Aina preguntó si se podía medir la calidad de las canciones bajadas. Los MP3 declaraban entre 128 y 287 kbps, pero uno de 261 kbps solo tenía sonido hasta 15,5 kHz y otro de 165 kbps llegaba a 20 kHz: un archivo recomprimido declara los kbps del último codificador, no los del origen.",
+    "aprendizaje": "Medir con FFmpeg y un espectro medio: la frecuencia donde el nivel cae en picado (más de 8 dB en 500 Hz) delata el origen; 20 kHz es el techo del Opus de YouTube, 16 kHz un MP3 de 128 kbps y 10-12 kHz un origen malo. Añadir si es mono (energía de la diferencia entre canales) y el volumen con el filtro ebur128. Un corte bajo no siempre es mala calidad: un piano o una voz hablada casi no tienen agudos; hay que mirar si la caída es una pared o una pendiente suave.",
+    "aplica_cuando": "Al valorar la calidad de audios descargados o recomprimidos, o al elegir entre varias versiones de la misma canción.",
+    "etiquetas": [
+      "audio",
+      "ffmpeg",
+      "calidad",
+      "youtube"
+    ],
+    "fecha": "2026-12-29",
+    "backlog": "B-044",
+    "origen": "agente",
+    "estado": "vigente"
+  },
+  {
+    "id": "A-010",
+    "titulo": "Para cambiar un audio por una versión mejor, conservar el nombre del archivo",
+    "situacion": "Había que sustituir 9 canciones de la carpeta de música del móvil. Michi identifica cada audio por su ruta: listas en Markdown, letras, clasificación de pódcast y posiciones dependen del nombre del archivo.",
+    "aprendizaje": "Preparar el archivo nuevo en el PC con el mismo nombre, copiando datos y carátula del antiguo (ffmpeg -map_metadata y el flujo de imagen), subirlo con un nombre temporal, comprobar el tamaño y moverlo encima del antiguo. Antes, guardar copia del antiguo y comprobar que no está sonando. Al cambiar el tamaño, Michi relee los datos y vuelve a medir el volumen.",
+    "aplica_cuando": "Al reemplazar audios en la carpeta de música sin pasar por la app.",
+    "etiquetas": [
+      "android",
+      "adb",
+      "audio",
+      "ffmpeg"
+    ],
+    "fecha": "2026-12-29",
+    "backlog": "B-044",
+    "origen": "agente",
+    "estado": "vigente"
+  },
+  {
+    "id": "A-011",
+    "titulo": "Curva K de BS.1770: los coeficientes exactos solo valen con su propia fórmula",
+    "situacion": "Al escribir el medidor de volumen en Kotlin se usaron los parámetros conocidos de la curva K (1681,97 Hz, 4 dB, Q 0,7072 y 38,14 Hz, Q 0,5003) con las fórmulas del Audio EQ Cookbook. La prueba con un tono de 997 Hz daba -0,26 LUFS en lugar de 0.",
+    "aprendizaje": "Esos parámetros pertenecen a la derivación con tangente que usa libebur128 (K = tan(pi·f/fs), Vb = Vh^0,49967, paso alto con numerador 1, -2, 1 sin normalizar). Con ella el tono de referencia marca 0 LUFS a 44,1 y 48 kHz. Dejar siempre esa prueba del tono: detecta cualquier error de filtro o de calibración.",
+    "aplica_cuando": "Al implementar medición de volumen LUFS sin una librería, en cualquier lenguaje.",
+    "etiquetas": [
+      "audio",
+      "lufs",
+      "kotlin",
+      "pruebas"
+    ],
+    "fecha": "2026-12-29",
+    "backlog": "B-041",
+    "origen": "agente",
+    "estado": "vigente"
   }
 ]

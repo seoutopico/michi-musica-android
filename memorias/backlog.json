@@ -444,9 +444,42 @@
     "titulo": "Igualar el volumen entre canciones",
     "descripcion": "Sale de la misma medición que B-040. En las 57 canciones descargadas del OPPO el volumen medio va de -5,3 a -28,9 LUFS (mediana -12,9): casi 24 unidades de diferencia, que al oído es unas cinco veces más fuerte entre la más alta (Hijos de Caín) y la más baja (Las chicas son guerreras). Es el defecto que más se nota al escuchar en Azar, más que la pérdida de agudos. Además 29 de las 57 tienen picos por encima de 0 dBFS (hasta +3,3), con riesgo de saturación leve. Propuesta: medir el volumen de cada canción una vez y compensarlo al reproducir, sin modificar el archivo (lo que hacen Spotify, Apple Music y YouTube). Por decidir: a qué nivel se iguala, si se aplica también a los pódcast y si se mide al descargar o al añadir la carpeta. No se ha cambiado código de la app.",
     "tipo": "propuesta",
+    "estado": "hecho",
+    "prioridad": "media",
+    "origen": "agente",
+    "creado": "2026-12-29",
+    "decision": "D-020"
+  },
+  {
+    "id": "B-042",
+    "titulo": "Investigar si se puede aprender inglés con la música de Michi y proponer cómo",
+    "descripcion": "Aina entiende y habla inglés, pero habla casi siempre en presente, no se sabe los verbos y pronuncia mal. Pidió investigar el aprendizaje «por ósmosis» y con música, decir si es buena idea y proponer si es factible en Michi, sin tocar la app. Conclusión: la escucha pasiva sola aporta poco (3–9 % de palabras nuevas por oír canciones, Pavia, Webb y Faez 2019) y no corrige gramática ni pronunciación ya asentadas (estudios de inmersión de Swain); las canciones sí funcionan como material de práctica activa (efecto 0,89 en vocabulario en 27 estudios; cantar fija frases, Ludke 2014). Las canciones son mal modelo de pronunciación y de gramática, así que la pronunciación debe apoyarse en voz hablada. Maqueta que se puede tocar y fuentes en `docs/mockups/ingles/propuesta-ingles-2026-12-29.html`. La propuesta concreta queda en B-043. No se ha cambiado código de la app.",
+    "tipo": "tarea",
+    "estado": "hecho",
+    "prioridad": "media",
+    "origen": "aina",
+    "creado": "2026-12-29",
+    "decision": null
+  },
+  {
+    "id": "B-043",
+    "titulo": "Modo «Inglés» en Letra: verbos marcados, repaso de tres minutos e imitar la frase",
+    "descripcion": "Sale de B-042. Dentro de Letra y apagado por defecto, sin pestaña nueva. Paso 1 (verbos): con «Inglés» encendido, los verbos en pasado de la letra salen subrayados; tocar uno enseña sus tres formas, cómo suena y el significado; un repaso espaciado de unos tres minutos quita el verbo de un verso conocido, Aina lo dice en voz alta y lo comprueba (Sí / Casi / No), sin escribir. Detección local con una lista de verbos irregulares y la regla de «-ed», sin internet ni IA. Paso 2 (pronunciación): la voz en inglés de Android dice el verso despacio, Aina se graba y oye modelo y voz seguidos; exige permiso nuevo de micrófono; la app no puntúa. Necesita letras con tiempos (`.lrc`), que Michi ya guarda. Por comprobar antes de construir: cuántas canciones en inglés de Aina tienen letra con tiempos y cómo suena la voz inglesa instalada en el OPPO. Pendiente de tres decisiones de Aina: dónde vive (dentro de Letra, recomendado), por dónde empezar (verbos, recomendado) y si se añaden pódcast en inglés con transcripción (después, recomendado). Maqueta en `docs/mockups/ingles/propuesta-ingles-2026-12-29.html`. No se ha cambiado código de la app.",
+    "tipo": "propuesta",
     "estado": "propuesto",
     "prioridad": "media",
     "origen": "agente",
+    "creado": "2026-12-29",
+    "decision": null
+  },
+  {
+    "id": "B-044",
+    "titulo": "Sustituir por una versión mejor las canciones con mala calidad",
+    "descripcion": "Aina, el 29 de diciembre de 2026, tras ver que 11 de sus 137 audios de música tenían mala calidad (agudos cortados entre 8,5 y 12,5 kHz, cinco en mono): «hazlo tú, borrar y bajar». Hecho desde el PC, sin usar la app: para cada canción se buscaron versiones en YouTube, se bajaron las candidatas, se midieron y se eligió la mejor con duración parecida. 9 canciones sustituidas en la carpeta del móvil conservando el nombre del archivo, los datos y la carátula, para que las listas y las letras sigan valiendo: Duncan Dhu (No puedo evitar pensar en ti), Madonna (Give It 2 Me), Chenoa (Oye, Mar), Lorca (Serpiente con tacón), Virthu-All (Rainbow II), Ríos de Gloria (Desafíame), Century y John Wesley (Lover Why, Dance Mix), Céline Dion (I Drove All Night) y The Cranberries (Dreams). Todas quedan en estéreo y con sonido hasta 20 kHz. Sin sustituir: las dos copias de «Las chicas son guerreras», porque los cinco vídeos probados tienen el mismo corte o peor. Copia de los 9 archivos antiguos en la carpeta Música del PC. Sin comprobar: cómo se ven dentro de Michi después del cambio.",
+    "tipo": "tarea",
+    "estado": "hecho",
+    "prioridad": "media",
+    "origen": "aina",
     "creado": "2026-12-29",
     "decision": null
   }
