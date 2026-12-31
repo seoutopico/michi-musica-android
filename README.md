@@ -2,81 +2,117 @@
 
 # Michi Música para Android
 
-Tu música local, con una interfaz sencilla y cuidada. Biblioteca, vídeos de YouTube, listas Markdown y letras sincronizadas. Sin cuentas ni servidor propio.
+Un reproductor sencillo y privado para **tu música y tus pódcast**. Los audios viven en tu móvil. Sin cuentas, sin anuncios y sin servidor propio.
 
-**[Descargar la app](https://github.com/seoutopico/michi-musica-android/releases/latest)** · [Instalación](#instalar) · [Icono para Niagara](docs/NIAGARA.md) · [Contribuir](CONTRIBUTING.md) · [Privacidad](PRIVACY.md)
-
-**Proyecto desarrollado mediante IA, con dirección y revisión humana.** Aina-Lluna ha definido la idea, las funciones, la dirección visual y las decisiones de producto; el código propio, las propuestas de interfaz y la documentación se han producido en un flujo de trabajo con IA (Codex), revisando y probando el resultado de forma iterativa. La app utiliza también bibliotecas de código abierto creadas por sus respectivos autores. El uso de IA no sustituye las pruebas ni una auditoría independiente.
+**[Descargar la app](https://github.com/seoutopico/michi-musica-android/releases/latest)** · [Instalar](#instalar) · [Cómo ha crecido](#cómo-ha-crecido) · [Privacidad](PRIVACY.md) · [Contribuir](CONTRIBUTING.md)
 
 ## Así es Michi
 
 <p>
-  <img src="docs/screenshots/library.png" width="230" alt="Biblioteca Medianoche">
-  <img src="docs/screenshots/podcasts-following.png" width="230" alt="Podcasts: Días Extraños en Siguiendo, tema Medianoche">
-  <img src="docs/screenshots/search.png" width="230" alt="Buscar vídeos en YouTube">
-  <img src="docs/screenshots/lists.png" width="230" alt="Colección de listas">
+  <img src="docs/screenshots/library.png" width="230" alt="Música: cabecera fija, canciones con carátula y mini reproductor">
+  <img src="docs/screenshots/player.png" width="230" alt="Ahora suena con una canción: carátula, progreso y los modos Azar, Repetir, Letra y Dormir">
+  <img src="docs/screenshots/lyrics.png" width="230" alt="Letra sincronizada con la canción">
 </p>
 <p>
-  <img src="docs/screenshots/player.png" width="230" alt="Reproductor completo">
-  <img src="docs/screenshots/lyrics.png" width="230" alt="Letras sincronizadas">
-  <img src="docs/screenshots/rose.png" width="230" alt="Apariencia Rosa">
+  <img src="docs/screenshots/podcasts.png" width="230" alt="Podcasts: tus programas, Para escuchar y Novedades">
+  <img src="docs/screenshots/player-podcast.png" width="230" alt="Ahora suena con un pódcast: Atrás 5, Adelante 5, Velocidad, Notas y Dormir">
+  <img src="docs/screenshots/search.png" width="230" alt="Buscar en YouTube: campo fijo y resultados compactos">
+  <img src="docs/screenshots/rose.png" width="230" alt="La misma app con la apariencia Rosa">
 </p>
 
-Capturas de Android con la biblioteca y carátulas reales de Aina-Lluna, publicadas con su autorización. La pantalla de letras usa texto ficticio de demostración. Las imágenes ilustran la interfaz: no se distribuyen las canciones ni los archivos de la biblioteca. Las carátulas pertenecen a sus respectivos titulares; cuando un archivo no tiene imagen, la app muestra el gato.
+Capturas tomadas en un móvil Android, con la biblioteca real de Aina-Lluna. [Procedencia de cada captura](docs/screenshots/README.md). La app no incluye canciones: las carátulas pertenecen a sus titulares.
 
-## Qué puedes hacer
+## Qué hace
 
-- **Biblioteca local:** elegir una carpeta de Android y reproducir MP3, WAV, OGG, M4A, AAC, FLAC y OPUS; buscar por título, artista, álbum o archivo.
-- **Podcasts fáciles de recorrer:** tus programas como portadas con el número de episodios nuevos, una sola lista de episodios con los filtros Todos · Nuevos · Sin escuchar · Descargados, y cada programa con su página breve. Marca episodios como escuchados desde su detalle.
-- **Podcasts separados:** selector Música / Podcasts en Biblioteca, clasificación desde las opciones de cada audio y posición guardada por episodio. Los podcasts no entran en las listas ni en Azar de Música.
-- **Dormir con música o podcasts:** en Ahora suena, junto a Azar, Repetir y Letra, el modo Dormir pausa al final de la canción o del episodio, o a los 15, 30 o 45 minutos. Deslizar la carátula cambia de canción. Contador visible, cambio o desactivación desde una hoja con el tema de la app; pausa y posición guardada desde el servicio. [Funcionamiento y verificación](docs/TEMPORIZADOR_PODCASTS_1_14.md).
-- **Borrar canciones:** menú de tres puntos de cada pista en Biblioteca, o del mismo menú en la esquina superior de Ahora suena, → Borrar canción, con confirmación antes de eliminar el archivo de la carpeta. Ese menú también permite marcar el audio como podcast o como música.
-- **Escucha continua:** reproducción en segundo plano, controles del sistema, pausa, anterior, siguiente, progreso, Azar sin repeticiones dentro de una ronda y repetir una canción.
-- **Retomar:** última canción y posición guardadas; abrir la app no inicia música automáticamente. El mini reproductor mantiene su lugar sobre la navegación.
-- **Ver vídeos de YouTube:** busca o pega un enlace y pulsa **Ver vídeo** para reproducirlo dentro de la app, con controles y pantalla completa. Algunos vídeos pueden restringir su inserción y ofrecer apertura en YouTube.
-- **Descargar música en MP3:** pulsa **Guardar MP3** en el resultado elegido y elige **Música** o **Podcasts** para descargar el audio a tu carpeta y escucharlo después sin conexión. No sobrescribe un archivo existente: utiliza un nombre disponible. Conserva únicamente contenido que tengas derecho a descargar.
-- **Listas Markdown:** importar y recordar selecciones que referencian tu música, sin duplicar audios.
-- **Etiquetas:** pon a cada canción su energía, ánimo, momento y género desde el menú de tres puntos, y a cada podcast su tema y tono. Filtra con los chips bajo el buscador, guarda un filtro como lista que se actualiza sola, pide «Parecidas a esta» o crea listas propias canción a canción (se guardan como Markdown en `Michi Listas`). Con tu clave de OpenAI, la app puede sugerir etiquetas o montar una lista a partir de lo que le pidas; lo revisas antes de guardar. [Etiquetas 1.17](docs/ETIQUETAS_1_17.md).
-- **Letras:** buscar en LRCLIB, revisar antes de guardar, leer sin conexión, seguir el verso sincronizado y tocarlo para ir a ese momento. Con la letra abierta y la canción sonando, la pantalla no se apaga.
-- **Rosa y Medianoche:** dos apariencias, marca felina, filas abiertas y separación clara entre contenido y menú.
-- **Niagara:** icono adaptativo y paquete opcional con variantes Medianoche, Rosa y transparente.
+### Tu música
 
-Los audios locales permanecen en el dispositivo. Buscar vídeos, verlos, descargar o consultar letras necesita conexión con servicios externos. Consulta los detalles en [Privacidad](PRIVACY.md).
+- **Elige una carpeta y escucha.** MP3, WAV, OGG, M4A, AAC, FLAC y OPUS. Michi lee las carátulas y los datos que ya tienen tus archivos.
+- **Sigue sonando** con la pantalla apagada o en otra app. Responde a los controles del sistema, de los auriculares y del lanzador.
+- **Azar sin repetir:** no vuelve a sonar una canción hasta completar la ronda.
+- **Mismo volumen en todas las canciones,** como en Spotify. Michi mide cada audio en el móvil y lo ajusta al reproducir. No modifica tus archivos y se puede apagar en Ajustes.
+- **Dormir:** pausa al final de la canción o a los 15, 30 o 45 minutos.
+- **Retoma donde lo dejaste.** Abrir la app no arranca la música.
+- **Borrar es un gesto:** desliza la fila a la izquierda. Tienes 7 segundos para «Deshacer».
+- **Lista larga, manejo corto:** cabecera fija, vuelta arriba de un toque y agarre de desplazamiento rápido con la inicial.
 
-**Añadir podcasts en 1.17.1:** escribe el nombre del programa y elige entre los resultados, o pega la página de iVoox, el enlace de Apple Podcasts, el RSS o un canal de YouTube; Michi encuentra el RSS por ti. **Podcasts RSS y YouTube en 1.13.0:** pega un RSS público o el enlace de un canal de YouTube, también con `/videos`. Tus programas se ordena por el episodio más reciente; Novedades mantiene los últimos 3 días. Incluye avisos opcionales y descargas manuales de audio público, con cancelación y reintento. Conserva Siguiendo · Novedades · Descargados dentro de la biblioteca. YouTube comparte sus publicaciones recientes, normalmente 15, y un vídeo público puede ser un extracto del programa original. Algunos RSS de iVoox solo entregan adelantos fuera de su app. Sin cuentas ni contenido de pago. [YouTube y orden de programas](docs/PODCASTS_YOUTUBE_1_13.md) · [RSS y límites de proveedores](docs/PODCASTS_RSS_1_12.md).
+### Tus pódcast
 
-### Podcasts RSS en el móvil
+- **Añade un programa por su nombre.** También vale pegar la página de iVoox, el enlace de Apple Podcasts, un RSS o un canal de YouTube.
+- **«Para escuchar» y «Novedades»:** lo que ya tienes descargado y lo publicado en los últimos días.
+- **Un solo botón por episodio:** descargar, reproducir, pausar o volver a escuchar, según toque.
+- **Se escuchan descargados,** sin conexión. Tú eliges qué episodios bajar.
+- **Recuerda por dónde ibas** en cada episodio y lo marca como escuchado al terminar.
+- **Atrás 5 · Adelante 5** para pasar la publicidad, velocidad de 1× a 2×, notas del episodio y cola con lo siguiente.
+- **De YouTube, solo los vídeos largos:** sin Shorts ni clips.
 
-Capturas reales de la versión 1.12.0 en Pixel 7: **Siguiendo en Medianoche**, **Siguiendo en Rosa** y **episodios de Novedades en Rosa**. Las dos capturas Rosa usan texto al 130 %. En los episodios se ven una descarga completa de NASA y el rechazo de un adelanto de iVoox; la lista está desplazada para mostrar esos estados.
+### Buscar, ver y guardar
 
-<p>
-  <img src="docs/screenshots/podcasts-following.png" width="230" alt="Siguiendo: Días Extraños y fecha de su última publicación">
-  <img src="docs/screenshots/podcasts-following-rose.png" width="230" alt="Programas seguidos en Rosa con texto al 130 por ciento">
-  <img src="docs/screenshots/podcasts-episodes-rose.png" width="230" alt="Episodios: audio completo no disponible en iVoox y episodio de NASA descargado">
-</p>
+- **Busca en YouTube** o pega un enlace. Tocar un resultado abre el vídeo dentro de la app, con pantalla completa.
+- **Guarda el audio en MP3** en Música o en Podcasts y reprodúcelo desde el mismo botón. No sobrescribe archivos. Conserva solo contenido que tengas derecho a descargar.
+- **Búsquedas recientes** a un toque. No salen del móvil.
 
-[Procedencia y contexto de las capturas](docs/screenshots/README.md). El programa y audio de NASA se utilizaron para validar la descarga y se retiraron al terminar.
+### Letras, listas y apariencia
+
+- **Letras sincronizadas:** se buscan en LRCLIB, se guardan junto a tu música y se leen sin conexión. Toca un verso para ir a ese momento. La pantalla no se apaga mientras lees.
+- **Listas en Markdown:** selecciones que apuntan a tu música, sin duplicar audios.
+- **Dos apariencias:** Medianoche y Rosa.
+- **Icono para Niagara** y paquete de iconos opcional. [Guía](docs/NIAGARA.md).
+
+### Tus datos
+
+- Los audios no salen del dispositivo.
+- Buscar, ver vídeos, descargar, seguir pódcast y consultar letras necesitan internet y hablan con servicios externos.
+- Hay funciones opcionales con IA que solo trabajan si pones tu propia clave y pulsas el botón.
+
+Detalle completo en [Privacidad](PRIVACY.md).
 
 ## Instalar
 
-**Requisitos:** Android 8.0 o posterior y dispositivo **ARM64**. La APK actual no cubre móviles de 32 bits ni emuladores x86. Las comprobaciones nativas se realizan en Pixel 7.
+**Necesitas:** Android 8.0 o posterior y un móvil **ARM64** (casi todos los actuales). No sirve para móviles de 32 bits ni emuladores x86.
 
-1. Abre [Releases](https://github.com/seoutopico/michi-musica-android/releases/latest) y descarga la APK de **Michi Música (ARM64)** de la versión estable disponible.
-2. Abre la APK en Android. Si lo solicita, permite a ese navegador o gestor de archivos instalar aplicaciones desde esa fuente. Puedes retirar ese permiso después.
-3. Abre Michi Música y elige tu carpeta de música mediante el selector de Android.
+1. Abre [Releases](https://github.com/seoutopico/michi-musica-android/releases/latest) y descarga la APK de **Michi Música (ARM64)**.
+2. Ábrela en el móvil. Si Android lo pide, permite instalar desde ese navegador o gestor de archivos. Puedes retirar el permiso después.
+3. Abre Michi y elige tu carpeta de música.
 4. Opcional: instala `Michi-Iconos-1.0.0.apk` y sigue la [guía de Niagara](docs/NIAGARA.md).
 
-No necesitas Android Studio ni una cuenta para usarla. Las releases incluyen `SHA256SUMS.txt` y la huella del certificado para verificar los archivos. Las actualizaciones oficiales usan la misma firma y normalmente se instalan encima conservando los datos.
+No hace falta cuenta ni Android Studio. Cada versión trae `SHA256SUMS.txt` y la huella del certificado para verificar los archivos. Las actualizaciones oficiales usan la misma firma y se instalan encima conservando tus datos.
 
-**Si vienes de una APK de desarrollo:** la firma de publicación es diferente. Android no permite actualizar una app firmada por otra clave. Conserva tus archivos y ten presente que desinstalar la edición de desarrollo elimina preferencias y permisos de esa edición; tendrás que volver a elegir la carpeta/listas. No borres tu carpeta de música. Un fork con otro `applicationId` puede convivir con la oficial.
+**Si vienes de una APK de desarrollo:** su firma es distinta y Android no deja actualizar una sobre otra. Desinstalar la de desarrollo borra sus preferencias y permisos, no tu carpeta de música.
 
-Esta es una primera publicación comunitaria. Los límites y comprobaciones pendientes están visibles en el [backlog](docs/BACKLOG.md); puedes comunicar errores mediante Issues.
+Los fallos se comunican mediante Issues. Los límites conocidos están en el [backlog](docs/BACKLOG.md).
 
-## Código abierto: úsala y mejórala
+## Cómo ha crecido
 
-Publicada bajo **GPL-3.0**. Puedes descargar el código, estudiarlo, modificarlo y redistribuirlo cumpliendo la licencia. Los cambios que distribuyas deben conservar las libertades y atribuciones correspondientes. [Licencia](LICENSE) · [Componentes externos y fuentes](THIRD_PARTY.md).
+Michi empezó en septiembre de 2026 como un reproductor de música local. Cada versión responde a algo que estorbaba al usarla a diario.
 
-Tecnología: Kotlin, Jetpack Compose, AndroidX Media3, Storage Access Framework y un reproductor integrado de YouTube. API mínima 26, objetivo 36. `yt-dlp`, Python, QuickJS y FFmpeg explican buena parte del tamaño de la APK.
+| Versión | Fecha | Qué trajo | Descarga |
+| --- | --- | --- | --- |
+| 1.4 – 1.9 | 5 sept. 2026 | Las pantallas base: Biblioteca, Buscar, Listas, reproductor completo, Letra sincronizada y vídeo dentro de la app. | — |
+| **1.10** | 5 sept. 2026 | Primera versión pública. Icono propio y paquete para Niagara. Borrar canciones (1.10.1). | [1.10.1](https://github.com/seoutopico/michi-musica-android/releases/tag/v1.10.1) |
+| **1.11** | 5 sept. 2026 | Música y Podcasts separados, con posición guardada por episodio. Controles desde Niagara. | [1.11.1](https://github.com/seoutopico/michi-musica-android/releases/tag/v1.11.1) |
+| **1.12** | 6 sept. 2026 | Seguir programas por RSS, novedades y descargas. | [1.12.0](https://github.com/seoutopico/michi-musica-android/releases/tag/v1.12.0) |
+| **1.13** | 6 sept. 2026 | Canales de YouTube como programas. | [1.13.0](https://github.com/seoutopico/michi-musica-android/releases/tag/v1.13.0) |
+| **1.14** | 7 sept. 2026 | Temporizador para dormir. Descargas completas de iVoox (1.14.1). | [1.14.0](https://github.com/seoutopico/michi-musica-android/releases/tag/v1.14.0) |
+| 1.15 – 1.16 | 20 oct. 2026 | Ahora suena pulido: nada salta al cambiar de canción, deslizar la carátula, menú de opciones y Dormir también para música. Letra mantiene la pantalla encendida. | En el código |
+| 1.17 | 20 – 21 oct. 2026 | Añadir pódcast por nombre o enlace normal. Marcar escuchados. Etiquetas y listas con IA opcional. | En el código |
+| 1.18 | 21 oct. – 6 nov. 2026 | Podcasts más fácil de recorrer. Reproducir desde la descarga. YouTube sin Shorts. Atrás 5 · Adelante 5. | En el código |
+| 1.19 – 1.20 | 28 – 29 dic. 2026 | «Para escuchar» y «Novedades», botón único por episodio, cola, velocidad y notas. Cabecera compacta y fija. | En el código |
+| 1.21 | 29 dic. 2026 | Buscar rediseñado: campo fijo, filas compactas y búsquedas recientes. | En el código |
+| 1.22 | 29 dic. 2026 | Borrar deslizando, con «Deshacer» y sin avisos. | En el código |
+| 1.23 | 29 dic. 2026 | Mismo volumen en todas las canciones. | En el código |
+| 1.24 – 1.30 | 30 dic. 2026 | En desarrollo: un modo para practicar inglés con las letras de tus canciones. | — |
+
+«En el código» significa que puedes compilarla tú, pero aún no hay APK publicada de esa versión. El detalle de cada cambio, con lo que se comprobó y lo que no, está en el [historial](docs/HISTORIAL_CAMBIOS.md).
+
+## Hecha con IA y dirección humana
+
+Aina-Lluna define la idea, las funciones, el diseño y las decisiones de producto. El código, las propuestas de pantalla y la documentación se producen con asistentes de IA, y ella los revisa y los prueba en su móvil. La app usa además bibliotecas de código abierto de sus autores. El uso de IA no sustituye las pruebas ni una auditoría independiente.
+
+## Código abierto
+
+Publicada bajo **GPL-3.0**. Puedes estudiarla, modificarla y redistribuirla cumpliendo la licencia. [Licencia](LICENSE) · [Componentes externos](THIRD_PARTY.md).
+
+Tecnología: Kotlin, Jetpack Compose y AndroidX Media3. API mínima 26, objetivo 36.
 
 ```sh
 git clone https://github.com/seoutopico/michi-musica-android.git
@@ -84,15 +120,13 @@ cd michi-musica-android
 ./gradlew test lint assembleDebug
 ```
 
-Usa **JDK 21** para Gradle y Android SDK 36. En Windows, ejecuta `./gradlew.bat`. No se necesitan claves de publicación para compilar. La [guía de contribución](CONTRIBUTING.md) explica los módulos, previews, pruebas, firma de forks y capturas.
+Usa **JDK 21** y Android SDK 36. En Windows, `./gradlew.bat`. No hacen falta claves de publicación para compilar. La [guía de contribución](CONTRIBUTING.md) explica módulos, pruebas, firma de forks y capturas.
 
-## Documentación para continuar, también con otra IA
+## Documentación para continuar
 
-- [Continuidad](docs/CONTINUIDAD.md): decisiones vigentes, pantallas aprobadas, mapa de código y próximos pasos.
+- [Continuidad](docs/CONTINUIDAD.md): decisiones vigentes, pantallas aprobadas y mapa de código.
 - [Arquitectura](docs/ARQUITECTURA.md), [historial](docs/HISTORIAL_CAMBIOS.md) y [backlog](docs/BACKLOG.md).
-- Pantallas: [Biblioteca](docs/PORTADA_1_4.md), [Buscar](docs/BUSCAR_1_5.md), [Listas](docs/LISTAS_1_6.md), [reproductor](docs/PLAYER_1_7.md), [letras](docs/LETRAS_1_8.md), [vídeo](docs/VIDEO_1_9.md).
-- [Seguridad](SECURITY.md) y [revisión realizada](docs/REVISION_SEGURIDAD.md), con hallazgos corregidos y límites explícitos.
+- Pantallas: [Biblioteca](docs/PORTADA_1_4.md), [Buscar](docs/BUSCAR_1_5.md), [Listas](docs/LISTAS_1_6.md), [reproductor](docs/PLAYER_1_7.md), [letras](docs/LETRAS_1_8.md), [vídeo](docs/VIDEO_1_9.md), [pódcast](docs/PODCASTS_RSS_1_12.md).
+- [Seguridad](SECURITY.md) y [revisión realizada](docs/REVISION_SEGURIDAD.md).
 
-La [plantilla de comprobaciones automáticas](docs/ci/README.md) está preparada; su activación en GitHub Actions queda pendiente.
-
-Lee [AGENTS.md](AGENTS.md) antes de cambiar código o diseño. Las propuestas antiguas marcadas como históricas no son la dirección visual vigente.
+Lee [AGENTS.md](AGENTS.md) antes de cambiar código o diseño.

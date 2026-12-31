@@ -136,11 +136,11 @@
     "titulo": "Publicar una versión estable y actualizar el Pixel",
     "descripcion": "La última release pública en GitHub es la 1.14.0 (septiembre); el OPPO lleva 1.18.0 de desarrollo y el Pixel la 1.14.1. Cuando Aina dé por buenas etiquetas y podcasts: release firmada, adjuntos verificados y actualización del Pixel conservando datos. Requiere autorización explícita para publicar.",
     "tipo": "tarea",
-    "estado": "propuesto",
+    "estado": "aceptado",
     "prioridad": "media",
     "origen": "agente",
     "creado": "2026-10-21",
-    "decision": null
+    "decision": "D-032"
   },
   {
     "id": "B-014",
@@ -481,6 +481,17 @@
     "prioridad": "media",
     "origen": "aina",
     "creado": "2026-12-29",
+    "decision": null
+  },
+  {
+    "id": "B-053",
+    "titulo": "Poner al día la página de GitHub: descripción, capturas nuevas, evolución por versiones y descarga",
+    "descripcion": "Aina pidió el 31 de diciembre de 2026 repasar cómo funciona Michi ahora, hacer capturas nuevas con el móvil y mejorar lo que se ve en GitHub: la descripción, las fotos, lo que hace la app y cómo ha evolucionado, y que todo lo que se enseñe sea el reproductor que la gente puede descargar. El README describía la 1.14.0 con capturas de septiembre y la última descarga pública es esa misma versión; la app va por la 1.23.0 en git y la 1.30.0 en desarrollo (modo Inglés).",
+    "tipo": "tarea",
+    "estado": "en_curso",
+    "prioridad": "alta",
+    "origen": "aina",
+    "creado": "2026-12-31",
     "decision": null
   }
 ]
